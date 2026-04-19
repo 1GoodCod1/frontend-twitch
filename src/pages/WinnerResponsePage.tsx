@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { publicApi } from '../api/public.api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errors';
@@ -97,6 +97,11 @@ const WinnerResponsePage = () => {
             {submitting ? 'Отправка...' : 'Отправить'}
           </button>
         </form>
+        <p className="mt-6 text-center text-xs text-gray-500">
+          <Link to="/privacy" className="text-gray-400 hover:text-white transition-colors">
+            Политика конфиденциальности
+          </Link>
+        </p>
       </div>
     </div>
   );

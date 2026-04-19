@@ -18,7 +18,7 @@ export const adminAuthProvider: AuthProvider = {
       }
 
       return Promise.resolve();
-    } catch (error) {
+    } catch (_error) {
       // Не авторизован вообще — тогда редирект на страницу входа
       return Promise.reject({ message: 'Not authenticated' });
     }
@@ -35,7 +35,7 @@ export const adminAuthProvider: AuthProvider = {
   logout: async () => {
     try {
       await api.post('/auth/logout');
-    } catch (error) {
+    } catch (_error) {
       // Игнорируем ошибки logout
     }
     
@@ -59,7 +59,7 @@ export const adminAuthProvider: AuthProvider = {
     try {
       const response = await api.get('/auth/me');
       return Promise.resolve(response.data?.role);
-    } catch (error) {
+    } catch (_error) {
       return Promise.reject();
     }
   },
@@ -75,7 +75,7 @@ export const adminAuthProvider: AuthProvider = {
         fullName: user.twitchUsername || user.twitchChannelName,
         avatar: user.twitchAvatar,
       });
-    } catch (error) {
+    } catch (_error) {
       return Promise.reject();
     }
   },

@@ -11,6 +11,7 @@ const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
 const StreamerDashboardPage = lazy(() => import('./pages/StreamerDashboardPage'));
 const WinnerResponsePage = lazy(() => import('./pages/WinnerResponsePage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 
 // Компонент для /auth/callback
 function AuthCallback() {
@@ -134,6 +135,7 @@ function App() {
         <Routes>
           {/* Публичные маршруты */}
           <Route path="/" element={<PublicPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/admin/*" element={<AdminPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/streamer/login" element={<LoginPage />} />

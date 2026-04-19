@@ -5,7 +5,7 @@ COPY package*.json ./
 RUN npm install
 COPY . .
 EXPOSE 3001
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3001"]
+CMD ["node", "node_modules/vite/bin/vite.js", "--host", "0.0.0.0", "--port", "3001"]
 
 # ========== PROD ==========
 FROM node:25-slim AS builder

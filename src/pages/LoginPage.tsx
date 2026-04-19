@@ -165,6 +165,12 @@ const LoginPage = () => {
               </Link>
             </div>
           )}
+
+          <p className="text-center text-xs text-zinc-500 pt-2">
+            <Link to="/privacy" className="text-zinc-400 hover:text-white underline-offset-2 hover:underline">
+              Политика конфиденциальности
+            </Link>
+          </p>
         </div>
       </div>
     </div>

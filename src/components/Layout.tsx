@@ -34,9 +34,7 @@ const LayoutContent = () => {
       sessionStorage.setItem('skipSessionCheckOnce', '1');
       resetRedirectFlag();
       await authApi.logout().catch(() => {});
-    } catch (error) {
-
-    }
+    } catch (_error) {}
     window.location.replace('/streamer/login');
   };
 
@@ -52,8 +50,7 @@ const LayoutContent = () => {
     setLogoutConfirmLoading(true);
     try {
       await giveawaysApi.endAll();
-    } catch (e) {
-      
+    } catch (_e) {
     } finally {
       setLogoutConfirmLoading(false);
     }
@@ -88,6 +85,12 @@ const LayoutContent = () => {
                   className="px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-panel-border/50 transition-colors"
                 >
                   Публичная
+                </Link>
+                <Link
+                  to="/privacy"
+                  className="px-3 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-panel-border/50 transition-colors"
+                >
+                  Конфиденциальность
                 </Link>
               </div>
             </div>

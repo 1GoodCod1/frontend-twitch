@@ -12,6 +12,36 @@ body {
   color: #FAFAFA;
 }
 
+/* Глобально: курсор «рука» над кликабельными элементами */
+a[href],
+button:not(:disabled),
+label,
+[role="button"]:not([aria-disabled="true"]),
+[role="link"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]),
+[role="menuitem"]:not([aria-disabled="true"]),
+input:not(:disabled):where(
+  [type="button"],
+  [type="submit"],
+  [type="reset"],
+  [type="checkbox"],
+  [type="radio"],
+  [type="file"]
+),
+select:not(:disabled),
+summary,
+[tabindex="0"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
 code {
   font-family: 'JetBrains Mono', 'Fira Code', monospace;
 }
