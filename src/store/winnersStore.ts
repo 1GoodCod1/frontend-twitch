@@ -129,7 +129,7 @@ export const useWinnersStore = create<WinnersStore>((set) => ({
       }
       return winner;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to reroll winner'));
+      throw new Error(getApiErrorMessage(error, 'Failed to reroll winner'), { cause: error });
     }
   },
 
@@ -148,7 +148,7 @@ export const useWinnersStore = create<WinnersStore>((set) => ({
       });
       return winner;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to block winner'));
+      throw new Error(getApiErrorMessage(error, 'Failed to block winner'), { cause: error });
     }
   },
 }));

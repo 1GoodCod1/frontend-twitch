@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { authApi, type InviteStatus } from '../api/auth.api';
+import { StrogoBotLogo } from '../components/StrogoBotLogo';
 
 const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'true';
 
@@ -83,6 +84,9 @@ const LoginPage = () => {
     <div className="min-h-screen bg-panel flex items-center justify-center p-4">
       <div className="max-w-md w-full space-y-6 p-8 bg-panel-elevated rounded-xl border border-panel-border">
         <div className="text-center">
+          <div className="flex justify-center mb-6">
+            <StrogoBotLogo to="/" size="lg" />
+          </div>
           <h2 className="text-2xl font-bold text-white mb-2">Вход для стримера</h2>
           <p className="text-zinc-400 text-sm">Войдите через Twitch для продолжения</p>
         </div>

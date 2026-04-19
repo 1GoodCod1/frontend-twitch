@@ -60,7 +60,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       const response = await authApi.refresh();
       set({ user: response.streamer, isAuthenticated: true });
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to refresh token'));
+      throw new Error(getApiErrorMessage(error, 'Failed to refresh token'), { cause: error });
     }
   },
 

@@ -13,6 +13,7 @@ services:
       target: production
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+        VITE_PUBLIC_SITE_URL: ${VITE_PUBLIC_SITE_URL:-https://strogo.bot}
     container_name: twitch-frontend-web
     restart: unless-stopped
     security_opt:

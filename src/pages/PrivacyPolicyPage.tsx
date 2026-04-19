@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { StrogoBotLogo } from '../components/StrogoBotLogo';
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="mb-10">
@@ -13,9 +14,7 @@ const PrivacyPolicyPage = () => {
       <nav className="bg-twitch-dark-hover border-b border-gray-800">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <Link to="/" className="text-xl font-bold text-white hover:text-twitch-purple transition-colors">
-              Twitch Giveaways
-            </Link>
+            <StrogoBotLogo to="/" size="md" />
           </div>
         </div>
       </nav>

@@ -19,6 +19,7 @@ import { API_BASE_URL } from '../api/axios';
 import { adminAuthProvider } from '../auth/adminAuthProvider';
 import { AdminLayout } from '../admin/AdminLayout';
 import { StreamerInvitesPage } from '../admin/StreamerInvitesPage';
+import { StrogoBotLogo } from '../components/StrogoBotLogo';
 
 // Кастомные List компоненты с улучшенным дизайном
 const UserList = () => (
@@ -637,7 +638,7 @@ export default function AdminPage() {
       i18nProvider={i18nProvider}
       theme={darkTheme}
       layout={AdminLayout}
-      title="Панель администратора"
+      title={<StrogoBotLogo showText size="sm" />}
       basename="/admin"
       requireAuth
     >

@@ -6,6 +6,7 @@ import { ru } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { getErrorMessage } from '../utils/errors';
+import { StrogoBotLogo } from '../components/StrogoBotLogo';
 
 interface StreamStatus {
     live: boolean;
@@ -81,9 +82,7 @@ const UserProfilePage = () => {
                 <div className="container mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-between items-center h-16">
                         <div className="flex items-center space-x-4">
-                            <Link to="/" className="text-xl font-bold text-white hover:text-twitch-purple transition-colors">
-                                Twitch Giveaways
-                            </Link>
+                            <StrogoBotLogo to="/" size="md" />
                             <span className="text-gray-500">/</span>
                             <span className="text-gray-400">Профиль пользователя</span>
                         </div>

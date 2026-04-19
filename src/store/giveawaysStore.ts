@@ -92,7 +92,7 @@ export const useGiveawaysStore = create<GiveawaysStore>((set) => ({
       set((state) => ({ giveaways: [...state.giveaways, giveaway] }));
       return giveaway;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to create giveaway'));
+      throw new Error(getApiErrorMessage(error, 'Failed to create giveaway'), { cause: error });
     }
   },
 
@@ -106,7 +106,7 @@ export const useGiveawaysStore = create<GiveawaysStore>((set) => ({
       }));
       return giveaway;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to update giveaway'));
+      throw new Error(getApiErrorMessage(error, 'Failed to update giveaway'), { cause: error });
     }
   },
 
@@ -120,7 +120,7 @@ export const useGiveawaysStore = create<GiveawaysStore>((set) => ({
       }));
       return giveaway;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to start giveaway'));
+      throw new Error(getApiErrorMessage(error, 'Failed to start giveaway'), { cause: error });
     }
   },
 
@@ -134,7 +134,7 @@ export const useGiveawaysStore = create<GiveawaysStore>((set) => ({
       }));
       return giveaway;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to end giveaway'));
+      throw new Error(getApiErrorMessage(error, 'Failed to end giveaway'), { cause: error });
     }
   },
 
@@ -148,7 +148,7 @@ export const useGiveawaysStore = create<GiveawaysStore>((set) => ({
       }));
       return giveaway;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to select winner'));
+      throw new Error(getApiErrorMessage(error, 'Failed to select winner'), { cause: error });
     }
   },
 
@@ -162,7 +162,7 @@ export const useGiveawaysStore = create<GiveawaysStore>((set) => ({
       }));
       return giveaway;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to cancel giveaway'));
+      throw new Error(getApiErrorMessage(error, 'Failed to cancel giveaway'), { cause: error });
     }
   },
 
@@ -176,7 +176,7 @@ export const useGiveawaysStore = create<GiveawaysStore>((set) => ({
       }));
       return giveaway;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to restart giveaway'));
+      throw new Error(getApiErrorMessage(error, 'Failed to restart giveaway'), { cause: error });
     }
   },
 
@@ -190,7 +190,7 @@ export const useGiveawaysStore = create<GiveawaysStore>((set) => ({
       }));
       return giveaway;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Ошибка продления розыгрыша'));
+      throw new Error(getApiErrorMessage(error, 'Ошибка продления розыгрыша'), { cause: error });
     }
   },
 
@@ -203,7 +203,7 @@ export const useGiveawaysStore = create<GiveawaysStore>((set) => ({
       }));
       return id;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to delete giveaway'));
+      throw new Error(getApiErrorMessage(error, 'Failed to delete giveaway'), { cause: error });
     }
   },
 }));

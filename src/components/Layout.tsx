@@ -10,6 +10,7 @@ import { resetRedirectFlag } from '../api/axios';
 import { SocketProvider } from '../context/SocketContext';
 import { useSocketContext } from '../context/useSocketContext';
 import { getTwitchAvatarUrl } from '../utils/avatar';
+import { StrogoBotLogo } from './StrogoBotLogo';
 
 const LayoutContent = () => {
   const user = useAuthStore((s) => s.user);
@@ -68,7 +69,7 @@ const LayoutContent = () => {
         <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-14">
             <div className="flex items-center gap-8">
-              <h1 className="text-lg font-semibold text-white tracking-tight">StrogiyTraker</h1>
+              <StrogoBotLogo to="/streamer/dashboard" size="sm" />
               <div className="hidden sm:flex items-center gap-1">
                 <Link
                   to="/streamer/dashboard"

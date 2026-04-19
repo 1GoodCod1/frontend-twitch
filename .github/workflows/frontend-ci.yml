@@ -56,6 +56,7 @@ jobs:
         env:
           VITE_API_URL: http://localhost:3000
           VITE_DEV_MODE: "false"
+          VITE_PUBLIC_SITE_URL: https://strogo.bot
         run: npm run build
 
   docker:
@@ -72,4 +73,5 @@ jobs:
           docker build -f Dockerfile \
             --target production \
             --build-arg VITE_API_URL=http://localhost:3000 \
+            --build-arg VITE_PUBLIC_SITE_URL=https://strogo.bot \
             -t twitch-frontend:ci .

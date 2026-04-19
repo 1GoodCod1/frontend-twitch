@@ -6,6 +6,7 @@ import { ru } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { getErrorMessage } from '../utils/errors';
+import { StrogoBotLogo } from '../components/StrogoBotLogo';
 
 const PublicPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -85,7 +86,7 @@ const PublicPage = () => {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <h1 className="text-xl font-bold text-white">Twitch Giveaways</h1>
+              <StrogoBotLogo to="/" size="md" />
             </div>
           </div>
         </div>
