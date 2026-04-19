@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { publicApi } from '../api/public.api';
+import toast from 'react-hot-toast';
+
+const WinnerResponsePage = () => {
+  const { token } = useParams<{ token: string }>();
+  const [info, setInfo] = useState<{ twitchUsername: string; giveawayTitle: string } | null>(null);
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    publicApi
+      .getWinnerByToken(token)
+      .then((data) => {
+        if (data) setInfo(data);
+      })
+      .catch(() => {
+        toast.error('Ссылка недействительна или истекла');
+      })
+      .finally(() => setLoading(false));
+  }, [token]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !message.trim()) return;
+    setSubmitting(true);
+    try {
+      await publicApi.winnerRespond(token, message.trim());
+      setSubmitted(true);
+      toast.success('Сообщение отправлено!');
+    } catch (error: any) {
+      toast.error(error?.message || 'Ошибка при отправке');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-twitch-dark flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-twitch-purple" />
+      </div>
+    );
+  }
+
+  if (!token || !info) {
+    return (
+      <div className="min-h-screen bg-twitch-dark flex items-center justify-center p-4">
+        <div className="bg-twitch-dark-hover rounded-lg p-8 max-w-md w-full text-center">
+          <p className="text-gray-400">Ссылка недействительна или истекла.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (submitted) {
+    return (
+      <div className="min-h-screen bg-twitch-dark flex items-center justify-center p-4">
+        <div className="bg-twitch-dark-hover rounded-lg p-8 max-w-md w-full text-center">
+          <h2 className="text-2xl font-bold text-white mb-2">Сообщение отправлено</h2>
+          <p className="text-gray-400">Стример получит ваш ответ.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-twitch-dark flex items-center justify-center p-4">
+      <div className="bg-twitch-dark-hover rounded-lg p-8 max-w-md w-full">
+        <h1 className="text-2xl font-bold text-white mb-2">Вы победитель!</h1>
+        <p className="text-gray-400 mb-2">
+          Розыгрыш: <span className="text-white">{info.giveawayTitle}</span>
+        </p>
+        <p className="text-gray-400 mb-6 text-sm">Отправьте сообщение стримеру (например, подтверждение получения приза):</p>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <textarea
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Введите сообщение..."
+            className="w-full px-4 py-3 bg-twitch-dark border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-twitch-purple min-h-[120px]"
+            maxLength={500}
+            required
+          />
+          <button
+            type="submit"
+            disabled={submitting || !message.trim()}
+            className="w-full px-4 py-3 bg-twitch-purple hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-md font-medium transition-colors"
+          >
+            {submitting ? 'Отправка...' : 'Отправить'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default WinnerResponsePage;

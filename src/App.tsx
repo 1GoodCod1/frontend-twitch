@@ -1,0 +1,169 @@
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { useAppDispatch, useAppSelector } from './store/hooks';
+import { fetchMe, markSessionChecked } from './store/slices/auth.slice';
+import ProtectedRoute from './components/ProtectedRoute';
+import LoginPage from './pages/LoginPage';
+import Layout from './components/Layout';
+
+const PublicPage = lazy(() => import('./pages/PublicPage'));
+const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
+const StreamerDashboardPage = lazy(() => import('./pages/StreamerDashboardPage'));
+const WinnerResponsePage = lazy(() => import('./pages/WinnerResponsePage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+
+// Компонент для /auth/callback
+function AuthCallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center text-panel-muted">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
+        <p>Redirecting…</p>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const dispatch = useAppDispatch();
+  const { isAuthenticated, sessionChecked, isLoading } = useAppSelector((state) => state.auth);
+  const hasRedirectedFromCallback = useRef(false);
+  const hasFetchedSession = useRef(false);
+  // Проверяем skipSessionCheckOnce один раз при монтировании (до StrictMode double-invoke)
+  const shouldSkipSessionCheck = useRef(
+    sessionStorage.getItem('skipSessionCheckOnce') === '1'
+  );
+
+
+  // Сброс флагов при изменении состояния авторизации (для нового входа после logout)
+  useEffect(() => {
+    const currentPath = window.location.pathname;
+
+    // Сбрасываем только callback флаг, не hasFetchedSession (чтобы не вызвать повторный fetchMe)
+    if (currentPath === '/streamer/login' && !isAuthenticated) {
+      hasRedirectedFromCallback.current = false;
+    }
+  }, [isAuthenticated]);
+
+  // Защита от доступа к защищённым страницам после logout через кнопку "назад"
+  useEffect(() => {
+    const path = window.location.pathname;
+    const isProtectedPath = path.startsWith('/streamer') && path !== '/streamer/login';
+
+    // Если пользователь неавторизован, сессия проверена, и он на защищённой странице
+    if (!isAuthenticated && sessionChecked && isProtectedPath) {
+      window.location.replace('/streamer/login');
+    }
+  }, [isAuthenticated, sessionChecked]);
+
+  // Восстановление сессии из httpOnly cookie при загрузке
+  useEffect(() => {
+    const currentPath = window.location.pathname;
+    const isLoginPath = currentPath === '/streamer/login' || currentPath === '/login';
+
+    // После logout пропускаем проверку один раз (используем ref чтобы выдержать StrictMode)
+    if (shouldSkipSessionCheck.current && isLoginPath) {
+      sessionStorage.removeItem('skipSessionCheckOnce');
+      shouldSkipSessionCheck.current = false;
+      hasFetchedSession.current = true;
+      dispatch(markSessionChecked());
+      return;
+    }
+
+    // Проверяем сессию на всех страницах (включая login) — 
+    // это нужно, чтобы авторизованный пользователь был перенаправлен с login на dashboard
+    if (!sessionChecked && !isLoading && !hasFetchedSession.current) {
+      hasFetchedSession.current = true;
+      dispatch(fetchMe());
+    }
+  }, [dispatch, sessionChecked, isLoading]);
+
+  // После OAuth редирект на /auth/callback — кука уже установлена, проверяем сессию и редиректим
+  useEffect(() => {
+    const isOnCallbackPage = window.location.pathname === '/auth/callback';
+
+    if (!isOnCallbackPage) {
+      return;
+    }
+
+    // Защита от множественных редиректов
+    if (hasRedirectedFromCallback.current) {
+      return;
+    }
+
+    // Ждем завершения проверки сессии
+    if (!sessionChecked || isLoading) {
+      return;
+    }
+
+    // Успешная авторизация - редирект на dashboard
+    if (isAuthenticated) {
+      hasRedirectedFromCallback.current = true;
+      window.location.replace('/streamer/dashboard');
+      return;
+    }
+
+    // Не авторизован после проверки - редирект на login
+    hasRedirectedFromCallback.current = true;
+    window.location.replace('/streamer/login?error=auth_failed');
+  }, [isAuthenticated, sessionChecked, isLoading]);
+
+  // Аварийный таймаут: если на /auth/callback больше 5 секунд - принудительный редирект
+  useEffect(() => {
+    if (window.location.pathname !== '/auth/callback') {
+      return;
+    }
+
+    const timeoutId = setTimeout(() => {
+      if (window.location.pathname === '/auth/callback' && !hasRedirectedFromCallback.current) {
+        hasRedirectedFromCallback.current = true;
+        window.location.replace(isAuthenticated ? '/streamer/dashboard' : '/streamer/login?error=timeout');
+      }
+    }, 5000);
+
+    return () => clearTimeout(timeoutId);
+  }, [isAuthenticated]);
+
+  return (
+    <BrowserRouter>
+      <Toaster position="top-right" />
+      <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-gray-500">Loading...</div>}>
+        <Routes>
+          {/* Публичные маршруты */}
+          <Route path="/" element={<PublicPage />} />
+          <Route path="/admin/*" element={<AdminPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/streamer/login" element={<LoginPage />} />
+          <Route path="/winner/:token" element={<WinnerResponsePage />} />
+          <Route path="/user/:username" element={<UserProfilePage />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
+
+          {/* Стримерские маршруты (требуют авторизации) - единая страница */}
+          <Route
+            path="/streamer"
+            element={
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="/streamer/dashboard" replace />} />
+            <Route path="dashboard" element={<StreamerDashboardPage />} />
+            <Route path="giveaways" element={<Navigate to="/streamer/dashboard?tab=giveaways" replace />} />
+            <Route path="giveaways/:id" element={<Navigate to="/streamer/dashboard?tab=giveaways" replace />} />
+            <Route path="winners" element={<Navigate to="/streamer/dashboard?tab=winners" replace />} />
+          </Route>
+
+          {/* Редирект старых маршрутов для обратной совместимости */}
+          <Route path="/dashboard" element={<Navigate to="/streamer/dashboard" replace />} />
+          <Route path="/giveaways" element={<Navigate to="/streamer/giveaways" replace />} />
+          <Route path="/giveaways/:id" element={<Navigate to="/streamer/giveaways/:id" replace />} />
+          <Route path="/winners" element={<Navigate to="/streamer/winners" replace />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+}
+
+export default App;

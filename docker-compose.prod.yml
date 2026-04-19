@@ -1,0 +1,27 @@
+# PROD: статика за nginx (отдельный project/сеть от backend — см. backend/docker-compose.prod.yml)
+# По умолчанию порт на хосте только на 127.0.0.1 — снаружи отдавайте через reverse proxy на той же машине.
+# См. FRONTEND_HOST_BIND / FRONTEND_PORT в .env (шаблон — .env.example).
+# Запуск: npm run docker:prod:up:build
+
+name: twitch-frontend
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    container_name: twitch-frontend-web
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${FRONTEND_HOST_BIND:-127.0.0.1}:${FRONTEND_PORT:-8080}:80"
+    networks:
+      - frontend
+
+networks:
+  frontend:
+    name: twitch_frontend_net

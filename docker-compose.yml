@@ -1,0 +1,30 @@
+# DEV: только фронтенд (Vite). Бэкенд — отдельно (docker compose в ../backend) или на хосте.
+# Опционально: frontend/.env (см. .env.example). Запуск: docker compose up -d
+# Остановка: docker compose down
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    container_name: twitch-frontend
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+      # Прокси Vite внутри контейнера: сервис api в общей сети или host.docker.internal
+      DEV_PROXY_TARGET: ${DEV_PROXY_TARGET:-http://api:3000}
+    volumes:
+      - .:/app
+      - /app/node_modules
+    networks:
+      - twitch
+
+networks:
+  twitch:
+    name: twitch_giveaways_net

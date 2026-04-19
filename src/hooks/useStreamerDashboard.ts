@@ -1,0 +1,575 @@
+import { useEffect, useState, useRef } from 'react';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import {
+  fetchGiveaways,
+  createGiveaway,
+  startGiveaway,
+  endGiveaway,
+  selectWinnerGiveaway,
+  fetchGiveaway,
+  extendGiveaway,
+} from '../store/slices/giveaways.slice';
+import {
+  fetchWinners,
+  fetchWinner,
+  rerollWinner,
+  setGiveawayWinner,
+  fetchWinnersByGiveaway,
+} from '../store/slices/winners.slice';
+import { GiveawayStatus } from '../api/giveaways.api';
+import { publicApi, TwitchUserStats } from '../api/public.api';
+import { aiAnalysisApi } from '../api/winners.api';
+import { notesApi, StreamerNote } from '../api/notes.api';
+import { useSocket } from './useSocket';
+import type { Winner } from '../api/winners.api';
+import type { GiveawayFormData, StreamerLiveState } from '../types/streamer-dashboard';
+import { DEFAULT_GIVEAWAY_FORM_DATA } from '../types/streamer-dashboard';
+import { buildCreateGiveawayDto } from '../utils/giveawayForm';
+import { getTwitchAvatarUrl } from '../utils/avatar';
+import toast from 'react-hot-toast';
+
+export function useStreamerDashboard() {
+  const dispatch = useAppDispatch();
+  const { user: authUser, token: authToken } = useAppSelector((state) => state.auth);
+  const { giveaways, currentGiveaway, lastFetchedAt, isLoading: giveawaysLoading } = useAppSelector((state) => state.giveaways);
+  const GIVEAWAYS_STALE_MS = 60_000;
+  const giveawaysStale = !giveaways.length || lastFetchedAt === null || Date.now() - lastFetchedAt > GIVEAWAYS_STALE_MS;
+  const { winners, isLoading: winnersLoading, giveawayWinner } = useAppSelector((state) => state.winners);
+
+  const activeGiveaways = giveaways.filter((g) => g.status === GiveawayStatus.ACTIVE);
+  const [showWinnerModal, setShowWinnerModal] = useState(false);
+  const [showSelectWinnerConfirm, setShowSelectWinnerConfirm] = useState(false);
+  const [confirmGiveawayId, setConfirmGiveawayId] = useState<string | null>(null);
+  const [timerTick, setTimerTick] = useState(0);
+  const lastOpenedWinnerIdRef = useRef<string | null>(null);
+  /** Id розыгрыша, который пользователь только что завершил кнопкой — игнорируем giveaway-ended для него */
+  const endingGiveawayIdRef = useRef<string | null>(null);
+
+  const [formData, setFormData] = useState<GiveawayFormData>(DEFAULT_GIVEAWAY_FORM_DATA);
+  const [showWinnerInfoModal, setShowWinnerInfoModal] = useState(false);
+  const [infoModalWinner, setInfoModalWinner] = useState<Winner | null>(null);
+  const [winnerStats, setWinnerStats] = useState<TwitchUserStats | null>(null);
+  const [statsForWinnerId, setStatsForWinnerId] = useState<string | null>(null);
+  const [analyzingBot, setAnalyzingBot] = useState(false);
+  const [winnerNotes, setWinnerNotes] = useState<StreamerNote[]>([]);
+  const [newNoteText, setNewNoteText] = useState('');
+  const [notesLoading, setNotesLoading] = useState(false);
+  const [streamerLive, setStreamerLive] = useState<StreamerLiveState | null>(null);
+  const [isRestarting, setIsRestarting] = useState(false);
+  const [isExtending, setIsExtending] = useState(false);
+  const [isEnding, setIsEnding] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [pageReady, setPageReady] = useState(false);
+
+  const streamerChannelId =
+    currentGiveaway?.streamer?.twitchChannelId ??
+    giveaways.find((g) => g.streamer?.twitchChannelId)?.streamer?.twitchChannelId ??
+    null;
+  const streamerFromGiveaway =
+    currentGiveaway?.streamer ?? giveaways.find((g) => g.streamer?.twitchChannelId)?.streamer;
+  const streamerAvatarUrl =
+    getTwitchAvatarUrl(authUser?.profileImageUrl || authUser?.twitchAvatar, 70) ||
+    getTwitchAvatarUrl(streamerFromGiveaway?.twitchAvatar, 70);
+
+  const { joinStreamerChat, leaveStreamerChat, participantCountByGiveaway, isConnected } = useSocket({
+    onWinnerResponded: (data) => dispatch(fetchWinner(data.winnerId)),
+    onGiveawayEnded: (data) => {
+      if (!data.giveawayId) return;
+      if (endingGiveawayIdRef.current === data.giveawayId) {
+        endingGiveawayIdRef.current = null;
+        dispatch(fetchGiveaway(data.giveawayId));
+        dispatch(fetchGiveaways());
+        dispatch(fetchWinners());
+        return;
+      }
+      dispatch(fetchGiveaway(data.giveawayId));
+      dispatch(fetchGiveaways());
+      dispatch(fetchWinners());
+      const tryShowWinner = (action: { payload?: unknown }) => {
+        const winner = action?.payload as Winner | null | undefined;
+        if (winner?.id) {
+          lastOpenedWinnerIdRef.current = winner.id;
+          dispatch(setGiveawayWinner(winner));
+          setShowWinnerModal(true);
+        }
+      };
+      dispatch(fetchWinnersByGiveaway(data.giveawayId)).then(tryShowWinner);
+      setTimeout(() => dispatch(fetchWinnersByGiveaway(data.giveawayId)).then(tryShowWinner), 500);
+    },
+    onWinnerSelected: (data) => {
+      const w = data?.winner as Winner | undefined;
+      if (w?.id && w?.giveawayId) {
+        lastOpenedWinnerIdRef.current = w.id;
+        dispatch(setGiveawayWinner(w));
+        setShowWinnerModal(true);
+      }
+    },
+  });
+
+  useEffect(() => {
+    if (giveawaysStale) dispatch(fetchGiveaways());
+    dispatch(fetchWinners());
+  }, [dispatch, giveawaysStale]);
+
+  const activeGiveawayIds = activeGiveaways.map((g) => g.id).sort().join(',');
+  useEffect(() => {
+    activeGiveaways.forEach((g) => {
+      dispatch(fetchGiveaway(g.id));
+      dispatch(fetchWinnersByGiveaway(g.id));
+    });
+  }, [dispatch, activeGiveawayIds]);
+
+  // Комната стримера: чат по активным розыгрышам + получение winner-responded, пока есть победитель (модалка «Ответ»)
+  const needStreamerRoom = activeGiveaways.length > 0 || !!giveawayWinner;
+  useEffect(() => {
+    if (needStreamerRoom) {
+      joinStreamerChat();
+      return () => leaveStreamerChat();
+    }
+    leaveStreamerChat();
+  }, [needStreamerRoom, joinStreamerChat, leaveStreamerChat]);
+
+  // После F5 сокет подключается с задержкой — джойним чат при появлении соединения
+  useEffect(() => {
+    if (isConnected && needStreamerRoom) {
+      joinStreamerChat();
+    }
+  }, [isConnected, needStreamerRoom, joinStreamerChat]);
+
+  useEffect(() => {
+    if (!giveawayWinner?.id) return;
+    if (lastOpenedWinnerIdRef.current === giveawayWinner.id) return;
+    lastOpenedWinnerIdRef.current = giveawayWinner.id;
+    setShowWinnerModal(true);
+    dispatch(fetchGiveaway(giveawayWinner.giveawayId));
+  }, [giveawayWinner?.id, giveawayWinner?.giveawayId, dispatch]);
+
+  useEffect(() => {
+    if (!showWinnerModal || !giveawayWinner?.id || giveawayWinner.responseMessage || giveawayWinner.respondedAt)
+      return;
+    const id = giveawayWinner.id;
+    dispatch(fetchWinner(id));
+    const interval = setInterval(() => dispatch(fetchWinner(id)), 2000);
+    return () => clearInterval(interval);
+  }, [showWinnerModal, giveawayWinner?.id, giveawayWinner?.responseMessage, giveawayWinner?.respondedAt, dispatch]);
+
+  useEffect(() => {
+    setWinnerStats(null);
+    setStatsForWinnerId(null);
+  }, [giveawayWinner?.id]);
+
+  // Загрузка статов победителя сразу при появлении winner (префетч), не ждём открытия модалки
+  useEffect(() => {
+    if (!giveawayWinner?.id || !giveawayWinner?.twitchUserId) return;
+    const winnerId = giveawayWinner.id;
+    const chId =
+      (giveawayWinner as any).streamer?.twitchChannelId ?? currentGiveaway?.streamer?.twitchChannelId;
+    const controller = new AbortController();
+    publicApi
+      .getTwitchUserStatsWithAuth(giveawayWinner.twitchUserId, chId, controller.signal, authToken)
+      .then((stats) => {
+        setWinnerStats(stats);
+        setStatsForWinnerId(winnerId);
+      })
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        setWinnerStats(null);
+        setStatsForWinnerId(winnerId);
+      });
+    return () => controller.abort();
+  }, [giveawayWinner?.id, giveawayWinner?.twitchUserId, giveawayWinner?.streamer, currentGiveaway?.streamer, authToken]);
+
+  // Автообновление статов победителя (Аккаунт создан, сообщения в чате и т.д.) пока открыта модалка
+  const statsRefreshWinnerIdRef = useRef<string | null>(null);
+  const STATS_REFRESH_MS = 25_000;
+  useEffect(() => {
+    if (!showWinnerModal || !giveawayWinner?.id || !giveawayWinner?.twitchUserId) return;
+    const winnerId = giveawayWinner.id;
+    statsRefreshWinnerIdRef.current = winnerId;
+    const chId =
+      (giveawayWinner as any).streamer?.twitchChannelId ?? currentGiveaway?.streamer?.twitchChannelId;
+    const twitchUserId = giveawayWinner.twitchUserId;
+    const refresh = () => {
+      publicApi
+        .getTwitchUserStatsWithAuth(twitchUserId, chId, undefined, authToken)
+        .then((stats) => {
+          if (statsRefreshWinnerIdRef.current === winnerId) {
+            setWinnerStats(stats);
+            setStatsForWinnerId(winnerId);
+          }
+        })
+        .catch(() => {});
+    };
+    const interval = setInterval(refresh, STATS_REFRESH_MS);
+    return () => {
+      clearInterval(interval);
+      statsRefreshWinnerIdRef.current = null;
+    };
+  }, [showWinnerModal, giveawayWinner?.id, giveawayWinner?.twitchUserId, giveawayWinner?.streamer, currentGiveaway?.streamer, authToken]);
+
+  useEffect(() => {
+    if (!showWinnerModal || !giveawayWinner?.id) {
+      setWinnerNotes([]);
+      return;
+    }
+    setNotesLoading(true);
+    notesApi
+      .getByWinner(giveawayWinner.id)
+      .then(setWinnerNotes)
+      .catch(() => setWinnerNotes([]))
+      .finally(() => setNotesLoading(false));
+  }, [showWinnerModal, giveawayWinner?.id]);
+
+  const firstActive = activeGiveaways[0];
+  const entryMode =
+    (firstActive?.settings?.entryMode as string) || formData.entryMode || 'keyword';
+  const keyword = (firstActive?.settings?.keyword as string) ?? formData.keyword ?? '+';
+  const hasActiveGiveaway = activeGiveaways.length > 0;
+
+  function getParticipantCount(giveawayId: string): number {
+    const g = giveaways.find((x) => x.id === giveawayId);
+    const apiCount = g?._count?.participants ?? 0;
+    const fromSocket = participantCountByGiveaway[giveawayId];
+    return Math.max(fromSocket ?? 0, apiCount);
+  }
+
+  function getTimerRemaining(giveawayId: string): string {
+    void timerTick; // пересчёт при обновлении тика (каждую секунду)
+    const g = giveaways.find((x) => x.id === giveawayId);
+    if (!g?.endedAt) return '';
+    const end = new Date(g.endedAt).getTime();
+    const now = Date.now();
+    const ms = Math.max(0, end - now);
+    if (ms <= 0) return '0:00';
+    const totalSec = Math.floor(ms / 1000);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
+  useEffect(() => {
+    if (!activeGiveaways.some((g) => (g.duration ?? 0) > 0 && g.endedAt)) return;
+    const interval = setInterval(() => setTimerTick((t) => t + 1), 1000);
+    return () => clearInterval(interval);
+  }, [activeGiveawayIds]);
+
+  useEffect(() => {
+    if (activeGiveaways.length === 0) return;
+    const interval = setInterval(() => {
+      if (showWinnerModal && giveawayWinner?.giveawayId) {
+        dispatch(fetchGiveaway(giveawayWinner.giveawayId));
+      }
+      dispatch(fetchGiveaways());
+      dispatch(fetchWinners());
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [activeGiveaways.length, showWinnerModal, giveawayWinner?.giveawayId, dispatch]);
+
+  // Автообновление истории (розыгрыши + победители) без рефреша, даже когда нет активных
+  useEffect(() => {
+    const HISTORY_POLL_MS = 30_000;
+    const interval = setInterval(() => {
+      dispatch(fetchGiveaways());
+      dispatch(fetchWinners());
+    }, HISTORY_POLL_MS);
+    return () => clearInterval(interval);
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!streamerChannelId) {
+      setStreamerLive(null);
+      return;
+    }
+    const fetchLive = () =>
+      publicApi.getStreamLive(streamerChannelId).then(setStreamerLive).catch(() => setStreamerLive({ live: false }));
+    fetchLive();
+    const interval = setInterval(fetchLive, 30000);
+    return () => clearInterval(interval);
+  }, [streamerChannelId]);
+
+  // Плавное появление после F5: показываем контент после загрузки giveaways (или макс. 500ms)
+  useEffect(() => {
+    const minDelayMs = 220;
+    const maxWaitMs = 500;
+    const fallback = setTimeout(() => setPageReady(true), maxWaitMs);
+    if (!giveawaysLoading) {
+      const ready = setTimeout(() => setPageReady(true), minDelayMs);
+      return () => {
+        clearTimeout(fallback);
+        clearTimeout(ready);
+      };
+    }
+    return () => clearTimeout(fallback);
+  }, [giveawaysLoading]);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Защита от двойного клика
+    if (isCreating) return;
+    
+    // Валидация (название и длительность опциональны)
+    if (formData.entryMode === 'keyword' && !formData.keyword?.trim()) {
+      toast.error('Введите ключевое слово');
+      return;
+    }
+    // Проверка лимита активных розыгрышей
+    if (activeGiveaways.length >= 2) {
+      toast.error('Максимум 2 активных розыгрыша одновременно');
+      return;
+    }
+    
+    setIsCreating(true);
+    try {
+      const createDto = buildCreateGiveawayDto(formData);
+      const newGiveaway = await dispatch(createGiveaway(createDto)).unwrap();
+      await dispatch(startGiveaway(newGiveaway.id)).unwrap();
+      toast.success('Розыгрыш создан и запущен!');
+      dispatch(fetchGiveaways());
+    } catch (error: any) {
+      toast.error(error?.message || error || 'Ошибка при создании розыгрыша');
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleSelectWinner = async (giveawayId: string) => {
+    if (!giveawayId) return;
+    try {
+      await dispatch(selectWinnerGiveaway(giveawayId)).unwrap();
+      toast.success('Победитель выбран!');
+      const winner = await dispatch(fetchWinnersByGiveaway(giveawayId)).unwrap();
+      if (winner) {
+        lastOpenedWinnerIdRef.current = winner.id;
+        dispatch(setGiveawayWinner(winner));
+        setShowWinnerModal(true);
+      }
+      dispatch(fetchGiveaways());
+      dispatch(fetchWinners());
+    } catch (error: any) {
+      toast.error(error?.message || error || 'Ошибка при выборе победителя');
+    }
+  };
+
+  const requestSelectWinner = (giveawayId: string) => {
+    if (!giveawayId) return;
+    const g = giveaways.find((x) => x.id === giveawayId);
+    const hasTimerNotExpired =
+      !!g?.endedAt && new Date(g.endedAt).getTime() > Date.now();
+    setConfirmGiveawayId(giveawayId);
+    if (hasTimerNotExpired) {
+      setShowSelectWinnerConfirm(true);
+    } else {
+      handleSelectWinner(giveawayId);
+      setConfirmGiveawayId(null);
+    }
+  };
+
+  const handleConfirmSelectWinner = () => {
+    if (confirmGiveawayId) {
+      handleSelectWinner(confirmGiveawayId);
+      setConfirmGiveawayId(null);
+    }
+    setShowSelectWinnerConfirm(false);
+  };
+
+  const dismissSelectWinnerConfirm = () => {
+    setShowSelectWinnerConfirm(false);
+    setConfirmGiveawayId(null);
+  };
+
+  const closeWinnerModalAndNotify = () => {
+    setShowWinnerModal(false);
+    dispatch(setGiveawayWinner(null));
+    toast.success('Розыгрыш завершён!');
+  };
+
+  const handleEnd = async () => {
+    const idToEnd = giveawayWinner?.giveawayId;
+    if (!idToEnd) {
+      if (giveawayWinner) {
+        closeWinnerModalAndNotify();
+        dispatch(fetchGiveaways());
+      }
+      return;
+    }
+    await handleEndGiveaway(idToEnd);
+  };
+
+  /** Завершить розыгрыш по id (из модалки или из карточки в «Активные розыгрыши»). */
+  const handleEndGiveaway = async (giveawayId: string) => {
+    if (!giveawayId) return;
+    endingGiveawayIdRef.current = giveawayId;
+    setTimeout(() => {
+      if (endingGiveawayIdRef.current === giveawayId) endingGiveawayIdRef.current = null;
+    }, 3000);
+    setIsEnding(true);
+    try {
+      await dispatch(endGiveaway(giveawayId)).unwrap();
+      if (giveawayWinner?.giveawayId === giveawayId) {
+        closeWinnerModalAndNotify();
+      }
+      dispatch(fetchGiveaways());
+      dispatch(fetchWinners());
+    } catch (error: any) {
+      const msg = typeof error === 'string' ? error : error?.message ?? '';
+      const doneAnyway = /not active|its not active|уже завершён|already ending/i.test(msg);
+      if (doneAnyway) {
+        if (giveawayWinner?.giveawayId === giveawayId) {
+          closeWinnerModalAndNotify();
+        }
+        dispatch(fetchGiveaways());
+        dispatch(fetchWinners());
+      } else {
+        toast.error(msg || 'Ошибка при завершении розыгрыша');
+      }
+    } finally {
+      setIsEnding(false);
+    }
+  };
+
+  const handleRestart = async () => {
+    const idToRestart = giveawayWinner?.giveawayId;
+    if (!idToRestart) return;
+    setIsRestarting(true);
+    try {
+      await dispatch(endGiveaway(idToRestart)).unwrap();
+      setShowWinnerModal(false);
+      const createDto = buildCreateGiveawayDto(formData);
+      const newGiveaway = await dispatch(createGiveaway(createDto)).unwrap();
+      await dispatch(startGiveaway(newGiveaway.id)).unwrap();
+      toast.success('Розыгрыш перезапущен!');
+      dispatch(fetchGiveaways());
+    } catch (error: any) {
+      toast.error(error?.message || error || 'Ошибка при перезапуске розыгрыша');
+    } finally {
+      setIsRestarting(false);
+    }
+  };
+
+  const handleExtend = async (giveawayId: string, additionalMinutes: number) => {
+    if (!giveawayId) return;
+    setIsExtending(true);
+    try {
+      await dispatch(extendGiveaway({ id: giveawayId, additionalMinutes })).unwrap();
+      toast.success(`Розыгрыш продлён на ${additionalMinutes} мин`);
+      dispatch(fetchGiveaway(giveawayId));
+    } catch (error: any) {
+      toast.error(error?.message || error || 'Ошибка при продлении розыгрыша');
+    } finally {
+      setIsExtending(false);
+    }
+  };
+
+  const hasWinnerForGiveaway = (giveawayId: string) =>
+    !!giveawayWinner && giveawayWinner.giveawayId === giveawayId;
+
+  const endedGiveaways = giveaways.filter((g) => g.status === GiveawayStatus.ENDED);
+  const canCreateAnother = activeGiveaways.length === 1;
+
+  const handleReroll = async (id: string) => {
+    try {
+      await dispatch(rerollWinner(id)).unwrap();
+      toast.success('Победитель перевыбран!');
+      dispatch(fetchWinners());
+      const gid = giveawayWinner?.giveawayId;
+      if (gid) dispatch(fetchWinnersByGiveaway(gid));
+    } catch (error: any) {
+      toast.error(error || 'Ошибка при перевыборе победителя');
+    }
+  };
+
+  const handleCheckBot = async () => {
+    const userId = giveawayWinner?.userId ?? giveawayWinner?.user?.id;
+    if (!userId || !giveawayWinner?.id) return;
+    setAnalyzingBot(true);
+    try {
+      await aiAnalysisApi.analyze(userId, giveawayWinner.id);
+      dispatch(fetchWinner(giveawayWinner.id));
+      toast.success('Проверка выполнена.');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Ошибка проверки');
+    } finally {
+      setAnalyzingBot(false);
+    }
+  };
+
+  const endedWinners = winners.filter((w) => w.giveaway?.status === GiveawayStatus.ENDED);
+  const recentWinners = endedWinners.slice(0, 10);
+
+  const openWinnerInfo = (winner: Winner) => {
+    setInfoModalWinner(winner);
+    setShowWinnerInfoModal(true);
+  };
+  const closeWinnerInfo = () => {
+    setShowWinnerInfoModal(false);
+    setInfoModalWinner(null);
+  };
+
+  const addNote = async () => {
+    if (!newNoteText.trim() || !giveawayWinner?.id) return;
+    try {
+      await notesApi.create(giveawayWinner.id, newNoteText.trim());
+      setNewNoteText('');
+      const list = await notesApi.getByWinner(giveawayWinner.id);
+      setWinnerNotes(list);
+    } catch {
+      toast.error('Не удалось добавить заметку');
+    }
+  };
+
+  return {
+    authUser,
+    giveaways,
+    currentGiveaway,
+    activeGiveaways,
+    showWinnerModal,
+    setShowWinnerModal,
+    formData,
+    setFormData,
+    showWinnerInfoModal,
+    infoModalWinner,
+    openWinnerInfo,
+    closeWinnerInfo,
+    winnerStats,
+    statsForWinnerId,
+    analyzingBot,
+    winnerNotes,
+    newNoteText,
+    setNewNoteText,
+    notesLoading,
+    streamerChannelId,
+    streamerFromGiveaway,
+    streamerAvatarUrl,
+    streamerLive,
+    isRestarting,
+    isExtending,
+    isEnding,
+    isCreating,
+    pageReady,
+    winnersLoading,
+    giveawayWinner,
+    entryMode,
+    keyword,
+    hasActiveGiveaway,
+    recentWinners,
+    endedWinners,
+    endedGiveaways,
+    getParticipantCount,
+    getTimerRemaining,
+    hasWinnerForGiveaway,
+    canCreateAnother,
+    handleCreate,
+    requestSelectWinner,
+    showSelectWinnerConfirm,
+    handleConfirmSelectWinner,
+    dismissSelectWinnerConfirm,
+    handleEnd,
+    handleEndGiveaway,
+    handleRestart,
+    handleExtend,
+    handleReroll,
+    handleCheckBot,
+    addNote,
+  };
+}

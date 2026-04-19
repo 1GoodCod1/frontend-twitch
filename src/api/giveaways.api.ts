@@ -1,0 +1,143 @@
+import { api } from './axios';
+
+export enum GiveawayType {
+  CHAT = 'CHAT',
+  FM = 'FM', // First Message — только первое сообщение пользователя
+  // «Только сабы» настраивается в правилах (галочка), тип SUB убран чтобы не дублировать
+}
+
+export enum GiveawayStatus {
+  PENDING = 'PENDING',
+  ACTIVE = 'ACTIVE',
+  ENDED = 'ENDED',
+  CANCELLED = 'CANCELLED',
+}
+
+export interface Giveaway {
+  id: string;
+  title: string;
+  description?: string;
+  duration: number;
+  type: GiveawayType;
+  status: GiveawayStatus;
+  settings?: Record<string, any>;
+  streamerId: string;
+  startedAt?: string;
+  endedAt?: string;
+  winnerSelectedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  // Relations (включаются через Prisma include)
+  streamer?: {
+    id: string;
+    twitchChannelId: string;
+    twitchChannelName: string;
+    twitchUsername: string;
+    twitchAvatar?: string;
+  };
+  rules?: {
+    id: string;
+    followerDaysMin?: number;
+    accountAgeDaysMin?: number;
+    subOnly: boolean;
+    excludeVip: boolean;
+    excludeMod: boolean;
+    messagesMin?: number;
+    watchtimeMinMinutes?: number;
+  };
+  _count?: {
+    participants: number;
+    winners: number;
+  };
+  participants?: any[]; // Для детальной страницы
+  winners?: any[]; // Для детальной страницы
+}
+
+export interface GiveawayRulesDto {
+  accountAgeDaysMin?: number;
+  followWithinDays?: number; // только фолловеры за последние N дней
+  subOnly?: boolean;
+  excludeVip?: boolean;
+  excludeMod?: boolean;
+  messagesMin?: number;
+}
+
+export interface CreateGiveawayDto {
+  title: string;
+  description?: string;
+  duration?: number;
+  type: GiveawayType;
+  settings?: Record<string, any>;
+  rules?: GiveawayRulesDto;
+}
+
+export interface UpdateGiveawayDto {
+  title?: string;
+  description?: string;
+  duration?: number;
+  type?: GiveawayType;
+  settings?: Record<string, any>;
+  rules?: GiveawayRulesDto;
+}
+
+export const giveawaysApi = {
+  getAll: async (): Promise<Giveaway[]> => {
+    const response = await api.get('/giveaways');
+    return response.data;
+  },
+
+  getById: async (id: string): Promise<Giveaway> => {
+    const response = await api.get(`/giveaways/${id}`);
+    return response.data;
+  },
+
+  create: async (data: CreateGiveawayDto): Promise<Giveaway> => {
+    const response = await api.post('/giveaways', data);
+    return response.data;
+  },
+
+  update: async (id: string, data: UpdateGiveawayDto): Promise<Giveaway> => {
+    const response = await api.patch(`/giveaways/${id}`, data);
+    return response.data;
+  },
+
+  start: async (id: string): Promise<Giveaway> => {
+    const response = await api.post(`/giveaways/${id}/start`);
+    return response.data;
+  },
+
+  end: async (id: string): Promise<Giveaway> => {
+    const response = await api.post(`/giveaways/${id}/end`);
+    return response.data;
+  },
+
+  /** Завершить все активные розыгрыши текущего стримера (при выходе). */
+  endAll: async (): Promise<{ ended: number }> => {
+    const response = await api.post<{ ended: number }>('/giveaways/end-all');
+    return response.data;
+  },
+
+  selectWinner: async (id: string): Promise<Giveaway> => {
+    const response = await api.post(`/giveaways/${id}/select-winner`);
+    return response.data;
+  },
+
+  cancel: async (id: string): Promise<Giveaway> => {
+    const response = await api.post(`/giveaways/${id}/cancel`);
+    return response.data;
+  },
+
+  restart: async (id: string): Promise<Giveaway> => {
+    const response = await api.post(`/giveaways/${id}/restart`);
+    return response.data;
+  },
+
+  extend: async (id: string, additionalMinutes: number): Promise<Giveaway> => {
+    const response = await api.post(`/giveaways/${id}/extend`, { additionalMinutes });
+    return response.data;
+  },
+
+  delete: async (id: string): Promise<void> => {
+    await api.delete(`/giveaways/${id}`);
+  },
+};
