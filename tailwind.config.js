@@ -25,7 +25,9 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['Nunito', 'Poppins', 'Montserrat', 'Comic Relief', 'system-ui', 'sans-serif'],
+        mono: ['Roboto Mono', 'Iosevka Charon Mono', 'ui-monospace', 'monospace'],
+        comic: ['Comic Relief', 'cursive'],
       },
     },
   },

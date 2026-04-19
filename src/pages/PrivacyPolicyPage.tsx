@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { StrogoBotLogo } from '../components/StrogoBotLogo';
 
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="mb-10">
+const Section = ({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) => (
+  <section className="mb-10 scroll-mt-24" id={id}>
     <h2 className="text-lg font-semibold text-white mb-3">{title}</h2>
     <div className="text-gray-400 text-sm leading-relaxed space-y-3">{children}</div>
   </section>
@@ -36,7 +36,7 @@ const PrivacyPolicyPage = () => {
           </p>
         </Section>
 
-        <Section title="2. Какие данные мы можем собирать">
+        <Section title="2. Какие данные мы можем собирать" id="privacy-cookies-session">
           <ul className="list-disc pl-5 space-y-2">
             <li>
               <strong className="text-gray-300">Данные аккаунта Twitch (для стримеров).</strong> При входе через Twitch

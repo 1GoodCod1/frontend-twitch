@@ -34,24 +34,23 @@ const StreamerDashboardPage = () => {
     'Стример';
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-gradient-to-br from-panel via-panel to-accent/5 p-4 overflow-hidden relative">
-      {/* Оверлей плавно исчезает (opacity 0), затем убирается из DOM */}
+    <div className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-4">
       {showLoadingOverlay && (
         <div
-          className={`absolute inset-0 z-10 flex items-center justify-center bg-gradient-to-br from-panel/95 via-panel/90 to-accent/10 backdrop-blur-[2px] ease-out ${
-            overlayFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          className={`absolute inset-0 z-10 flex items-center justify-center bg-[#08080c]/85 backdrop-blur-[2px] ease-out ${
+            overlayFadingOut ? 'pointer-events-none opacity-0' : 'opacity-100'
           }`}
           style={{ transition: `opacity ${OVERLAY_FADE_MS}ms` }}
           aria-hidden
         >
           <div className="flex flex-col items-center gap-3">
-            <div className="w-10 h-10 border-2 border-accent/40 border-t-accent rounded-full animate-spin" />
+            <div className="relative h-11 w-11 animate-spin rounded-full border-2 border-white/10 border-t-twitch-purple shadow-[0_0_24px_rgba(145,70,255,0.35)]" />
             <span className="text-sm text-zinc-500">Загрузка...</span>
           </div>
         </div>
       )}
       <div
-        className="grid grid-cols-12 grid-rows-[minmax(0,1fr)] gap-4 flex-1 min-h-0 max-w-[1920px] mx-auto w-full"
+        className="mx-auto grid h-full min-h-0 w-full max-w-[1920px] grid-cols-12 grid-rows-[minmax(0,1fr)] gap-4 flex-1"
         style={{
           opacity: d.pageReady ? 1 : 0,
           transition: `opacity ${CONTENT_FADE_MS}ms ease-out ${CONTENT_FADE_DELAY_MS}ms`,
@@ -59,7 +58,7 @@ const StreamerDashboardPage = () => {
       >
         {/* Левая колонка: статус стрима + параметры */}
         <div
-          className={`col-span-3 flex flex-col gap-4 min-h-0 overflow-y-auto ${d.pageReady ? 'animate-page-in animate-page-in-delay-1' : ''}`}
+          className={`col-span-3 flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto ${d.pageReady ? 'animate-page-in animate-page-in-delay-1' : ''}`}
         >
           <StreamerStatusCard
             streamerChannelId={d.streamerChannelId ?? null}
@@ -77,7 +76,7 @@ const StreamerDashboardPage = () => {
 
         {/* Центр: активные розыгрыши, под ними в один ряд — история розыгрышей и история победителей */}
         <div
-          className={`col-span-4 flex flex-col gap-4 min-h-0 overflow-y-auto ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
+          className={`col-span-4 flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
         >
           <ActiveGiveawaysSection
             activeGiveaways={d.activeGiveaways}
@@ -105,7 +104,7 @@ const StreamerDashboardPage = () => {
 
         {/* Правая панель: чат Twitch (для выбранного активного розыгрыша) */}
         <div
-          className={`col-span-5 flex flex-col min-h-0 overflow-y-auto ${d.pageReady ? 'animate-page-in animate-page-in-delay-3' : ''}`}
+          className={`col-span-5 flex h-full min-h-0 min-w-0 flex-col overflow-hidden ${d.pageReady ? 'animate-page-in animate-page-in-delay-3' : ''}`}
         >
           {d.activeGiveaways.length > 0 || d.isRestarting || d.giveawayWinner ? (
             <Chat
@@ -116,9 +115,9 @@ const StreamerDashboardPage = () => {
               isRestarting={d.isRestarting}
             />
           ) : (
-            <div className="relative overflow-hidden h-full rounded-xl border border-emerald-800/50 bg-gradient-to-br from-emerald-500/5 via-panel-elevated to-panel-elevated flex items-center justify-center p-8">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-400/5 rounded-full -translate-y-1/2 translate-x-1/2" />
-              <p className="relative text-zinc-500 text-sm text-center">
+            <div className="relative flex h-full items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-zinc-900/40 p-8 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.04] backdrop-blur-xl">
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(16,185,129,0.12),transparent_55%)]" />
+              <p className="relative max-w-sm text-center text-sm leading-relaxed text-zinc-400">
                 {d.hasActiveGiveaway
                   ? 'Чат отображается при активном розыгрыше'
                   : 'Запустите розыгрыш слева, чтобы видеть чат'}
@@ -130,24 +129,24 @@ const StreamerDashboardPage = () => {
 
       {/* Подтверждение досрочного выбора победителя (розыгрыш с таймером) */}
       {d.showSelectWinnerConfirm && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="relative max-w-md w-full rounded-2xl border border-amber-500/30 bg-gradient-to-b from-amber-500/10 via-panel-elevated to-panel-elevated p-6 shadow-2xl">
-            <h3 className="text-lg font-semibold text-amber-400/90 mb-2">Выбрать победителя сейчас?</h3>
-            <p className="text-sm text-zinc-300 mb-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-md rounded-2xl border border-white/[0.1] bg-zinc-900/90 p-6 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.06] backdrop-blur-xl">
+            <h3 className="mb-2 text-lg font-semibold text-amber-300/95">Выбрать победителя сейчас?</h3>
+            <p className="mb-6 text-sm leading-relaxed text-zinc-400">
               Розыгрыш запущен с таймером. Вы уверены, что хотите выбрать победителя до истечения времени? Таймер будет прерван, розыгрыш завершится.
             </p>
-            <div className="flex gap-3 justify-end">
+            <div className="flex justify-end gap-3">
               <button
                 type="button"
                 onClick={d.dismissSelectWinnerConfirm}
-                className="px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
+                className="rounded-xl px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
               >
                 Отмена
               </button>
               <button
                 type="button"
                 onClick={d.handleConfirmSelectWinner}
-                className="px-4 py-2.5 rounded-xl text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
               >
                 Выбрать победителя
               </button>

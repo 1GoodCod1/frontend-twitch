@@ -13,6 +13,11 @@ const API_URL = import.meta.env.VITE_API_URL || '';
 const SOCKET_BASE_URL = import.meta.env.DEV ? '' : API_URL;
 
 
+export type ChatMessagePart =
+  | { type: 'text'; text: string }
+  | { type: 'emote'; id: string; name: string }
+  | { type: 'cheer'; name: string; amount: number };
+
 export interface ChatMessage {
   userId: string;
   username: string;
@@ -24,6 +29,12 @@ export interface ChatMessage {
   alreadyParticipated?: boolean;
   /** При едином чате — id розыгрыша, к которому относится сообщение */
   giveawayId?: string;
+  /** Hex из Twitch IRC; если нет — нейтральный цвет ника. */
+  userColor?: string;
+  /** Пары badge/version из IRC. */
+  badges?: Array<{ name: string; version: string }>;
+  /** Разобранный текст (эмодзи, bits); без поля — показываем `message`. */
+  messageParts?: ChatMessagePart[];
 }
 
 export interface SocketContextValue {
@@ -69,6 +80,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const seenKeysRef = useRef(new Map<string, number>());
   // Ключи сообщений без статуса участника (могут быть обновлены когда придёт статус)
   const pendingStatusKeysRef = useRef(new Set<string>());
+  /** Синхронная защита от двух chat-message подряд до обновления seenKeysRef (React batch / гонки). */
+  const pendingAppendKeysRef = useRef(new Set<string>());
 
   useEffect(() => {
     // Если пользователь не авторизован - отменяем отложенное подключение и отключаем сокет
@@ -139,6 +152,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         const existingIdx = seenKeysRef.current.get(key);
 
         if (existingIdx === undefined) {
+          if (pendingAppendKeysRef.current.has(key)) {
+            return;
+          }
+          pendingAppendKeysRef.current.add(key);
           // Новое сообщение
           if (!hasStatus(message)) pendingStatusKeysRef.current.add(key);
           setMessages((prev) => {
@@ -150,6 +167,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
               seenKeysRef.current.forEach((v, k) => seenKeysRef.current.set(k, v - 1));
               seenKeysRef.current.set(key, MAX_CHAT_MESSAGES - 1);
             }
+            pendingAppendKeysRef.current.delete(key);
             return next;
           });
         } else if (hasStatus(message) && pendingStatusKeysRef.current.has(key)) {
@@ -170,6 +188,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         const list = Array.isArray(data.messages) ? data.messages : [];
         seenKeysRef.current.clear();
         pendingStatusKeysRef.current.clear();
+        pendingAppendKeysRef.current.clear();
         const seen = new Set<string>();
         const deduped = list.filter((m) => {
           const key = getMessageKey(m);
@@ -192,7 +211,12 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         }
       });
 
-      s.on('giveaway-started', () => setMessages([]));
+      s.on('giveaway-started', () => {
+        seenKeysRef.current.clear();
+        pendingStatusKeysRef.current.clear();
+        pendingAppendKeysRef.current.clear();
+        setMessages([]);
+      });
       s.on('giveaway-ended', (data: { giveawayId?: string }) => {
         // Очищаем счётчик завершённого розыгрыша
         if (data?.giveawayId) {
@@ -250,6 +274,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     if (sock) {
       seenKeysRef.current.clear();
       pendingStatusKeysRef.current.clear();
+      pendingAppendKeysRef.current.clear();
       setParticipantCountByGiveaway({});
       setMessages([]);
       if (sock.connected) {
@@ -267,6 +292,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const clearMessages = useCallback(() => {
     seenKeysRef.current.clear();
     pendingStatusKeysRef.current.clear();
+    pendingAppendKeysRef.current.clear();
     setMessages([]);
   }, []);
 
@@ -280,6 +306,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       socketRef.current = null;
       setSocket(null);
       setIsConnected(false);
+      seenKeysRef.current.clear();
+      pendingStatusKeysRef.current.clear();
+      pendingAppendKeysRef.current.clear();
       setMessages([]);
       setParticipantCount(0);
       setParticipantCountByGiveaway({});

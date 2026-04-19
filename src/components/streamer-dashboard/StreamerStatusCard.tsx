@@ -1,4 +1,5 @@
 import type { StreamerLiveState } from '../../types/streamer-dashboard';
+import { glassPanelEmeraldAccent, sectionTitleEmerald } from './dashboardUi';
 
 interface StreamerStatusCardProps {
   streamerChannelId: string | null;
@@ -16,24 +17,24 @@ export default function StreamerStatusCard({
   if (!streamerChannelId) return null;
 
   return (
-    <section className="relative overflow-hidden rounded-xl border border-emerald-800/50 bg-gradient-to-br from-emerald-500/10 via-panel-elevated to-panel-elevated p-4 shrink-0">
-      <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-400/5 rounded-full -translate-y-1/2 translate-x-1/2" />
-      <h2 className="text-xs font-semibold text-emerald-400/90 mb-2 uppercase tracking-wider">Стример</h2>
+    <section className={`${glassPanelEmeraldAccent} relative shrink-0 overflow-hidden p-4`}>
+      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-400/10 blur-2xl" />
+      <h2 className={`${sectionTitleEmerald} mb-2`}>Стример</h2>
       <div className="relative flex items-center gap-3">
         <div className="relative shrink-0">
           {streamerAvatarUrl ? (
             <img
               src={streamerAvatarUrl}
               alt={streamerDisplayName}
-              className="h-10 w-10 rounded-full object-cover ring-2 ring-emerald-800/50"
+              className="h-10 w-10 rounded-full object-cover ring-2 ring-emerald-500/30"
             />
           ) : (
-            <div className="h-10 w-10 rounded-full bg-white/10 flex items-center justify-center ring-2 ring-emerald-800/50 text-zinc-500 text-lg">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-lg text-zinc-500 ring-2 ring-emerald-500/30">
               ?
             </div>
           )}
           <span
-            className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-panel-elevated ${streamerLive?.live ? 'bg-emerald-500 animate-pulse' : 'bg-zinc-500'}`}
+            className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-zinc-900 ${streamerLive?.live ? 'animate-pulse bg-emerald-500' : 'bg-zinc-500'}`}
             title={streamerLive?.live ? 'Онлайн' : 'Офлайн'}
           />
         </div>

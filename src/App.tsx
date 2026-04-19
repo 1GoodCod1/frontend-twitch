@@ -5,6 +5,7 @@ import { useAuthStore } from './store/authStore';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import Layout from './components/Layout';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const PublicPage = lazy(() => import('./pages/PublicPage'));
 const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
@@ -129,6 +130,7 @@ function App() {
   }, [isAuthenticated]);
 
   return (
+    <ErrorBoundary>
     <BrowserRouter>
       <Toaster position="top-right" />
       <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-gray-500">Loading...</div>}>
@@ -167,6 +169,7 @@ function App() {
         </Routes>
       </Suspense>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 

@@ -1,7 +1,7 @@
 import type { CreateGiveawayDto, GiveawayRulesDto } from '../api/giveaways.api';
 import { GiveawayType } from '../api/giveaways.api';
 
-export type EntryMode = 'any_message' | 'keyword';
+export type EntryMode = 'any_message' | 'keyword' | 'channel_points';
 
 /** Данные формы создания/редактирования розыгрыша на дашборде стримера */
 export interface GiveawayFormData extends Omit<CreateGiveawayDto, 'settings' | 'rules'> {
@@ -11,8 +11,9 @@ export interface GiveawayFormData extends Omit<CreateGiveawayDto, 'settings' | '
   type: GiveawayType;
   entryMode: EntryMode;
   keyword: string;
+  /** ID кастомной награды баллами канала (режим channel_points) */
+  channelPointsRewardId: string;
   winnerCount: number;
-  battlesMode: boolean;
   rules?: GiveawayRulesDto;
 }
 
@@ -31,7 +32,7 @@ export const DEFAULT_GIVEAWAY_FORM_DATA: GiveawayFormData = {
   type: GiveawayType.CHAT,
   entryMode: 'keyword',
   keyword: '+',
+  channelPointsRewardId: '',
   winnerCount: 1,
-  battlesMode: false,
   rules: {},
 };

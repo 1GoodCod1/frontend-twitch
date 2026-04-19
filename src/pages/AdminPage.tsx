@@ -177,7 +177,7 @@ const darkTheme = createTheme({
     info: { main: '#3B82F6', light: '#60A5FA', dark: '#2563EB' },
   },
   typography: {
-    fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif',
+    fontFamily: '"Nunito", "Poppins", "Montserrat", "Comic Relief", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     h4: {
       fontWeight: 700,
       letterSpacing: '-0.02em',

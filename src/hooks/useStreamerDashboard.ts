@@ -318,6 +318,10 @@ export function useStreamerDashboard() {
       toast.error('Введите ключевое слово');
       return;
     }
+    if (formData.entryMode === 'channel_points' && !formData.channelPointsRewardId?.trim()) {
+      toast.error('Укажите ID кастомной награды (баллы канала)');
+      return;
+    }
     // Проверка лимита активных розыгрышей
     if (activeGiveaways.length >= 2) {
       toast.error('Максимум 2 активных розыгрыша одновременно');

@@ -1,4 +1,5 @@
 import type { Giveaway } from '../../api/giveaways.api';
+import { glassNested } from './dashboardUi';
 
 interface ActiveGiveawayCardProps {
   giveaway: Giveaway;
@@ -14,6 +15,10 @@ interface ActiveGiveawayCardProps {
 
 function formatEntryMode(settings?: Record<string, unknown>): string {
   const mode = (settings?.entryMode as string) || 'keyword';
+  if (mode === 'channel_points') {
+    const rid = (settings?.channelPointsRewardId as string) || '';
+    return rid ? `Баллы канала (награда ${rid})` : 'Баллы канала';
+  }
   if (mode === 'any_message') return 'Любое сообщение';
   const kw = (settings?.keyword as string) ?? '+';
   return `Ключевое слово: ${kw}`;
@@ -35,7 +40,7 @@ export default function ActiveGiveawayCard({
   const hasTimerNotExpired = hasDuration && endedAt > Date.now();
 
   return (
-    <article className="rounded-xl border border-emerald-800/50 bg-gradient-to-br from-emerald-500/5 via-panel-elevated to-panel-elevated p-4 flex flex-col gap-3">
+    <article className={`${glassNested} flex flex-col gap-3 p-4`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-white truncate">{giveaway.title || 'Розыгрыш'}</h3>
@@ -43,7 +48,7 @@ export default function ActiveGiveawayCard({
             <p className="text-xs text-zinc-500 mt-0.5 line-clamp-2">{giveaway.description}</p>
           )}
         </div>
-        <span className="shrink-0 px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-medium">
+        <span className="shrink-0 rounded-lg border border-emerald-500/25 bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">
           Участников: {participantCount}
         </span>
       </div>
@@ -66,7 +71,7 @@ export default function ActiveGiveawayCard({
       </div>
 
       {timerRemaining && (
-        <div className="flex items-center gap-2 py-1.5 px-3 rounded-lg border border-violet-500/30 bg-violet-500/10">
+        <div className="flex items-center gap-2 rounded-xl border border-violet-500/25 bg-violet-500/10 px-3 py-1.5">
           <span className="text-xs text-zinc-400">Таймер:</span>
           <span className="font-mono text-sm font-semibold text-violet-300 tabular-nums">{timerRemaining}</span>
           <span className="text-xs text-zinc-500">осталось</span>
@@ -78,7 +83,7 @@ export default function ActiveGiveawayCard({
           <button
             type="button"
             onClick={onSelectWinner}
-            className="px-3 py-2 rounded-xl text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+            className="rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
           >
             Выбрать победителя
           </button>
@@ -86,7 +91,7 @@ export default function ActiveGiveawayCard({
       </div>
 
       {hasTimerNotExpired && !hasWinner && (
-        <div className="pt-1 border-t border-emerald-800/50">
+        <div className="border-t border-white/[0.06] pt-3">
           <p className="text-xs text-zinc-400 mb-2">Продлить на:</p>
           <div className="flex flex-wrap gap-1.5">
             {[5, 10, 15, 30].map((mins) => (
@@ -95,7 +100,7 @@ export default function ActiveGiveawayCard({
                 type="button"
                 disabled={isExtending}
                 onClick={() => onExtend(mins)}
-                className="px-3 py-1.5 rounded-lg bg-violet-500/20 border border-violet-500/30 text-violet-200 text-xs font-medium hover:bg-violet-500/30 disabled:opacity-50 transition-colors"
+                className="rounded-lg border border-violet-500/30 bg-violet-500/15 px-3 py-1.5 text-xs font-medium text-violet-200 transition-colors hover:bg-violet-500/25 disabled:opacity-50"
               >
                 +{mins} мин
               </button>
@@ -105,13 +110,13 @@ export default function ActiveGiveawayCard({
       )}
 
       {hasWinner && (
-        <div className="pt-1 border-t border-emerald-800/50 flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
           <p className="text-xs text-amber-400/90">Победитель выбран</p>
           <button
             type="button"
             onClick={onEnd}
             disabled={isEnding}
-            className="px-3 py-2 rounded-xl text-sm font-medium bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white transition-colors"
+            className="rounded-xl bg-amber-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-amber-500 disabled:opacity-50"
           >
             {isEnding ? 'Завершение…' : 'Завершить'}
           </button>

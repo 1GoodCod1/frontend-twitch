@@ -6,6 +6,30 @@ import { StrogoBotLogo } from '../components/StrogoBotLogo';
 
 const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'true';
 
+function InfoIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+      <path
+        fillRule="evenodd"
+        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
+
+function AlertIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+      <path
+        fillRule="evenodd"
+        d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
+
 const LoginPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -22,7 +46,8 @@ const LoginPage = () => {
   const inviteFromUrl = searchParams.get('invite');
   const [inviteToken, setInviteToken] = useState<string | null>(inviteFromUrl);
   const [inviteStatus, setInviteStatus] = useState<InviteStatus | null>(null);
-  const [inviteChecked, setInviteChecked] = useState(false);
+  /** Без ?invite= сразу true — кнопка Twitch не мигает disabled; с инвайтом — ждём проверку токена. */
+  const [inviteChecked, setInviteChecked] = useState(() => !searchParams.get('invite'));
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -51,8 +76,10 @@ const LoginPage = () => {
 
   if (!sessionChecked && !DEV_MODE) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-panel">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-twitch-purple"></div>
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#08080c]">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(145,70,255,0.18),transparent)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_100%_100%,rgba(34,211,238,0.08),transparent)]" />
+        <div className="relative h-12 w-12 animate-spin rounded-full border-2 border-white/10 border-t-twitch-purple shadow-[0_0_24px_rgba(145,70,255,0.35)]" />
       </div>
     );
   }
@@ -81,100 +108,140 @@ const LoginPage = () => {
   );
 
   return (
-    <div className="min-h-screen bg-panel flex items-center justify-center p-4">
-      <div className="max-w-md w-full space-y-6 p-8 bg-panel-elevated rounded-xl border border-panel-border">
-        <div className="text-center">
-          <div className="flex justify-center mb-6">
-            <StrogoBotLogo to="/" size="lg" />
-          </div>
-          <h2 className="text-2xl font-bold text-white mb-2">Вход для стримера</h2>
-          <p className="text-zinc-400 text-sm">Войдите через Twitch для продолжения</p>
-        </div>
+    <div className="relative min-h-screen overflow-hidden bg-[#08080c] flex items-center justify-center p-4 sm:p-6">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_60%_at_50%_-10%,rgba(145,70,255,0.22),transparent_55%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_45%_at_0%_100%,rgba(34,211,238,0.12),transparent_50%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_45%_40%_at_100%_80%,rgba(139,92,246,0.1),transparent_45%)]" />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.35]"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+        }}
+      />
 
-        {!inviteFromUrl && inviteChecked && (
-          <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm text-amber-200">
-            <p>Для входа необходима персональная ссылка-приглашение от администратора.</p>
-          </div>
-        )}
-
-        {inviteRequired && (
-          <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm text-amber-200 space-y-2">
-            <p>Для входа требуется персональное приглашение от администратора.</p>
-            {detailParam && (
-              <p className="text-xs text-amber-100/90 break-words font-mono bg-black/20 rounded p-2 border border-amber-500/20">
-                {detailParam}
-              </p>
-            )}
-          </div>
-        )}
-
-        {inviteFromUrl && inviteChecked && inviteStatus && !inviteStatus.valid && inviteStatus.reason && (
-          <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-300">
-            {inviteReasonText(inviteStatus.reason)}
-          </div>
-        )}
-
-        {inviteFromUrl && inviteStatus?.valid && (
-          <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 space-y-1">
-            <p>Приглашение действительно. Выполните вход через Twitch.</p>
-            {inviteStatus.used && (
-              <p className="text-emerald-200/80">
-                Ссылка уже использована для регистрации — вы можете войти снова с тем же токеном до истечения срока.
-              </p>
-            )}
-          </div>
-        )}
-
-        {authFailed && (
-          <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-300 space-y-2">
-            <p className="font-medium">Не удалось завершить вход. Обратитесь к администратору.</p>
-            {DEV_MODE && detailParam && (
-              <p className="text-amber-200 text-xs break-words font-mono bg-black/20 rounded p-2 border border-red-500/20">
-                {detailParam}
-              </p>
-            )}
-          </div>
-        )}
-
-        {oauthError && (
-          <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-300">
-            <p className="font-medium">Не удалось войти через Twitch. Попробуйте ещё раз или обратитесь к администратору.</p>
-            {DEV_MODE && hint && (
-              <p className="mt-2 text-amber-300 text-xs break-words">Ответ Twitch: {decodeURIComponent(hint)}</p>
-            )}
-          </div>
-        )}
-
-        <div className="space-y-4">
-          <button
-            type="button"
-            onClick={handleLogin}
-            disabled={!canLogin}
-            className="w-full flex justify-center items-center px-4 py-3 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-twitch-purple hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-twitch-purple transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
-            </svg>
-            Войти через Twitch
-          </button>
-
-          {DEV_MODE && (
-            <div className="text-center">
-              <p className="text-gray-400 text-sm mb-2">Режим разработки активен</p>
-              <Link
-                to="/streamer/dashboard"
-                className="inline-block px-4 py-2 text-sm font-medium text-white bg-green-600 hover:bg-green-700 rounded-md transition-colors"
-              >
-                Перейти в панель стримера (без авторизации)
-              </Link>
+      <div className="relative z-10 w-full max-w-md animate-page-in">
+        <div className="rounded-2xl border border-white/[0.08] bg-zinc-900/55 p-8 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.04] backdrop-blur-xl sm:p-10">
+          <div className="text-center">
+            <div className="mb-8 flex justify-center">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 shadow-inner shadow-black/20">
+                <StrogoBotLogo to="/" size="lg" />
+              </div>
             </div>
-          )}
+            <h1 className="mb-3 text-[1.65rem] font-semibold tracking-tight text-white sm:text-3xl">
+              Вход для стримера
+            </h1>
+            <p className="mx-auto max-w-[22rem] text-sm leading-relaxed text-zinc-400">
+              Войдите через Twitch для продолжения
+            </p>
+            <div className="mx-auto mt-6 h-px max-w-[12rem] bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent" />
+          </div>
 
-          <p className="text-center text-xs text-zinc-500 pt-2">
-            <Link to="/privacy" className="text-zinc-400 hover:text-white underline-offset-2 hover:underline">
-              Политика конфиденциальности
-            </Link>
-          </p>
+          <div className="mt-8 space-y-4">
+            {!inviteFromUrl && inviteChecked && (
+              <div className="flex gap-3 rounded-xl border border-cyan-500/15 bg-cyan-500/[0.06] p-4 text-left text-sm leading-relaxed text-cyan-100/95 backdrop-blur-sm">
+                <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-cyan-400/90" />
+                <p>Для входа необходима персональная ссылка-приглашение от администратора.</p>
+              </div>
+            )}
+
+            {inviteRequired && (
+              <div className="flex flex-col gap-3 rounded-xl border border-violet-500/20 bg-violet-500/[0.07] p-4 text-left text-sm leading-relaxed text-violet-100/95 backdrop-blur-sm">
+                <div className="flex gap-3">
+                  <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-violet-400/90" />
+                  <p>Для входа требуется персональное приглашение от администратора.</p>
+                </div>
+                {detailParam && (
+                  <p className="rounded-lg border border-violet-500/15 bg-black/25 p-2.5 font-mono text-xs text-violet-200/90 break-words">
+                    {detailParam}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {inviteFromUrl && inviteChecked && inviteStatus && !inviteStatus.valid && inviteStatus.reason && (
+              <div className="flex gap-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] p-4 text-left text-sm leading-relaxed text-rose-100/95 backdrop-blur-sm">
+                <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-rose-400/90" />
+                <p>{inviteReasonText(inviteStatus.reason)}</p>
+              </div>
+            )}
+
+            {inviteFromUrl && inviteStatus?.valid && (
+              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] p-4 text-left text-xs leading-relaxed text-emerald-100/95 backdrop-blur-sm">
+                <p className="font-medium text-emerald-100">Приглашение действительно. Выполните вход через Twitch.</p>
+                {inviteStatus.used && (
+                  <p className="mt-2 text-emerald-200/75">
+                    Ссылка уже использована для регистрации — вы можете войти снова с тем же токеном до истечения срока.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {authFailed && (
+              <div className="flex flex-col gap-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] p-4 text-left text-sm leading-relaxed text-rose-100/95 backdrop-blur-sm">
+                <div className="flex gap-3">
+                  <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-rose-400/90" />
+                  <p className="font-medium">Не удалось завершить вход. Обратитесь к администратору.</p>
+                </div>
+                {DEV_MODE && detailParam && (
+                  <p className="rounded-lg border border-rose-500/15 bg-black/25 p-2.5 font-mono text-xs text-rose-200/90 break-words">
+                    {detailParam}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {oauthError && (
+              <div className="flex flex-col gap-2 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] p-4 text-left text-sm leading-relaxed text-rose-100/95 backdrop-blur-sm">
+                <div className="flex gap-3">
+                  <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-rose-400/90" />
+                  <p className="font-medium">
+                    Не удалось войти через Twitch. Попробуйте ещё раз или обратитесь к администратору.
+                  </p>
+                </div>
+                {DEV_MODE && hint && (
+                  <p className="pl-8 text-xs text-amber-200/90 break-words">Ответ Twitch: {decodeURIComponent(hint)}</p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-8 space-y-5">
+            <button
+              type="button"
+              onClick={handleLogin}
+              disabled={!canLogin}
+              className="group relative w-full overflow-hidden rounded-xl bg-twitch-purple px-4 py-3.5 text-sm font-semibold text-white shadow-[0_12px_40px_-8px_rgba(145,70,255,0.55)] transition-all duration-200 hover:bg-[#7c3aed] hover:shadow-[0_16px_48px_-8px_rgba(145,70,255,0.65)] focus:outline-none focus-visible:ring-2 focus-visible:ring-twitch-purple focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c10] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+            >
+              <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/10 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+              <span className="relative flex items-center justify-center gap-2.5">
+                <svg className="h-5 w-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
+                  <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
+                </svg>
+                Войти через Twitch
+              </span>
+            </button>
+
+            {DEV_MODE && (
+              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
+                <p className="mb-3 text-sm text-emerald-200/90">Режим разработки активен</p>
+                <Link
+                  to="/streamer/dashboard"
+                  className="inline-flex rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
+                >
+                  Перейти в панель стримера (без авторизации)
+                </Link>
+              </div>
+            )}
+
+            <p className="pt-1 text-center text-xs text-zinc-500">
+              <Link
+                to="/privacy"
+                className="text-zinc-400 transition-colors hover:text-cyan-300/90 hover:underline hover:underline-offset-4"
+              >
+                Политика конфиденциальности
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

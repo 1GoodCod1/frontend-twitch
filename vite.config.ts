@@ -57,6 +57,11 @@ export default defineConfig({
   plugins: [react(), suppressWsProxyErrors(), siteSeoPlugin()],
   server: {
     port: 3001,
+    // Явный polling, если задано (дублирует CHOKIDAR_* для надёжности в Docker Desktop / OneDrive)
+    watch:
+      process.env.CHOKIDAR_USEPOLLING === 'true'
+        ? { usePolling: true, interval: Number(process.env.CHOKIDAR_INTERVAL) || 300 }
+        : undefined,
     proxy: {
       '/auth': {
         target: devProxyTarget,

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSocketContext } from '../context/useSocketContext';
 
-export type { ChatMessage } from '../context/SocketContext';
+export type { ChatMessage, ChatMessagePart } from '../context/SocketContext';
 
 export interface UseSocketReturn {
   socket: ReturnType<typeof useSocketContext>['socket'];

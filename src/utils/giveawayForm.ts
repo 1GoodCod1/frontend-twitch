@@ -27,7 +27,9 @@ export function buildCreateGiveawayDto(formData: GiveawayFormData, defaultTitle?
       entryMode: formData.entryMode,
       keyword: formData.entryMode === 'keyword' ? (formData.keyword || '+') : '',
       winnerCount: formData.winnerCount || 1,
-      battlesMode: formData.battlesMode ?? false,
+      ...(formData.entryMode === 'channel_points'
+        ? { channelPointsRewardId: (formData.channelPointsRewardId || '').trim() }
+        : {}),
     },
     rules: rulesPayload,
   };

@@ -1,9 +1,148 @@
-import { useEffect, useRef, useMemo, useCallback } from 'react';
+import { useEffect, useRef, useMemo, useCallback, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useSocket, ChatMessage } from '../hooks/useSocket';
+import { useSocket, type ChatMessage, type ChatMessagePart } from '../hooks/useSocket';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import LottieChatIcon from './LottieChatIcon';
+import { glassPanelEmeraldAccent } from './streamer-dashboard/dashboardUi';
+import {
+  twitchBadgeLabel,
+  twitchEmoteImageUrl,
+  twitchGlobalBadgeImageUrl,
+} from '../utils/twitchChatRich';
+
+const BADGE_SORT_ORDER = [
+  'broadcaster',
+  'moderator',
+  'vip',
+  'subscriber',
+  'founder',
+  'partner',
+  'premium',
+  'turbo',
+  'staff',
+  'admin',
+  'global_mod',
+  'artist-badge',
+  'artist',
+  'no_audio',
+  'no_video',
+];
+
+function sortBadges(badges: { name: string; version: string }[]) {
+  return [...badges].sort((a, b) => {
+    const la = a.name.toLowerCase();
+    const lb = b.name.toLowerCase();
+    const ia = BADGE_SORT_ORDER.indexOf(la);
+    const ib = BADGE_SORT_ORDER.indexOf(lb);
+    if (ia !== -1 || ib !== -1) {
+      return (ia === -1 ? 1000 : ia) - (ib === -1 ? 1000 : ib);
+    }
+    return la.localeCompare(lb);
+  });
+}
+
+function ChatBadgeItem({
+  b,
+  imageUrl,
+  label,
+}: {
+  b: { name: string; version: string };
+  imageUrl: string | null;
+  label: string;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const title = `${b.name} ${b.version}`;
+
+  if (!imageUrl || imgFailed) {
+    return (
+      <span
+        title={title}
+        className="inline-flex h-[18px] min-w-[1.35rem] max-w-[4.5rem] items-center justify-center truncate rounded border border-white/15 bg-zinc-800/90 px-0.5 text-[9px] font-semibold leading-none text-zinc-300"
+      >
+        {label}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={imageUrl}
+      alt=""
+      title={title}
+      className="h-[18px] w-[18px] shrink-0 object-contain"
+      loading="lazy"
+      onError={() => setImgFailed(true)}
+    />
+  );
+}
+
+function ChatEmote({ emoteId, name }: { emoteId: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span className="rounded bg-zinc-700/80 px-0.5 text-zinc-300" title={name}>
+        {name}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={twitchEmoteImageUrl(emoteId)}
+      alt={name}
+      title={name}
+      className="mx-px inline-block h-7 max-h-7 w-auto max-w-[120px] align-middle object-contain"
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+function ChatBadges({ badges }: { badges: { name: string; version: string }[] }) {
+  const sorted = sortBadges(badges);
+  return (
+    <span className="mr-0.5 inline-flex flex-wrap items-center gap-0.5 align-middle">
+      {sorted.map((b) => (
+        <ChatBadgeItem
+          key={`${b.name}-${b.version}`}
+          b={b}
+          imageUrl={twitchGlobalBadgeImageUrl(b.name, b.version)}
+          label={twitchBadgeLabel(b.name)}
+        />
+      ))}
+    </span>
+  );
+}
+
+function ChatMessageBody({ message, parts }: { message: string; parts?: ChatMessagePart[] }) {
+  if (!parts?.length) {
+    return <span className="break-words text-zinc-300 whitespace-pre-wrap">{message}</span>;
+  }
+  return (
+    <span className="inline align-middle">
+      {parts.map((p, i) => {
+        if (p.type === 'text') {
+          return (
+            <span key={i} className="break-words text-zinc-300 whitespace-pre-wrap">
+              {p.text}
+            </span>
+          );
+        }
+        if (p.type === 'emote') {
+          return (
+            <ChatEmote key={i} emoteId={p.id} name={p.name} />
+          );
+        }
+        return (
+          <span key={i} className="inline font-semibold text-amber-300/95" title={`${p.amount} bits`}>
+            <span className="capitalize">{p.name}</span>
+            {p.amount}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 interface ChatProps {
   /** При едином чате подписка на комнату делается с дашборда, не здесь. */
@@ -42,7 +181,11 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
   const virtualizer = useVirtualizer({
     count: displayList.length,
     getScrollElement: () => scrollContainerRef.current,
-    estimateSize: () => 28,
+    estimateSize: (index) => {
+      const m = displayList[index];
+      const extra = (m?.badges?.length ?? 0) > 0 || (m?.messageParts?.some((p) => p.type === 'emote') ?? false);
+      return extra ? 40 : 30;
+    },
     overscan: 10,
   });
 
@@ -78,10 +221,12 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
   }, [participatingUserIds]);
 
   return (
-    <div className="relative flex flex-col h-full overflow-hidden rounded-xl border border-emerald-800/50 bg-gradient-to-br from-emerald-500/5 via-panel-elevated to-panel-elevated">
-      <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-400/5 rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+    <div
+      className={`relative flex min-h-0 flex-1 flex-col overflow-hidden ${glassPanelEmeraldAccent}`}
+    >
+      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-emerald-400/10 blur-3xl" />
       {/* Header */}
-      <div className="relative flex items-center justify-between px-4 py-3 border-b border-emerald-800/50 shrink-0">
+      <div className="relative flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-3">
         <div className="flex items-center gap-3">
           <div
             className="shrink-0 [filter:invert(58%)_sepia(98%)_saturate(500%)_hue-rotate(110deg)]"
@@ -113,7 +258,7 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
       </div>
 
       {isActive && !unifiedChat && (
-        <div className="px-4 py-2 bg-emerald-500/10 border-b border-emerald-800/50 shrink-0">
+        <div className="shrink-0 border-b border-white/[0.08] bg-emerald-500/[0.08] px-4 py-2">
           <p className="text-xs text-zinc-400">
             {entryMode === 'any_message' ? (
               <>Любое сообщение = 1 участие (равные шансы)</>
@@ -126,7 +271,7 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
         </div>
       )}
       {isActive && unifiedChat && (
-        <div className="px-4 py-2 bg-emerald-500/10 border-b border-emerald-800/50 shrink-0">
+        <div className="shrink-0 border-b border-white/[0.08] bg-emerald-500/[0.08] px-4 py-2">
           <p className="text-xs text-zinc-400">Сообщения из чата по всем активным розыгрышам (разные ключевые слова).</p>
         </div>
       )}
@@ -155,22 +300,37 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
                 const time = new Date(message.timestamp);
                 const status = getStatus(message);
                 const statusColor = status === 'Участвует' ? 'text-emerald-400' : 'text-zinc-500';
+                const hex = message.userColor?.trim();
+                const nameStyle =
+                  hex && /^#?[0-9A-Fa-f]{6}$/.test(hex)
+                    ? { color: hex.startsWith('#') ? hex : `#${hex}` }
+                    : undefined;
                 return (
                   <div
                     key={vItem.key}
                     data-index={vItem.index}
                     ref={virtualizer.measureElement}
                     style={{ position: 'absolute', top: vItem.start, left: 0, right: 0 }}
-                    className="group flex gap-1.5 py-0.5 px-2 rounded-lg hover:bg-white/5 transition-colors text-xs leading-tight"
+                    className="group flex items-start gap-1.5 rounded-lg px-2 py-1 text-xs leading-snug transition-colors hover:bg-white/5"
                   >
-                    <span className="text-[10px] text-zinc-500 shrink-0 tabular-nums">
+                    <span className="shrink-0 pt-0.5 text-[10px] tabular-nums text-zinc-500">
                       {format(time, 'HH:mm:ss', { locale: ru })}
                     </span>
-                    <span className="flex-1 min-w-0 truncate text-xs">
-                      <span className="font-medium text-white">{message.username}</span>
-                      <span className="text-zinc-400">: </span>
-                      <span className="text-zinc-300 break-words">{message.message}</span>
-                      <span className={`shrink-0 ml-1 text-[10px] ${statusColor}`}>({status})</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="inline-flex flex-wrap items-baseline gap-x-1 gap-y-0.5">
+                        {message.badges && message.badges.length > 0 ? (
+                          <ChatBadges badges={message.badges} />
+                        ) : null}
+                        <span
+                          className="font-semibold text-white"
+                          style={nameStyle}
+                        >
+                          {message.username}
+                        </span>
+                        <span className="text-zinc-500">:</span>
+                        <ChatMessageBody message={message.message} parts={message.messageParts} />
+                        <span className={`shrink-0 text-[10px] ${statusColor}`}>({status})</span>
+                      </span>
                     </span>
                   </div>
                 );
@@ -181,7 +341,7 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
       </div>
 
       {!isActive && messages.length > 0 && (
-        <div className="px-4 py-2 border-t border-emerald-800/50 bg-white/5 shrink-0">
+        <div className="shrink-0 border-t border-white/[0.08] bg-black/25 px-4 py-2">
           <p className="text-xs text-zinc-500">Розыгрыш завершён. Новые сообщения не учитываются.</p>
         </div>
       )}

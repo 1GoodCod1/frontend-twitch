@@ -24,8 +24,8 @@ export default function WinnerModalTimer({ wonAt, responseMessage, respondedAt, 
   const responded = !!responseMessage || !!respondedAt;
   if (responded) {
     return (
-      <div className="rounded-xl border px-4 py-2 font-mono text-sm font-semibold bg-emerald-500/15 border-emerald-500/40 text-emerald-400">
-        <span className="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle bg-emerald-400" />
+      <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-4 py-2 font-mono text-sm font-semibold text-emerald-300 shadow-[0_0_20px_-4px_rgba(16,185,129,0.35)]">
+        <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-emerald-400 align-middle" />
         <span className="align-middle">Ответ получен</span>
       </div>
     );
@@ -38,8 +38,8 @@ export default function WinnerModalTimer({ wonAt, responseMessage, respondedAt, 
   const label = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 
   return (
-    <div className="rounded-xl border px-4 py-2 font-mono text-sm font-semibold bg-red-500/15 border-red-500/40 text-red-400">
-      <span className="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle bg-red-400 animate-pulse" />
+    <div className="rounded-xl border border-red-500/35 bg-red-500/15 px-4 py-2 font-mono text-sm font-semibold text-red-300 shadow-[0_0_24px_-4px_rgba(239,68,68,0.4)]">
+      <span className="mr-2 inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-red-400 align-middle" />
       <span className="align-middle">{label}</span>
     </div>
   );

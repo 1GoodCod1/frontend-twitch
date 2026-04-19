@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { getTwitchAvatarUrl } from '../../utils/avatar';
 import type { Winner } from '../../api/winners.api';
+import { glassPanelAmberAccent, sectionTitleAmber } from './dashboardUi';
 
 interface WinnersHistoryPanelProps {
   winnersLoading: boolean;
@@ -17,32 +18,30 @@ export default function WinnersHistoryPanel({
   onSelectWinner,
 }: WinnersHistoryPanelProps) {
   return (
-    <section className="relative overflow-hidden rounded-xl border border-amber-500/20 bg-gradient-to-br from-amber-500/5 via-panel-elevated to-panel-elevated p-3 flex flex-col min-h-0">
-      <div className="absolute top-0 right-0 w-16 h-16 bg-amber-400/5 rounded-full -translate-y-1/2 translate-x-1/2" />
-      <h3 className="relative text-xs font-semibold text-amber-400/90 mb-2 uppercase tracking-wider shrink-0">
-        История победителей
-      </h3>
+    <section className={`${glassPanelAmberAccent} relative flex min-h-0 flex-col overflow-hidden p-3`}>
+      <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-amber-400/15 blur-2xl" />
+      <h3 className={`relative ${sectionTitleAmber} mb-2 shrink-0`}>История победителей</h3>
       {winnersLoading ? (
-        <div className="flex items-center justify-center py-6 flex-1 min-h-0">
-          <div className="w-7 h-7 border-2 border-emerald-800/50 border-t-amber-400/50 rounded-full animate-spin" />
+        <div className="flex min-h-0 flex-1 items-center justify-center py-6">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-amber-400/80" />
         </div>
       ) : recentWinners.length === 0 ? (
-        <p className="text-zinc-500 text-xs text-center py-4 flex-1">Нет победителей</p>
+        <p className="flex-1 py-6 text-center text-xs text-zinc-500">Нет победителей</p>
       ) : (
-        <div className="space-y-0.5 overflow-y-auto pr-1 flex-1 min-h-0">
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
           {recentWinners.map((winner) => (
             <button
               type="button"
               key={winner.id}
               onClick={() => onSelectWinner(winner)}
-              className="w-full text-left px-2 py-1 rounded-md bg-white/5 border border-emerald-800/50 hover:border-amber-500/30 hover:bg-amber-500/10 transition-colors"
+              className="w-full rounded-lg border border-white/[0.06] bg-black/20 px-2 py-1.5 text-left transition-colors hover:border-amber-500/35 hover:bg-amber-500/10"
             >
               <div className="flex items-center gap-1.5">
                 {getTwitchAvatarUrl(winner.user?.twitchAvatar, 70) ? (
                   <img
                     src={getTwitchAvatarUrl(winner.user?.twitchAvatar, 70)}
                     alt={winner.twitchUsername}
-                    className="h-5 w-5 rounded-full object-cover shrink-0 ring-1 ring-emerald-800/50"
+                    className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-white/15"
                   />
                 ) : (
                   <div className="h-5 w-5 rounded-full bg-white/10 flex items-center justify-center shrink-0">

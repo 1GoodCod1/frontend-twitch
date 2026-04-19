@@ -1,5 +1,6 @@
 import type { Giveaway } from '../../api/giveaways.api';
 import ActiveGiveawayCard from './ActiveGiveawayCard';
+import { glassPanelEmeraldAccent, sectionTitleEmerald } from './dashboardUi';
 
 interface ActiveGiveawaysSectionProps {
   activeGiveaways: Giveaway[];
@@ -29,23 +30,23 @@ export default function ActiveGiveawaysSection({
   onCreateAnother,
 }: ActiveGiveawaysSectionProps) {
   return (
-    <section className="rounded-xl border border-emerald-800/50 bg-emerald-500/5 p-4 flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold text-emerald-400/90 uppercase tracking-wider">
-          Активные розыгрыши
-        </h2>
+    <section className={`${glassPanelEmeraldAccent} flex flex-col gap-4 p-4`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className={sectionTitleEmerald}>Активные розыгрыши</h2>
         {canCreateAnother && (
           <button
             type="button"
             onClick={onCreateAnother}
-            className="px-3 py-2 rounded-xl text-sm font-semibold bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/25 transition-colors"
+            className="rounded-xl bg-twitch-purple px-3 py-2 text-sm font-semibold text-white shadow-[0_8px_28px_-6px_rgba(145,70,255,0.45)] transition-all hover:bg-[#7c3aed] hover:shadow-[0_12px_32px_-6px_rgba(145,70,255,0.55)]"
           >
             Создать ещё 1 розыгрыш
           </button>
         )}
       </div>
       {activeGiveaways.length === 0 ? (
-        <p className="text-zinc-500 text-sm py-4">Нет активных розыгрышей. Создайте розыгрыш слева.</p>
+        <p className="py-10 text-center text-sm leading-relaxed text-zinc-500">
+          Нет активных розыгрышей. Создайте розыгрыш слева.
+        </p>
       ) : (
         <div className="flex flex-col gap-4">
           {activeGiveaways.map((g) => (
