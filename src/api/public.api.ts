@@ -1,19 +1,28 @@
 // Публичный API (без авторизации)
 const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
+/** Ошибка HTTP с полем response (совместимо с ожиданиями catch в UI) */
+export interface HttpErrorWithResponse extends Error {
+  response: { data: { message?: string }; status: number };
+}
+
+function createHttpError(message: string, status: number): HttpErrorWithResponse {
+  const err = new Error(message) as HttpErrorWithResponse;
+  err.response = { data: { message }, status };
+  return err;
+}
+
 const publicFetch = async (url: string, init?: RequestInit) => {
   const response = await fetch(`${baseUrl}${url}`, init);
   if (!response.ok) {
     let errorMessage = `HTTP error! status: ${response.status}`;
     try {
-      const errorData = await response.json();
-      errorMessage = errorData.message || errorMessage;
+      const errorData = (await response.json()) as { message?: string };
+      errorMessage = errorData.message ?? errorMessage;
     } catch {
       // ignore
     }
-    const error: any = new Error(errorMessage);
-    error.response = { data: { message: errorMessage }, status: response.status };
-    throw error;
+    throw createHttpError(errorMessage, response.status);
   }
   return response.json();
 };
@@ -27,14 +36,12 @@ const publicPost = async (url: string, body: object) => {
   if (!response.ok) {
     let errorMessage = `HTTP error! status: ${response.status}`;
     try {
-      const errorData = await response.json();
-      errorMessage = errorData.message || errorMessage;
+      const errorData = (await response.json()) as { message?: string };
+      errorMessage = errorData.message ?? errorMessage;
     } catch {
       // ignore
     }
-    const error: any = new Error(errorMessage);
-    error.response = { data: { message: errorMessage }, status: response.status };
-    throw error;
+    throw createHttpError(errorMessage, response.status);
   }
   return response.json();
 };
@@ -104,14 +111,12 @@ export const publicApi = {
     if (!res.ok) {
       let msg = `HTTP error! status: ${res.status}`;
       try {
-        const data = await res.json();
-        msg = data.message || msg;
+        const data = (await res.json()) as { message?: string };
+        msg = data.message ?? msg;
       } catch {
         // ignore
       }
-      const err: any = new Error(msg);
-      err.response = { data: { message: msg }, status: res.status };
-      throw err;
+      throw createHttpError(msg, res.status);
     }
     return res.json();
   },

@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { logout } from '../store/slices/auth.slice';
-import { resetGiveaways } from '../store/slices/giveaways.slice';
-import { resetWinners } from '../store/slices/winners.slice';
+import { useAuthStore } from '../store/authStore';
+import { useGiveawaysStore } from '../store/giveawaysStore';
+import { useWinnersStore } from '../store/winnersStore';
 import { authApi } from '../api/auth.api';
 import { giveawaysApi } from '../api/giveaways.api';
 import { GiveawayStatus } from '../api/giveaways.api';
@@ -13,9 +12,9 @@ import { useSocketContext } from '../context/useSocketContext';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 
 const LayoutContent = () => {
-  const dispatch = useAppDispatch();
-  const { user } = useAppSelector((state) => state.auth);
-  const giveaways = useAppSelector((state) => state.giveaways.giveaways);
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+  const giveaways = useGiveawaysStore((s) => s.giveaways);
   const location = useLocation();
   const { disconnect } = useSocketContext();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -25,10 +24,9 @@ const LayoutContent = () => {
   const hasActiveGiveaways = activeGiveaways.length > 0;
 
   const doLogout = async () => {
-    // Очищаем весь Redux store при logout
-    dispatch(logout());
-    dispatch(resetGiveaways());
-    dispatch(resetWinners());
+    logout();
+    useGiveawaysStore.getState().reset();
+    useWinnersStore.getState().reset();
     try {
       disconnect();
       localStorage.clear();

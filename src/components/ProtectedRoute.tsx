@@ -1,7 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { useAppSelector } from '../store/hooks';
-import { useAppDispatch } from '../store/hooks';
-import { setUser, setToken } from '../store/slices/auth.slice';
+import { useAuthStore } from '../store/authStore';
 import { useEffect, useRef } from 'react';
 
 interface ProtectedRouteProps {
@@ -13,24 +11,26 @@ interface ProtectedRouteProps {
 const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'true';
 
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
-  const dispatch = useAppDispatch();
-  const { isAuthenticated, isLoading, sessionChecked } = useAppSelector((state) => state.auth);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isLoading = useAuthStore((s) => s.isLoading);
+  const sessionChecked = useAuthStore((s) => s.sessionChecked);
   const devMockSet = useRef(false);
 
   // В режиме разработки создаем мок-пользователя (только один раз)
   useEffect(() => {
     if (DEV_MODE && !isAuthenticated && !devMockSet.current) {
       devMockSet.current = true;
-      dispatch(setToken('dev-token'));
-      dispatch(setUser({
+      const { setToken, setUser } = useAuthStore.getState();
+      setToken('dev-token');
+      setUser({
         id: 'dev-user-id',
         twitchId: 'dev-twitch-id',
         username: 'dev_user',
         displayName: 'Dev User',
         profileImageUrl: 'https://via.placeholder.com/150',
-      }));
+      });
     }
-  }, [dispatch]);
+  }, [isAuthenticated]);
 
   if (isLoading || (!DEV_MODE && !sessionChecked)) {
     return (

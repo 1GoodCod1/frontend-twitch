@@ -15,7 +15,7 @@
     "docker:create": "npm run docker:dev:build && npm run docker:dev:up"
   },
   "dependencies": {
-    "@reduxjs/toolkit": "^2.11.2",
+    "@tanstack/react-virtual": "^3.13.24",
     "@twurple/api": "^8.0.3",
     "@twurple/auth": "^8.0.3",
     "@twurple/chat": "^8.0.3",
@@ -31,9 +31,9 @@
     "react-admin": "^5.14.1",
     "react-dom": "^19.2.4",
     "react-hot-toast": "^2.6.0",
-    "react-redux": "^9.2.0",
     "react-router-dom": "^7.13.0",
-    "socket.io-client": "^4.8.3"
+    "socket.io-client": "^4.8.3",
+    "zustand": "^5.0.12"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.18",

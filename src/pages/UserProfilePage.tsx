@@ -5,6 +5,7 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { getTwitchAvatarUrl } from '../utils/avatar';
+import { getErrorMessage } from '../utils/errors';
 
 interface StreamStatus {
     live: boolean;
@@ -47,9 +48,9 @@ const UserProfilePage = () => {
 
                 setUserStats(stats);
                 setStreamStatus(stream);
-            } catch (err: any) {
+            } catch (err: unknown) {
                 console.error('Error loading user profile:', err);
-                const errorMessage = err?.response?.data?.message || err?.message || 'Не удалось загрузить профиль пользователя';
+                const errorMessage = getErrorMessage(err, 'Не удалось загрузить профиль пользователя');
                 setError(errorMessage);
                 toast.error(errorMessage);
             } finally {

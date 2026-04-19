@@ -49,7 +49,7 @@ export interface Winner {
     id: string;
     trustScore: number;
     recommendation: string;
-    suspiciousFactors: any;
+    suspiciousFactors: Array<{ type: string; description: string; severity: string }>;
   };
 }
 

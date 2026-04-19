@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { useAppDispatch, useAppSelector } from './store/hooks';
-import { fetchMe, markSessionChecked } from './store/slices/auth.slice';
+import { useAuthStore } from './store/authStore';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import Layout from './components/Layout';
@@ -26,8 +25,11 @@ function AuthCallback() {
 }
 
 function App() {
-  const dispatch = useAppDispatch();
-  const { isAuthenticated, sessionChecked, isLoading } = useAppSelector((state) => state.auth);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const sessionChecked = useAuthStore((s) => s.sessionChecked);
+  const isLoading = useAuthStore((s) => s.isLoading);
+  const fetchMe = useAuthStore((s) => s.fetchMe);
+  const markSessionChecked = useAuthStore((s) => s.markSessionChecked);
   const hasRedirectedFromCallback = useRef(false);
   const hasFetchedSession = useRef(false);
   // Проверяем skipSessionCheckOnce один раз при монтировании (до StrictMode double-invoke)
@@ -67,7 +69,7 @@ function App() {
       sessionStorage.removeItem('skipSessionCheckOnce');
       shouldSkipSessionCheck.current = false;
       hasFetchedSession.current = true;
-      dispatch(markSessionChecked());
+      markSessionChecked();
       return;
     }
 
@@ -75,9 +77,9 @@ function App() {
     // это нужно, чтобы авторизованный пользователь был перенаправлен с login на dashboard
     if (!sessionChecked && !isLoading && !hasFetchedSession.current) {
       hasFetchedSession.current = true;
-      dispatch(fetchMe());
+      void fetchMe();
     }
-  }, [dispatch, sessionChecked, isLoading]);
+  }, [sessionChecked, isLoading, fetchMe, markSessionChecked]);
 
   // После OAuth редирект на /auth/callback — кука уже установлена, проверяем сессию и редиректим
   useEffect(() => {

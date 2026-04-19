@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { publicApi } from '../api/public.api';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../utils/errors';
 
 const WinnerResponsePage = () => {
   const { token } = useParams<{ token: string }>();
@@ -35,8 +36,8 @@ const WinnerResponsePage = () => {
       await publicApi.winnerRespond(token, message.trim());
       setSubmitted(true);
       toast.success('Сообщение отправлено!');
-    } catch (error: any) {
-      toast.error(error?.message || 'Ошибка при отправке');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Ошибка при отправке'));
     } finally {
       setSubmitting(false);
     }

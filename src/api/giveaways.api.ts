@@ -2,8 +2,7 @@ import { api } from './axios';
 
 export enum GiveawayType {
   CHAT = 'CHAT',
-  FM = 'FM', // First Message — только первое сообщение пользователя
-  // «Только сабы» настраивается в правилах (галочка), тип SUB убран чтобы не дублировать
+  FM = 'FM',
 }
 
 export enum GiveawayStatus {
@@ -20,14 +19,13 @@ export interface Giveaway {
   duration: number;
   type: GiveawayType;
   status: GiveawayStatus;
-  settings?: Record<string, any>;
+  settings?: Record<string, unknown>;
   streamerId: string;
   startedAt?: string;
   endedAt?: string;
   winnerSelectedAt?: string;
   createdAt: string;
   updatedAt: string;
-  // Relations (включаются через Prisma include)
   streamer?: {
     id: string;
     twitchChannelId: string;
@@ -49,8 +47,8 @@ export interface Giveaway {
     participants: number;
     winners: number;
   };
-  participants?: any[]; // Для детальной страницы
-  winners?: any[]; // Для детальной страницы
+  participants?: unknown[]; // Для детальной страницы
+  winners?: unknown[]; // Для детальной страницы
 }
 
 export interface GiveawayRulesDto {
@@ -67,7 +65,7 @@ export interface CreateGiveawayDto {
   description?: string;
   duration?: number;
   type: GiveawayType;
-  settings?: Record<string, any>;
+  settings?: Record<string, unknown>;
   rules?: GiveawayRulesDto;
 }
 
@@ -76,7 +74,7 @@ export interface UpdateGiveawayDto {
   description?: string;
   duration?: number;
   type?: GiveawayType;
-  settings?: Record<string, any>;
+  settings?: Record<string, unknown>;
   rules?: GiveawayRulesDto;
 }
 

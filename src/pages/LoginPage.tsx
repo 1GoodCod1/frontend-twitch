@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { useAppSelector } from '../store/hooks';
+import { useAuthStore } from '../store/authStore';
 import { authApi, type InviteStatus } from '../api/auth.api';
 
 const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'true';
@@ -8,7 +8,8 @@ const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'tru
 const LoginPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { isAuthenticated, sessionChecked } = useAppSelector((state) => state.auth);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const sessionChecked = useAuthStore((s) => s.sessionChecked);
   const errorParam = searchParams.get('error');
   const oauthError = errorParam === 'oauth_failed';
   const inviteRequired = errorParam === 'invite_required';
@@ -87,17 +88,8 @@ const LoginPage = () => {
         </div>
 
         {!inviteFromUrl && inviteChecked && (
-          <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm text-amber-200 space-y-2">
-            <p>
-              Обычным стримерам нужна персональная ссылка с{' '}
-              <code className="text-xs bg-panel px-1 rounded">?invite=…</code> от администратора.
-            </p>
-            <p className="text-amber-100/90">
-              Если ваш <strong>числовой Twitch user id</strong> указан в{' '}
-              <code className="text-xs bg-panel px-1 rounded">ADMIN_TWITCH_IDS</code> на сервере — нажмите «Войти
-              через Twitch» ниже <strong>без</strong> приглашения (после входа откройте{' '}
-              <code className="text-xs bg-panel px-1 rounded">/admin</code>).
-            </p>
+          <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm text-amber-200">
+            <p>Для входа необходима персональная ссылка-приглашение от администратора.</p>
           </div>
         )}
 
@@ -131,35 +123,21 @@ const LoginPage = () => {
 
         {authFailed && (
           <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-300 space-y-2">
-            <p className="font-medium">Вход не завершён (auth_failed).</p>
-            {detailParam && (
+            <p className="font-medium">Не удалось завершить вход. Обратитесь к администратору.</p>
+            {DEV_MODE && detailParam && (
               <p className="text-amber-200 text-xs break-words font-mono bg-black/20 rounded p-2 border border-red-500/20">
                 {detailParam}
               </p>
             )}
-            <p className="text-zinc-400 text-xs">
-              Частые причины: неверный <code className="bg-panel px-1 rounded">ADMIN_TWITCH_IDS</code> (нужен
-              именно id из Twitch API, не логин), ошибка после OAuth (см. терминал бэкенда — строки{' '}
-              <code className="text-[10px]">OAuth →</code> или <code className="text-[10px]">Twitch callback failed</code>
-              ), Redis недоступен, пустой <code className="bg-panel px-1 rounded">TOKEN_ENCRYPTION_KEY</code>.
-            </p>
           </div>
         )}
 
         {oauthError && (
-          <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-left text-sm text-red-300">
-            <p className="font-medium mb-2">Не удалось войти через Twitch. Проверьте:</p>
-            {hint ? (
-              <p className="mb-2 text-amber-300 text-xs break-words">Ответ Twitch: {decodeURIComponent(hint)}</p>
-            ) : (
-              <p className="mb-2 text-zinc-500 text-xs">Точный ответ Twitch смотрите в терминале бэкенда (где запущен <code>npm run start:dev</code>).</p>
+          <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-300">
+            <p className="font-medium">Не удалось войти через Twitch. Попробуйте ещё раз или обратитесь к администратору.</p>
+            {DEV_MODE && hint && (
+              <p className="mt-2 text-amber-300 text-xs break-words">Ответ Twitch: {decodeURIComponent(hint)}</p>
             )}
-            <ul className="list-disc list-inside space-y-1 text-zinc-400">
-              <li>В <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Twitch Developer Console</a> в поле <strong>OAuth Redirect URLs</strong> указано ровно: <code className="text-xs bg-panel px-1 rounded">http://localhost:3000/auth/twitch/callback</code> (именно <strong>localhost</strong>, не 127.0.0.1)</li>
-              <li>Сайт открыт по адресу <code className="text-xs bg-panel px-1 rounded">http://localhost:3001</code>, а не по 127.0.0.1</li>
-              <li>В <code className="text-xs bg-panel px-1 rounded">backend/.env</code> совпадают <code className="text-xs bg-panel px-1 rounded">TWITCH_CLIENT_ID</code> и <code className="text-xs bg-panel px-1 rounded">TWITCH_CLIENT_SECRET</code> с данными из консоли</li>
-              <li>Если создавали новый Client Secret — обновили его в .env и перезапустили бэкенд</li>
-            </ul>
           </div>
         )}
 

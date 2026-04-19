@@ -1,4 +1,4 @@
-import { GiveawayType } from '../../api/giveaways.api';
+import { GiveawayType, type GiveawayRulesDto } from '../../api/giveaways.api';
 import type { GiveawayFormData } from '../../types/streamer-dashboard';
 
 interface GiveawayParamsFormProps {
@@ -67,8 +67,8 @@ export default function GiveawayParamsForm({
           <div>
             <label className={labelClass}>Описание (необяз.)</label>
             <textarea
-              value={(formData as any).description ?? ''}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value } as any)}
+              value={formData.description ?? ''}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={2}
               className={`${inputClass} resize-none`}
               placeholder="Краткое описание"
@@ -148,8 +148,11 @@ export default function GiveawayParamsForm({
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    rules: { ...formData.rules, followWithinDays: e.target.value ? parseInt(e.target.value) : undefined },
-                  } as any)
+                    rules: {
+                      ...(formData.rules ?? {}),
+                      followWithinDays: e.target.value ? parseInt(e.target.value, 10) : undefined,
+                    } satisfies GiveawayRulesDto,
+                  })
                 }
                 className="w-full px-2 py-1.5 bg-white/[0.06] border border-zinc-700/80 rounded-lg text-white text-sm placeholder-zinc-600"
                 placeholder="—"
@@ -164,8 +167,11 @@ export default function GiveawayParamsForm({
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    rules: { ...formData.rules, accountAgeDaysMin: e.target.value ? parseInt(e.target.value) : undefined },
-                  } as any)
+                    rules: {
+                      ...(formData.rules ?? {}),
+                      accountAgeDaysMin: e.target.value ? parseInt(e.target.value, 10) : undefined,
+                    } satisfies GiveawayRulesDto,
+                  })
                 }
                 className="w-full px-2 py-1.5 bg-white/[0.06] border border-zinc-700/80 rounded-lg text-white text-sm placeholder-zinc-600"
                 placeholder="—"
@@ -180,8 +186,11 @@ export default function GiveawayParamsForm({
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    rules: { ...formData.rules, messagesMin: e.target.value ? parseInt(e.target.value) : undefined },
-                  } as any)
+                    rules: {
+                      ...(formData.rules ?? {}),
+                      messagesMin: e.target.value ? parseInt(e.target.value, 10) : undefined,
+                    } satisfies GiveawayRulesDto,
+                  })
                 }
                 className="w-full px-2 py-1.5 bg-white/[0.06] border border-zinc-700/80 rounded-lg text-white text-sm placeholder-zinc-600"
                 placeholder="—"
@@ -194,7 +203,10 @@ export default function GiveawayParamsForm({
                 type="checkbox"
                 checked={formData.rules?.subOnly ?? false}
                 onChange={(e) =>
-                  setFormData({ ...formData, rules: { ...formData.rules, subOnly: e.target.checked } } as any)
+                  setFormData({
+                    ...formData,
+                    rules: { ...(formData.rules ?? {}), subOnly: e.target.checked } satisfies GiveawayRulesDto,
+                  })
                 }
                 className="w-3.5 h-3.5 rounded border-zinc-600 bg-panel accent-violet-500"
               />
@@ -205,7 +217,10 @@ export default function GiveawayParamsForm({
                 type="checkbox"
                 checked={formData.rules?.excludeVip ?? false}
                 onChange={(e) =>
-                  setFormData({ ...formData, rules: { ...formData.rules, excludeVip: e.target.checked } } as any)
+                  setFormData({
+                    ...formData,
+                    rules: { ...(formData.rules ?? {}), excludeVip: e.target.checked } satisfies GiveawayRulesDto,
+                  })
                 }
                 className="w-3.5 h-3.5 rounded border-zinc-600 bg-panel accent-violet-500"
               />
@@ -216,7 +231,10 @@ export default function GiveawayParamsForm({
                 type="checkbox"
                 checked={formData.rules?.excludeMod ?? false}
                 onChange={(e) =>
-                  setFormData({ ...formData, rules: { ...formData.rules, excludeMod: e.target.checked } } as any)
+                  setFormData({
+                    ...formData,
+                    rules: { ...(formData.rules ?? {}), excludeMod: e.target.checked } satisfies GiveawayRulesDto,
+                  })
                 }
                 className="w-3.5 h-3.5 rounded border-zinc-600 bg-panel accent-violet-500"
               />

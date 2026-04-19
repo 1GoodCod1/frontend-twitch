@@ -1,4 +1,5 @@
 import { useEffect, useRef, useMemo, useCallback } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { useSocket, ChatMessage } from '../hooks/useSocket';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
@@ -18,8 +19,9 @@ interface ChatProps {
 const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', keyword = '+', initialParticipantCount, isRestarting }: ChatProps) => {
   const { messages, participantCount, isConnected, joinRoom, leaveRoom } = useSocket();
   const displayParticipantCount = Math.max(participantCount, initialParticipantCount ?? 0);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const frozenMessagesRef = useRef<ChatMessage[]>([]);
+  const isAtBottomRef = useRef(true);
 
   if (isRestarting && messages.length > 0) {
     frozenMessagesRef.current = [...messages];
@@ -34,22 +36,40 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
     return () => leaveRoom(giveawayId);
   }, [unifiedChat, giveawayId, isConnected, joinRoom, leaveRoom]);
 
-  useEffect(() => {
-    if (messages.length > 0) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
-    }
-  }, [messages]);
+  const showFrozenGlobal = isRestarting && frozenMessagesRef.current.length > 0;
+  const displayList = showFrozenGlobal ? frozenMessagesRef.current : messages;
 
-  // Автообновление: пользователи, у которых хотя бы одно сообщение с «Участвует», всегда показываются как участвующие
+  const virtualizer = useVirtualizer({
+    count: displayList.length,
+    getScrollElement: () => scrollContainerRef.current,
+    estimateSize: () => 28,
+    overscan: 10,
+  });
+
+  // Автоскролл вниз при новых сообщениях если пользователь не прокрутил вверх
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      isAtBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (isAtBottomRef.current && displayList.length > 0) {
+      virtualizer.scrollToIndex(displayList.length - 1, { align: 'end', behavior: 'auto' });
+    }
+  }, [displayList.length, virtualizer]);
+
   const participatingUserIds = useMemo(() => {
-    const showFrozen = isRestarting && frozenMessagesRef.current.length > 0;
-    const list = showFrozen ? frozenMessagesRef.current : messages;
     const set = new Set<string>();
-    list.forEach((m) => {
+    displayList.forEach((m) => {
       if (m.alreadyParticipated || m.eligible) set.add(m.userId);
     });
     return set;
-  }, [messages, isRestarting]);
+  }, [displayList]);
 
   const getStatus = useCallback((message: ChatMessage): string => {
     if (message.alreadyParticipated || message.eligible) return 'Участвует';
@@ -111,49 +131,52 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
         </div>
       )}
 
-      {/* Messages list — при перезапуске показываем замороженный список или одну строку, без переключения на пустое состояние */}
+      {/* Messages list — виртуальный скролл: рендерим только видимые строки */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <div className="relative flex-1 overflow-y-auto p-3 space-y-1.5 min-h-0">
-          {(() => {
-            const showFrozen = isRestarting && frozenMessagesRef.current.length > 0;
-            const list = showFrozen ? frozenMessagesRef.current : messages;
-            if (list.length === 0) {
-              return (
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
-                  <p className="text-sm text-zinc-500">
-                    {isConnected
-                      ? 'Пока нет сообщений из чата'
-                      : 'Нет подключения к чату'}
-                  </p>
-                  {!isActive && !isRestarting && isConnected && (
-                    <p className="text-xs text-zinc-500 mt-1">Розыгрыш не активен — сообщения только отображаются</p>
-                  )}
-                </div>
-              );
-            }
-            return list.map((message, index) => {
-            const time = new Date(message.timestamp);
-            const status = getStatus(message);
-            const statusColor = status === 'Участвует' ? 'text-emerald-400' : 'text-zinc-500';
-            return (
-              <div
-                key={`${message.userId}-${index}-${time.getTime()}`}
-                className="group flex gap-1.5 py-0.5 px-2 rounded-lg hover:bg-white/5 transition-colors text-xs leading-tight"
-              >
-                <span className="text-[10px] text-zinc-500 shrink-0 tabular-nums">
-                  {format(time, 'HH:mm:ss', { locale: ru })}
-                </span>
-                <span className="flex-1 min-w-0 truncate text-xs">
-                  <span className="font-medium text-white">{message.username}</span>
-                  <span className="text-zinc-400">: </span>
-                  <span className="text-zinc-300 break-words">{message.message}</span>
-                  <span className={`shrink-0 ml-1 text-[10px] ${statusColor}`}>({status})</span>
-                </span>
-              </div>
-            );
-            });
-          })()}
-          <div ref={messagesEndRef} />
+        <div
+          ref={scrollContainerRef}
+          className="relative flex-1 overflow-y-auto p-3 min-h-0"
+        >
+          {displayList.length === 0 ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+              <p className="text-sm text-zinc-500">
+                {isConnected ? 'Пока нет сообщений из чата' : 'Нет подключения к чату'}
+              </p>
+              {!isActive && !isRestarting && isConnected && (
+                <p className="text-xs text-zinc-500 mt-1">Розыгрыш не активен — сообщения только отображаются</p>
+              )}
+            </div>
+          ) : (
+            <div
+              style={{ height: virtualizer.getTotalSize(), position: 'relative' }}
+            >
+              {virtualizer.getVirtualItems().map((vItem) => {
+                const message = displayList[vItem.index];
+                const time = new Date(message.timestamp);
+                const status = getStatus(message);
+                const statusColor = status === 'Участвует' ? 'text-emerald-400' : 'text-zinc-500';
+                return (
+                  <div
+                    key={vItem.key}
+                    data-index={vItem.index}
+                    ref={virtualizer.measureElement}
+                    style={{ position: 'absolute', top: vItem.start, left: 0, right: 0 }}
+                    className="group flex gap-1.5 py-0.5 px-2 rounded-lg hover:bg-white/5 transition-colors text-xs leading-tight"
+                  >
+                    <span className="text-[10px] text-zinc-500 shrink-0 tabular-nums">
+                      {format(time, 'HH:mm:ss', { locale: ru })}
+                    </span>
+                    <span className="flex-1 min-w-0 truncate text-xs">
+                      <span className="font-medium text-white">{message.username}</span>
+                      <span className="text-zinc-400">: </span>
+                      <span className="text-zinc-300 break-words">{message.message}</span>
+                      <span className={`shrink-0 ml-1 text-[10px] ${statusColor}`}>({status})</span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 

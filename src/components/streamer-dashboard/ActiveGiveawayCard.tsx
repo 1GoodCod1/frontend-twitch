@@ -51,7 +51,10 @@ export default function ActiveGiveawayCard({
       <div className="text-xs text-zinc-400 space-y-1">
         <p>{formatEntryMode(giveaway.settings)}</p>
         {hasDuration && (
-          <p>Длительность: {giveaway.duration} мин · Победителей: {giveaway.settings?.winnerCount ?? 1}</p>
+          <p>
+            Длительность: {giveaway.duration} мин · Победителей:{' '}
+            {typeof giveaway.settings?.winnerCount === 'number' ? giveaway.settings.winnerCount : 1}
+          </p>
         )}
         {giveaway.rules && (giveaway.rules.subOnly || giveaway.rules.excludeVip || giveaway.rules.excludeMod) && (
           <p className="flex flex-wrap gap-1.5">

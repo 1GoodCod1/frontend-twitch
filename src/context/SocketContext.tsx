@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { useAppSelector } from '../store/hooks';
+import { useAuthStore } from '../store/authStore';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 const SOCKET_BASE_URL = import.meta.env.DEV ? '' : API_URL;
@@ -58,12 +58,17 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const onGiveawayEndedRef = useRef<((data: { giveawayId: string }) => void) | undefined>(undefined);
   const onWinnerSelectedRef = useRef<((data: { winner: unknown }) => void) | undefined>(undefined);
 
-  const { isAuthenticated, sessionChecked } = useAppSelector((state) => state.auth);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const sessionChecked = useAuthStore((s) => s.sessionChecked);
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [participantCount, setParticipantCount] = useState(0);
   const [participantCountByGiveaway, setParticipantCountByGiveaway] = useState<Record<string, number>>({});
+  // O(1) дедупликация: ключ → индекс в массиве messages
+  const seenKeysRef = useRef(new Map<string, number>());
+  // Ключи сообщений без статуса участника (могут быть обновлены когда придёт статус)
+  const pendingStatusKeysRef = useRef(new Set<string>());
 
   useEffect(() => {
     // Если пользователь не авторизован - отменяем отложенное подключение и отключаем сокет
@@ -118,37 +123,61 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       s.on('left', () => {});
 
       const MAX_CHAT_MESSAGES = 500;
-      
-      // Функция для создания ключа дедупликации
+
       const getMessageKey = (m: ChatMessage) => {
-        const t = typeof m.timestamp === 'string' 
-          ? new Date(m.timestamp).getTime() 
+        const t = typeof m.timestamp === 'string'
+          ? new Date(m.timestamp).getTime()
           : (m.timestamp as Date).getTime();
         return `${m.userId}\n${m.message}\n${Math.floor(t / 1000)}`;
       };
-      
+
+      const hasStatus = (m: ChatMessage) =>
+        m.eligible !== undefined || m.alreadyParticipated !== undefined || m.isParticipant !== undefined;
+
       s.on('chat-message', (message: ChatMessage) => {
-        setMessages((prev) => {
-          // Дедупликация: проверяем, нет ли уже такого сообщения
-          const newKey = getMessageKey(message);
-          const isDuplicate = prev.some((m) => getMessageKey(m) === newKey);
-          if (isDuplicate) return prev;
-          
-          const next = [...prev, message];
-          return next.length > MAX_CHAT_MESSAGES ? next.slice(-MAX_CHAT_MESSAGES) : next;
-        });
+        const key = getMessageKey(message);
+        const existingIdx = seenKeysRef.current.get(key);
+
+        if (existingIdx === undefined) {
+          // Новое сообщение
+          if (!hasStatus(message)) pendingStatusKeysRef.current.add(key);
+          setMessages((prev) => {
+            const idx = prev.length >= MAX_CHAT_MESSAGES ? 0 : prev.length;
+            seenKeysRef.current.set(key, idx);
+            const next = prev.length >= MAX_CHAT_MESSAGES ? [...prev.slice(1), message] : [...prev, message];
+            // Пересчитываем индексы если сдвинули массив
+            if (prev.length >= MAX_CHAT_MESSAGES) {
+              seenKeysRef.current.forEach((v, k) => seenKeysRef.current.set(k, v - 1));
+              seenKeysRef.current.set(key, MAX_CHAT_MESSAGES - 1);
+            }
+            return next;
+          });
+        } else if (hasStatus(message) && pendingStatusKeysRef.current.has(key)) {
+          // Пришёл статус для ранее показанного raw-сообщения — обновляем
+          pendingStatusKeysRef.current.delete(key);
+          setMessages((prev) => {
+            const idx = seenKeysRef.current.get(key);
+            if (idx === undefined || idx < 0 || idx >= prev.length) return prev;
+            const next = [...prev];
+            next[idx] = { ...prev[idx], ...message };
+            return next;
+          });
+        }
+        // Иначе — истинный дубликат, игнорируем
       });
 
       s.on('chat-history', (data: { messages: ChatMessage[] }) => {
         const list = Array.isArray(data.messages) ? data.messages : [];
+        seenKeysRef.current.clear();
+        pendingStatusKeysRef.current.clear();
         const seen = new Set<string>();
         const deduped = list.filter((m) => {
-          const t = typeof m.timestamp === 'string' ? new Date(m.timestamp).getTime() : (m.timestamp as Date).getTime();
-          const key = `${m.userId}\n${m.message}\n${Math.floor(t / 1000)}`;
+          const key = getMessageKey(m);
           if (seen.has(key)) return false;
           seen.add(key);
           return true;
         });
+        deduped.forEach((m, i) => seenKeysRef.current.set(getMessageKey(m), i));
         setMessages(deduped);
       });
 
@@ -219,7 +248,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const joinStreamerChat = useCallback(() => {
     const sock = socketRef.current;
     if (sock) {
-      // Очищаем старые данные при переподключении к единому чату
+      seenKeysRef.current.clear();
+      pendingStatusKeysRef.current.clear();
       setParticipantCountByGiveaway({});
       setMessages([]);
       if (sock.connected) {
@@ -234,8 +264,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     socketRef.current?.emit('leave-streamer-chat');
   }, []);
 
-  /** Очистка сообщений (при переключении между розыгрышами) */
   const clearMessages = useCallback(() => {
+    seenKeysRef.current.clear();
+    pendingStatusKeysRef.current.clear();
     setMessages([]);
   }, []);
 

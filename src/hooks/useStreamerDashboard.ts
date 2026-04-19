@@ -1,21 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
-import {
-  fetchGiveaways,
-  createGiveaway,
-  startGiveaway,
-  endGiveaway,
-  selectWinnerGiveaway,
-  fetchGiveaway,
-  extendGiveaway,
-} from '../store/slices/giveaways.slice';
-import {
-  fetchWinners,
-  fetchWinner,
-  rerollWinner,
-  setGiveawayWinner,
-  fetchWinnersByGiveaway,
-} from '../store/slices/winners.slice';
+import { useAuthStore } from '../store/authStore';
+import { useGiveawaysStore } from '../store/giveawaysStore';
+import { useWinnersStore } from '../store/winnersStore';
 import { GiveawayStatus } from '../api/giveaways.api';
 import { publicApi, TwitchUserStats } from '../api/public.api';
 import { aiAnalysisApi } from '../api/winners.api';
@@ -26,15 +12,35 @@ import type { GiveawayFormData, StreamerLiveState } from '../types/streamer-dash
 import { DEFAULT_GIVEAWAY_FORM_DATA } from '../types/streamer-dashboard';
 import { buildCreateGiveawayDto } from '../utils/giveawayForm';
 import { getTwitchAvatarUrl } from '../utils/avatar';
+import { getErrorMessage } from '../utils/errors';
 import toast from 'react-hot-toast';
 
 export function useStreamerDashboard() {
-  const dispatch = useAppDispatch();
-  const { user: authUser, token: authToken } = useAppSelector((state) => state.auth);
-  const { giveaways, currentGiveaway, lastFetchedAt, isLoading: giveawaysLoading } = useAppSelector((state) => state.giveaways);
+  const authUser = useAuthStore((s) => s.user);
+  const authToken = useAuthStore((s) => s.token);
+  const giveaways = useGiveawaysStore((s) => s.giveaways);
+  const currentGiveaway = useGiveawaysStore((s) => s.currentGiveaway);
+  const lastFetchedAt = useGiveawaysStore((s) => s.lastFetchedAt);
+  const giveawaysLoading = useGiveawaysStore((s) => s.isLoading);
+  const fetchGiveaways = useGiveawaysStore((s) => s.fetchGiveaways);
+  const fetchGiveaway = useGiveawaysStore((s) => s.fetchGiveaway);
+  const createGiveaway = useGiveawaysStore((s) => s.createGiveaway);
+  const startGiveaway = useGiveawaysStore((s) => s.startGiveaway);
+  const endGiveaway = useGiveawaysStore((s) => s.endGiveaway);
+  const selectWinnerGiveaway = useGiveawaysStore((s) => s.selectWinnerGiveaway);
+  const extendGiveaway = useGiveawaysStore((s) => s.extendGiveaway);
+
+  const winners = useWinnersStore((s) => s.winners);
+  const winnersLoading = useWinnersStore((s) => s.isLoading);
+  const giveawayWinner = useWinnersStore((s) => s.giveawayWinner);
+  const fetchWinners = useWinnersStore((s) => s.fetchWinners);
+  const fetchWinner = useWinnersStore((s) => s.fetchWinner);
+  const rerollWinner = useWinnersStore((s) => s.rerollWinner);
+  const setGiveawayWinner = useWinnersStore((s) => s.setGiveawayWinner);
+  const fetchWinnersByGiveaway = useWinnersStore((s) => s.fetchWinnersByGiveaway);
+
   const GIVEAWAYS_STALE_MS = 60_000;
   const giveawaysStale = !giveaways.length || lastFetchedAt === null || Date.now() - lastFetchedAt > GIVEAWAYS_STALE_MS;
-  const { winners, isLoading: winnersLoading, giveawayWinner } = useAppSelector((state) => state.winners);
 
   const activeGiveaways = giveaways.filter((g) => g.status === GiveawayStatus.ACTIVE);
   const [showWinnerModal, setShowWinnerModal] = useState(false);
@@ -72,52 +78,51 @@ export function useStreamerDashboard() {
     getTwitchAvatarUrl(streamerFromGiveaway?.twitchAvatar, 70);
 
   const { joinStreamerChat, leaveStreamerChat, participantCountByGiveaway, isConnected } = useSocket({
-    onWinnerResponded: (data) => dispatch(fetchWinner(data.winnerId)),
+    onWinnerResponded: (data) => void fetchWinner(data.winnerId),
     onGiveawayEnded: (data) => {
       if (!data.giveawayId) return;
       if (endingGiveawayIdRef.current === data.giveawayId) {
         endingGiveawayIdRef.current = null;
-        dispatch(fetchGiveaway(data.giveawayId));
-        dispatch(fetchGiveaways());
-        dispatch(fetchWinners());
+        void fetchGiveaway(data.giveawayId);
+        void fetchGiveaways();
+        void fetchWinners();
         return;
       }
-      dispatch(fetchGiveaway(data.giveawayId));
-      dispatch(fetchGiveaways());
-      dispatch(fetchWinners());
-      const tryShowWinner = (action: { payload?: unknown }) => {
-        const winner = action?.payload as Winner | null | undefined;
+      void fetchGiveaway(data.giveawayId);
+      void fetchGiveaways();
+      void fetchWinners();
+      const tryShowWinner = (winner: Winner | null | undefined) => {
         if (winner?.id) {
           lastOpenedWinnerIdRef.current = winner.id;
-          dispatch(setGiveawayWinner(winner));
+          setGiveawayWinner(winner);
           setShowWinnerModal(true);
         }
       };
-      dispatch(fetchWinnersByGiveaway(data.giveawayId)).then(tryShowWinner);
-      setTimeout(() => dispatch(fetchWinnersByGiveaway(data.giveawayId)).then(tryShowWinner), 500);
+      void fetchWinnersByGiveaway(data.giveawayId).then(tryShowWinner);
+      setTimeout(() => void fetchWinnersByGiveaway(data.giveawayId).then(tryShowWinner), 500);
     },
     onWinnerSelected: (data) => {
       const w = data?.winner as Winner | undefined;
       if (w?.id && w?.giveawayId) {
         lastOpenedWinnerIdRef.current = w.id;
-        dispatch(setGiveawayWinner(w));
+        setGiveawayWinner(w);
         setShowWinnerModal(true);
       }
     },
   });
 
   useEffect(() => {
-    if (giveawaysStale) dispatch(fetchGiveaways());
-    dispatch(fetchWinners());
-  }, [dispatch, giveawaysStale]);
+    if (giveawaysStale) void fetchGiveaways();
+    void fetchWinners();
+  }, [giveawaysStale, fetchGiveaways, fetchWinners]);
 
   const activeGiveawayIds = activeGiveaways.map((g) => g.id).sort().join(',');
   useEffect(() => {
     activeGiveaways.forEach((g) => {
-      dispatch(fetchGiveaway(g.id));
-      dispatch(fetchWinnersByGiveaway(g.id));
+      void fetchGiveaway(g.id);
+      void fetchWinnersByGiveaway(g.id);
     });
-  }, [dispatch, activeGiveawayIds]);
+  }, [activeGiveawayIds, fetchGiveaway, fetchWinnersByGiveaway]);
 
   // Комната стримера: чат по активным розыгрышам + получение winner-responded, пока есть победитель (модалка «Ответ»)
   const needStreamerRoom = activeGiveaways.length > 0 || !!giveawayWinner;
@@ -141,17 +146,17 @@ export function useStreamerDashboard() {
     if (lastOpenedWinnerIdRef.current === giveawayWinner.id) return;
     lastOpenedWinnerIdRef.current = giveawayWinner.id;
     setShowWinnerModal(true);
-    dispatch(fetchGiveaway(giveawayWinner.giveawayId));
-  }, [giveawayWinner?.id, giveawayWinner?.giveawayId, dispatch]);
+    void fetchGiveaway(giveawayWinner.giveawayId);
+  }, [giveawayWinner?.id, giveawayWinner?.giveawayId, fetchGiveaway]);
 
   useEffect(() => {
     if (!showWinnerModal || !giveawayWinner?.id || giveawayWinner.responseMessage || giveawayWinner.respondedAt)
       return;
     const id = giveawayWinner.id;
-    dispatch(fetchWinner(id));
-    const interval = setInterval(() => dispatch(fetchWinner(id)), 2000);
+    void fetchWinner(id);
+    const interval = setInterval(() => void fetchWinner(id), 2000);
     return () => clearInterval(interval);
-  }, [showWinnerModal, giveawayWinner?.id, giveawayWinner?.responseMessage, giveawayWinner?.respondedAt, dispatch]);
+  }, [showWinnerModal, giveawayWinner?.id, giveawayWinner?.responseMessage, giveawayWinner?.respondedAt, fetchWinner]);
 
   useEffect(() => {
     setWinnerStats(null);
@@ -163,7 +168,7 @@ export function useStreamerDashboard() {
     if (!giveawayWinner?.id || !giveawayWinner?.twitchUserId) return;
     const winnerId = giveawayWinner.id;
     const chId =
-      (giveawayWinner as any).streamer?.twitchChannelId ?? currentGiveaway?.streamer?.twitchChannelId;
+      giveawayWinner.streamer?.twitchChannelId ?? currentGiveaway?.streamer?.twitchChannelId;
     const controller = new AbortController();
     publicApi
       .getTwitchUserStatsWithAuth(giveawayWinner.twitchUserId, chId, controller.signal, authToken)
@@ -171,8 +176,8 @@ export function useStreamerDashboard() {
         setWinnerStats(stats);
         setStatsForWinnerId(winnerId);
       })
-      .catch((err) => {
-        if (err?.name === 'AbortError') return;
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return;
         setWinnerStats(null);
         setStatsForWinnerId(winnerId);
       });
@@ -187,7 +192,7 @@ export function useStreamerDashboard() {
     const winnerId = giveawayWinner.id;
     statsRefreshWinnerIdRef.current = winnerId;
     const chId =
-      (giveawayWinner as any).streamer?.twitchChannelId ?? currentGiveaway?.streamer?.twitchChannelId;
+      giveawayWinner.streamer?.twitchChannelId ?? currentGiveaway?.streamer?.twitchChannelId;
     const twitchUserId = giveawayWinner.twitchUserId;
     const refresh = () => {
       publicApi
@@ -257,23 +262,23 @@ export function useStreamerDashboard() {
     if (activeGiveaways.length === 0) return;
     const interval = setInterval(() => {
       if (showWinnerModal && giveawayWinner?.giveawayId) {
-        dispatch(fetchGiveaway(giveawayWinner.giveawayId));
+        void fetchGiveaway(giveawayWinner.giveawayId);
       }
-      dispatch(fetchGiveaways());
-      dispatch(fetchWinners());
+      void fetchGiveaways();
+      void fetchWinners();
     }, 5000);
     return () => clearInterval(interval);
-  }, [activeGiveaways.length, showWinnerModal, giveawayWinner?.giveawayId, dispatch]);
+  }, [activeGiveaways.length, showWinnerModal, giveawayWinner?.giveawayId, fetchGiveaway, fetchGiveaways, fetchWinners]);
 
   // Автообновление истории (розыгрыши + победители) без рефреша, даже когда нет активных
   useEffect(() => {
     const HISTORY_POLL_MS = 30_000;
     const interval = setInterval(() => {
-      dispatch(fetchGiveaways());
-      dispatch(fetchWinners());
+      void fetchGiveaways();
+      void fetchWinners();
     }, HISTORY_POLL_MS);
     return () => clearInterval(interval);
-  }, [dispatch]);
+  }, [fetchGiveaways, fetchWinners]);
 
   useEffect(() => {
     if (!streamerChannelId) {
@@ -322,12 +327,12 @@ export function useStreamerDashboard() {
     setIsCreating(true);
     try {
       const createDto = buildCreateGiveawayDto(formData);
-      const newGiveaway = await dispatch(createGiveaway(createDto)).unwrap();
-      await dispatch(startGiveaway(newGiveaway.id)).unwrap();
+      const newGiveaway = await createGiveaway(createDto);
+      await startGiveaway(newGiveaway.id);
       toast.success('Розыгрыш создан и запущен!');
-      dispatch(fetchGiveaways());
-    } catch (error: any) {
-      toast.error(error?.message || error || 'Ошибка при создании розыгрыша');
+      void fetchGiveaways();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Ошибка при создании розыгрыша'));
     } finally {
       setIsCreating(false);
     }
@@ -336,18 +341,18 @@ export function useStreamerDashboard() {
   const handleSelectWinner = async (giveawayId: string) => {
     if (!giveawayId) return;
     try {
-      await dispatch(selectWinnerGiveaway(giveawayId)).unwrap();
+      await selectWinnerGiveaway(giveawayId);
       toast.success('Победитель выбран!');
-      const winner = await dispatch(fetchWinnersByGiveaway(giveawayId)).unwrap();
+      const winner = await fetchWinnersByGiveaway(giveawayId);
       if (winner) {
         lastOpenedWinnerIdRef.current = winner.id;
-        dispatch(setGiveawayWinner(winner));
+        setGiveawayWinner(winner);
         setShowWinnerModal(true);
       }
-      dispatch(fetchGiveaways());
-      dispatch(fetchWinners());
-    } catch (error: any) {
-      toast.error(error?.message || error || 'Ошибка при выборе победителя');
+      void fetchGiveaways();
+      void fetchWinners();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Ошибка при выборе победителя'));
     }
   };
 
@@ -380,7 +385,7 @@ export function useStreamerDashboard() {
 
   const closeWinnerModalAndNotify = () => {
     setShowWinnerModal(false);
-    dispatch(setGiveawayWinner(null));
+    setGiveawayWinner(null);
     toast.success('Розыгрыш завершён!');
   };
 
@@ -389,7 +394,7 @@ export function useStreamerDashboard() {
     if (!idToEnd) {
       if (giveawayWinner) {
         closeWinnerModalAndNotify();
-        dispatch(fetchGiveaways());
+        void fetchGiveaways();
       }
       return;
     }
@@ -405,21 +410,21 @@ export function useStreamerDashboard() {
     }, 3000);
     setIsEnding(true);
     try {
-      await dispatch(endGiveaway(giveawayId)).unwrap();
+      await endGiveaway(giveawayId);
       if (giveawayWinner?.giveawayId === giveawayId) {
         closeWinnerModalAndNotify();
       }
-      dispatch(fetchGiveaways());
-      dispatch(fetchWinners());
-    } catch (error: any) {
-      const msg = typeof error === 'string' ? error : error?.message ?? '';
+      void fetchGiveaways();
+      void fetchWinners();
+    } catch (error: unknown) {
+      const msg = getErrorMessage(error, '');
       const doneAnyway = /not active|its not active|уже завершён|already ending/i.test(msg);
       if (doneAnyway) {
         if (giveawayWinner?.giveawayId === giveawayId) {
           closeWinnerModalAndNotify();
         }
-        dispatch(fetchGiveaways());
-        dispatch(fetchWinners());
+        void fetchGiveaways();
+        void fetchWinners();
       } else {
         toast.error(msg || 'Ошибка при завершении розыгрыша');
       }
@@ -433,15 +438,15 @@ export function useStreamerDashboard() {
     if (!idToRestart) return;
     setIsRestarting(true);
     try {
-      await dispatch(endGiveaway(idToRestart)).unwrap();
+      await endGiveaway(idToRestart);
       setShowWinnerModal(false);
       const createDto = buildCreateGiveawayDto(formData);
-      const newGiveaway = await dispatch(createGiveaway(createDto)).unwrap();
-      await dispatch(startGiveaway(newGiveaway.id)).unwrap();
+      const newGiveaway = await createGiveaway(createDto);
+      await startGiveaway(newGiveaway.id);
       toast.success('Розыгрыш перезапущен!');
-      dispatch(fetchGiveaways());
-    } catch (error: any) {
-      toast.error(error?.message || error || 'Ошибка при перезапуске розыгрыша');
+      void fetchGiveaways();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Ошибка при перезапуске розыгрыша'));
     } finally {
       setIsRestarting(false);
     }
@@ -451,11 +456,11 @@ export function useStreamerDashboard() {
     if (!giveawayId) return;
     setIsExtending(true);
     try {
-      await dispatch(extendGiveaway({ id: giveawayId, additionalMinutes })).unwrap();
+      await extendGiveaway({ id: giveawayId, additionalMinutes });
       toast.success(`Розыгрыш продлён на ${additionalMinutes} мин`);
-      dispatch(fetchGiveaway(giveawayId));
-    } catch (error: any) {
-      toast.error(error?.message || error || 'Ошибка при продлении розыгрыша');
+      void fetchGiveaway(giveawayId);
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Ошибка при продлении розыгрыша'));
     } finally {
       setIsExtending(false);
     }
@@ -469,13 +474,13 @@ export function useStreamerDashboard() {
 
   const handleReroll = async (id: string) => {
     try {
-      await dispatch(rerollWinner(id)).unwrap();
+      await rerollWinner(id);
       toast.success('Победитель перевыбран!');
-      dispatch(fetchWinners());
+      void fetchWinners();
       const gid = giveawayWinner?.giveawayId;
-      if (gid) dispatch(fetchWinnersByGiveaway(gid));
-    } catch (error: any) {
-      toast.error(error || 'Ошибка при перевыборе победителя');
+      if (gid) void fetchWinnersByGiveaway(gid);
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Ошибка при перевыборе победителя'));
     }
   };
 
@@ -485,10 +490,10 @@ export function useStreamerDashboard() {
     setAnalyzingBot(true);
     try {
       await aiAnalysisApi.analyze(userId, giveawayWinner.id);
-      dispatch(fetchWinner(giveawayWinner.id));
+      void fetchWinner(giveawayWinner.id);
       toast.success('Проверка выполнена.');
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || 'Ошибка проверки');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Ошибка проверки'));
     } finally {
       setAnalyzingBot(false);
     }

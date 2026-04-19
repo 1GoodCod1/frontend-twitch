@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { getTwitchAvatarUrl } from '../utils/avatar';
+import { getErrorMessage } from '../utils/errors';
 
 const PublicPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -28,9 +29,9 @@ const PublicPage = () => {
       if (results.length === 0) {
         toast.error('Пользователи не найдены');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Search error:', error);
-      toast.error('Ошибка при поиске пользователей');
+      toast.error(getErrorMessage(error, 'Ошибка при поиске пользователей'));
       setSearchResults([]);
     } finally {
       setIsSearching(false);
@@ -46,10 +47,9 @@ const PublicPage = () => {
       }
       const stats = await publicApi.getTwitchUserStats(user.id);
       setUserStats(stats);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Stats error:', error);
-      const errorMessage = error?.response?.data?.message || error?.message || 'Ошибка при загрузке статистики';
-      toast.error(errorMessage);
+      toast.error(getErrorMessage(error, 'Ошибка при загрузке статистики'));
       setUserStats(null);
     } finally {
       setIsLoadingStats(false);
@@ -68,10 +68,9 @@ const PublicPage = () => {
       setUserStats(stats);
       setSearchResults([]);
       setSearchQuery(user.display_name || user.login);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('User search error:', error);
-      const errorMessage = error?.response?.data?.message || error?.message || 'Пользователь не найден';
-      toast.error(errorMessage);
+      toast.error(getErrorMessage(error, 'Пользователь не найден'));
       setSelectedUser(null);
       setUserStats(null);
     } finally {
