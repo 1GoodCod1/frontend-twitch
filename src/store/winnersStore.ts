@@ -59,11 +59,7 @@ export const useWinnersStore = create<WinnersStore>((set) => ({
         const currentId = giveawayWinner?.id;
         if (currentId) {
           const updated = winners.find((w: Winner) => w.id === currentId);
-          if (
-            updated &&
-            (giveawayWinner?.responseMessage !== updated.responseMessage ||
-              giveawayWinner?.respondedAt !== updated.respondedAt)
-          ) {
+          if (updated) {
             giveawayWinner = updated;
           }
         }
@@ -98,13 +94,11 @@ export const useWinnersStore = create<WinnersStore>((set) => ({
     set((state) => {
       const next: Partial<WinnersState> = { currentWinner: winner };
       if (state.giveawayWinner?.id === winner.id) {
-        const prev = state.giveawayWinner;
-        const responseChanged =
-          prev?.responseMessage !== winner.responseMessage ||
-          prev?.respondedAt !== winner.respondedAt;
-        if (responseChanged) {
-          next.giveawayWinner = winner;
-        }
+        next.giveawayWinner = winner;
+      }
+      const index = state.winners.findIndex((w) => w.id === winner.id);
+      if (index !== -1) {
+        next.winners = state.winners.map((w, i) => (i === index ? winner : w));
       }
       return next as WinnersState;
     });

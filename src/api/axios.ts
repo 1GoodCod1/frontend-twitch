@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 
 // В dev mode используем Vite proxy (пустой baseURL)
 // В production используем полный URL
@@ -14,52 +14,93 @@ export const api = axios.create({
 
 // Токен передаётся через httpOnly cookie (streamer_session), withCredentials: true уже задан при создании api
 
-// Interceptor для обработки ошибок
 const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'true';
 let hasRedirectedTo401 = false;
 
 // Публичные пути, которые не требуют редиректа при 401
 const PUBLIC_PATHS = ['/login', '/streamer/login', '/winner', '/admin', '/auth/callback'];
 
+// Пути, для которых НЕ пытаемся делать refresh (сам refresh, логин, публичные эндпоинты)
+const REFRESH_URL = '/auth/refresh';
+const SKIP_REFRESH_URLS = [REFRESH_URL, '/auth/logout', '/auth/twitch', '/public/'];
+
+type RetriableConfig = AxiosRequestConfig & { _retried?: boolean };
+
+// Однократный промис текущей попытки refresh — чтобы параллельные 401-ы ждали один refresh
+let refreshPromise: Promise<void> | null = null;
+
+function shouldSkipRefresh(url: string | undefined): boolean {
+  if (!url) return true;
+  return SKIP_REFRESH_URLS.some((p) => url.includes(p));
+}
+
+async function performRefresh(): Promise<void> {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post(REFRESH_URL)
+      .then(() => {
+        // ok
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+function redirectToLogin(): void {
+  if (hasRedirectedTo401) return;
+  hasRedirectedTo401 = true;
+  try {
+    localStorage.clear();
+    sessionStorage.clear();
+  } catch (e) {
+    console.error('Error clearing storage:', e);
+  }
+  setTimeout(() => {
+    window.location.replace('/streamer/login');
+  }, 100);
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error: AxiosError) => {
     const status = error.response?.status;
+    const originalConfig = error.config as RetriableConfig | undefined;
     const currentPath = window.location.pathname;
-    // Точное сравнение для '/' или startsWith для остальных
-    const isPublicPath = currentPath === '/' || PUBLIC_PATHS.some(path => currentPath.startsWith(path));
-    
-    if (
-      status === 401 && 
-      !DEV_MODE && 
-      !hasRedirectedTo401 &&
-      !isPublicPath // НЕ редиректим с публичных страниц
-    ) {
-      hasRedirectedTo401 = true;
-      // Очищаем storage при 401
-      try {
-        localStorage.clear();
-        sessionStorage.clear();
-      } catch (e) {
-        console.error('Error clearing storage:', e);
-      }
-      setTimeout(() => {
-        // Используем replace чтобы не добавлять в историю
-        window.location.replace('/streamer/login');
-      }, 100);
+    const isPublicPath =
+      currentPath === '/' || PUBLIC_PATHS.some((path) => currentPath.startsWith(path));
+
+    if (status !== 401 || DEV_MODE || !originalConfig) {
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
-  }
+
+    // Не пытаемся рефрешить сам refresh или отказывающие эндпоинты
+    if (originalConfig._retried || shouldSkipRefresh(originalConfig.url)) {
+      if (!isPublicPath) redirectToLogin();
+      return Promise.reject(error);
+    }
+
+    try {
+      await performRefresh();
+    } catch (refreshError) {
+      if (!isPublicPath) redirectToLogin();
+      return Promise.reject(refreshError);
+    }
+
+    originalConfig._retried = true;
+    return api.request(originalConfig);
+  },
 );
 
 // Сбрасываем флаг при успешных запросах (например, после logout и нового входа)
 api.interceptors.request.use((config) => {
   const currentPath = window.location.pathname;
-  
+
   if (hasRedirectedTo401 && currentPath.startsWith('/streamer/login')) {
     hasRedirectedTo401 = false;
   }
-  
+
   return config;
 });
 

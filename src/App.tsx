@@ -13,6 +13,7 @@ const StreamerDashboardPage = lazy(() => import('./pages/StreamerDashboardPage')
 const WinnerResponsePage = lazy(() => import('./pages/WinnerResponsePage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const WinnerSubscriptionsPage = lazy(() => import('./pages/WinnerSubscriptionsPage'));
 
 // Компонент для /auth/callback
 function AuthCallback() {
@@ -156,6 +157,7 @@ function App() {
           >
             <Route index element={<Navigate to="/streamer/dashboard" replace />} />
             <Route path="dashboard" element={<StreamerDashboardPage />} />
+            <Route path="winner/:winnerId/subscriptions" element={<WinnerSubscriptionsPage />} />
             <Route path="giveaways" element={<Navigate to="/streamer/dashboard?tab=giveaways" replace />} />
             <Route path="giveaways/:id" element={<Navigate to="/streamer/dashboard?tab=giveaways" replace />} />
             <Route path="winners" element={<Navigate to="/streamer/dashboard?tab=winners" replace />} />

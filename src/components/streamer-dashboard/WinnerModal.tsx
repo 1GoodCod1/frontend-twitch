@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import { useNavigate } from 'react-router-dom';
 import { getTwitchAvatarUrl } from '../../utils/avatar';
 import WinnerModalTimer from '../WinnerModalTimer';
 import WinnerModalStats from './WinnerModalStats';
@@ -41,6 +42,7 @@ export default function WinnerModal({
   onReroll,
   onAddNote,
 }: WinnerModalProps) {
+  const navigate = useNavigate();
   const userId = winner?.userId ?? winner?.user?.id;
 
   return (
@@ -99,7 +101,12 @@ export default function WinnerModal({
 
           <div className="mb-6">
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">Статистика</h3>
-            <WinnerModalStats winner={winner} winnerStats={winnerStats} statsForWinnerId={statsForWinnerId} />
+            <WinnerModalStats
+              winner={winner}
+              winnerStats={winnerStats}
+              statsForWinnerId={statsForWinnerId}
+              analyzingBot={analyzingBot}
+            />
           </div>
 
           <div className={`${glassNested} relative mb-4 overflow-hidden p-4`}>
@@ -116,14 +123,16 @@ export default function WinnerModal({
                 </svg>
                 Профиль
               </a>
-              <a
-                href={`https://www.twitch.tv/${winner.twitchUsername}/following`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+              <button
+                type="button"
+                onClick={() => navigate(`/streamer/winner/${winner.id}/subscriptions`)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-100"
               >
-                Подписчики
-              </a>
+                <svg className="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+                Подписки
+              </button>
               <button
                 type="button"
                 onClick={onCheckBot}

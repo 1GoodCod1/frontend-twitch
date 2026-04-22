@@ -164,25 +164,29 @@ export function useStreamerDashboard() {
   }, [giveawayWinner?.id]);
 
   // Загрузка статов победителя сразу при появлении winner (префетч), не ждём открытия модалки
+  // Зависимости: стабильные примитивы (id, twitchUserId, channelId-строки) — не объект-ссылка .streamer,
+  // чтобы не перезапускаться на каждый fetchWinner/fetchWinners даже при неизменных данных.
+  const winnerChannelId =
+    giveawayWinner?.streamer?.twitchChannelId ?? currentGiveaway?.streamer?.twitchChannelId;
   useEffect(() => {
     if (!giveawayWinner?.id || !giveawayWinner?.twitchUserId) return;
     const winnerId = giveawayWinner.id;
-    const chId =
-      giveawayWinner.streamer?.twitchChannelId ?? currentGiveaway?.streamer?.twitchChannelId;
+    const twitchUserId = giveawayWinner.twitchUserId;
     const controller = new AbortController();
     publicApi
-      .getTwitchUserStatsWithAuth(giveawayWinner.twitchUserId, chId, controller.signal, authToken)
+      .getTwitchUserStatsWithAuth(twitchUserId, winnerChannelId, controller.signal, authToken)
       .then((stats) => {
-        setWinnerStats(stats);
+        // Не перезаписываем уже имеющиеся данные нулём (API может вернуть null на 404/503)
+        if (stats !== null) setWinnerStats(stats);
         setStatsForWinnerId(winnerId);
       })
       .catch((err: unknown) => {
         if (err instanceof Error && err.name === 'AbortError') return;
-        setWinnerStats(null);
+        // Сохраняем ранее загруженные stats — не стираем при сетевой ошибке
         setStatsForWinnerId(winnerId);
       });
     return () => controller.abort();
-  }, [giveawayWinner?.id, giveawayWinner?.twitchUserId, giveawayWinner?.streamer, currentGiveaway?.streamer, authToken]);
+  }, [giveawayWinner?.id, giveawayWinner?.twitchUserId, winnerChannelId, authToken]);
 
   // Автообновление статов победителя (Аккаунт создан, сообщения в чате и т.д.) пока открыта модалка
   const statsRefreshWinnerIdRef = useRef<string | null>(null);
@@ -191,14 +195,13 @@ export function useStreamerDashboard() {
     if (!showWinnerModal || !giveawayWinner?.id || !giveawayWinner?.twitchUserId) return;
     const winnerId = giveawayWinner.id;
     statsRefreshWinnerIdRef.current = winnerId;
-    const chId =
-      giveawayWinner.streamer?.twitchChannelId ?? currentGiveaway?.streamer?.twitchChannelId;
     const twitchUserId = giveawayWinner.twitchUserId;
     const refresh = () => {
       publicApi
-        .getTwitchUserStatsWithAuth(twitchUserId, chId, undefined, authToken)
+        .getTwitchUserStatsWithAuth(twitchUserId, winnerChannelId, undefined, authToken)
         .then((stats) => {
-          if (statsRefreshWinnerIdRef.current === winnerId) {
+          // Обновляем только если получили данные; null (временная 404/503) — игнорируем
+          if (stats !== null && statsRefreshWinnerIdRef.current === winnerId) {
             setWinnerStats(stats);
             setStatsForWinnerId(winnerId);
           }
@@ -210,7 +213,8 @@ export function useStreamerDashboard() {
       clearInterval(interval);
       statsRefreshWinnerIdRef.current = null;
     };
-  }, [showWinnerModal, giveawayWinner?.id, giveawayWinner?.twitchUserId, giveawayWinner?.streamer, currentGiveaway?.streamer, authToken]);
+   
+  }, [showWinnerModal, giveawayWinner?.id, giveawayWinner?.twitchUserId, winnerChannelId, authToken]);
 
   useEffect(() => {
     if (!showWinnerModal || !giveawayWinner?.id) {

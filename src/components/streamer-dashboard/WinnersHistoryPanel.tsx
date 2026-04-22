@@ -18,7 +18,9 @@ export default function WinnersHistoryPanel({
   onSelectWinner,
 }: WinnersHistoryPanelProps) {
   return (
-    <section className={`${glassPanelAmberAccent} relative flex min-h-0 flex-col overflow-hidden p-3`}>
+    <section
+      className={`${glassPanelAmberAccent} relative flex min-h-0 flex-1 flex-col overflow-hidden p-3`}
+    >
       <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-amber-400/15 blur-2xl" />
       <h3 className={`relative ${sectionTitleAmber} mb-2 shrink-0`}>История победителей</h3>
       {winnersLoading ? (

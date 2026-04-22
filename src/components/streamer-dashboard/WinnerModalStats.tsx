@@ -6,6 +6,8 @@ interface WinnerModalStatsProps {
   winner: Winner;
   winnerStats: TwitchUserStats | null;
   statsForWinnerId: string | null;
+  /** Показать блок Trust сразу при нажатии «Проверка на бота» */
+  analyzingBot?: boolean;
 }
 
 const streamerName = (w: Winner) =>
@@ -13,14 +15,46 @@ const streamerName = (w: Winner) =>
 
 const iconBox = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1';
 
-export default function WinnerModalStats({ winner, winnerStats, statsForWinnerId }: WinnerModalStatsProps) {
+function WinnerTrustCard({ winner, analyzingBot }: { winner: Winner; analyzingBot: boolean }) {
+  const show = winner.aiAnalysis?.trustScore != null || analyzingBot;
+  if (!show) return null;
+  return (
+    <div className="relative flex min-h-[88px] flex-col rounded-xl border border-cyan-500/25 bg-black/35 p-4 backdrop-blur-sm transition-colors hover:border-cyan-400/40">
+      <div className="relative flex flex-1 items-start gap-3">
+        <div className={`${iconBox} bg-cyan-500/20 ring-cyan-400/25`}>
+          <span className="text-lg font-bold text-cyan-400">T</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400/95">Trust</p>
+          <p className="mt-1.5 inline-flex rounded-lg bg-cyan-500/20 px-2.5 py-1 font-mono text-sm font-semibold text-cyan-200">
+            {winner.aiAnalysis?.trustScore != null ? (
+              winner.aiAnalysis.trustScore
+            ) : (
+              <span className="animate-pulse text-cyan-400/80">…</span>
+            )}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function WinnerModalStats({
+  winner,
+  winnerStats,
+  statsForWinnerId,
+  analyzingBot = false,
+}: WinnerModalStatsProps) {
   const isForThisWinner = statsForWinnerId === winner?.id;
   const showStats = winnerStats && isForThisWinner;
   if (!showStats) {
     const isError = isForThisWinner && winnerStats === null;
     return (
-      <div className="flex items-center justify-center rounded-2xl border border-white/[0.08] bg-black/35 p-10 backdrop-blur-sm">
-        <p className="text-sm text-zinc-500">{isError ? 'Не удалось загрузить статистику' : 'Загрузка...'}</p>
+      <div className="space-y-3">
+        <div className="flex items-center justify-center rounded-2xl border border-white/[0.08] bg-black/35 p-10 backdrop-blur-sm">
+          <p className="text-sm text-zinc-500">{isError ? 'Не удалось загрузить статистику' : 'Загрузка...'}</p>
+        </div>
+        <WinnerTrustCard winner={winner} analyzingBot={analyzingBot} />
       </div>
     );
   }
@@ -166,21 +200,7 @@ export default function WinnerModalStats({ winner, winnerStats, statsForWinnerId
           </div>
         </div>
       )}
-      {winner.aiAnalysis?.trustScore != null && (
-        <div className="relative flex min-h-[88px] flex-col rounded-xl border border-cyan-500/25 bg-black/35 p-4 backdrop-blur-sm transition-colors hover:border-cyan-400/40">
-          <div className="relative flex flex-1 items-start gap-3">
-            <div className={`${iconBox} bg-cyan-500/20 ring-cyan-400/25`}>
-              <span className="text-lg font-bold text-cyan-400">T</span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400/95">Trust</p>
-              <p className="mt-1.5 inline-flex rounded-lg bg-cyan-500/20 px-2.5 py-1 font-mono text-sm font-semibold text-cyan-200">
-                {winner.aiAnalysis!.trustScore}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      <WinnerTrustCard winner={winner} analyzingBot={analyzingBot} />
     </div>
   );
 }
