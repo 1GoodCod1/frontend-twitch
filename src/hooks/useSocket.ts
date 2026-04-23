@@ -31,32 +31,42 @@ export interface UseSocketOptions {
 export function useSocket(options?: UseSocketOptions): UseSocketReturn {
   const ctx = useSocketContext();
 
-  useEffect(() => {
-    if (options?.onWinnerResponded) {
-      ctx.onWinnerRespondedRef.current = options.onWinnerResponded;
-      return () => {
-        ctx.onWinnerRespondedRef.current = undefined;
-      };
-    }
-  }, [ctx.onWinnerRespondedRef, options?.onWinnerResponded]);
+  const onWinnerResponded = options?.onWinnerResponded;
+  const onGiveawayEnded = options?.onGiveawayEnded;
+  const onWinnerSelected = options?.onWinnerSelected;
+  const onWinnerRespondedRef = ctx.onWinnerRespondedRef;
+  const onGiveawayEndedRef = ctx.onGiveawayEndedRef;
+  const onWinnerSelectedRef = ctx.onWinnerSelectedRef;
 
   useEffect(() => {
-    if (options?.onGiveawayEnded) {
-      ctx.onGiveawayEndedRef.current = options.onGiveawayEnded;
-      return () => {
-        ctx.onGiveawayEndedRef.current = undefined;
-      };
-    }
-  }, [ctx.onGiveawayEndedRef, options?.onGiveawayEnded]);
+    if (!onWinnerResponded) return;
+    onWinnerRespondedRef.current = onWinnerResponded;
+    return () => {
+      if (onWinnerRespondedRef.current === onWinnerResponded) {
+        onWinnerRespondedRef.current = undefined;
+      }
+    };
+  }, [onWinnerResponded, onWinnerRespondedRef]);
 
   useEffect(() => {
-    if (options?.onWinnerSelected) {
-      ctx.onWinnerSelectedRef.current = options.onWinnerSelected;
-      return () => {
-        ctx.onWinnerSelectedRef.current = undefined;
-      };
-    }
-  }, [ctx.onWinnerSelectedRef, options?.onWinnerSelected]);
+    if (!onGiveawayEnded) return;
+    onGiveawayEndedRef.current = onGiveawayEnded;
+    return () => {
+      if (onGiveawayEndedRef.current === onGiveawayEnded) {
+        onGiveawayEndedRef.current = undefined;
+      }
+    };
+  }, [onGiveawayEnded, onGiveawayEndedRef]);
+
+  useEffect(() => {
+    if (!onWinnerSelected) return;
+    onWinnerSelectedRef.current = onWinnerSelected;
+    return () => {
+      if (onWinnerSelectedRef.current === onWinnerSelected) {
+        onWinnerSelectedRef.current = undefined;
+      }
+    };
+  }, [onWinnerSelected, onWinnerSelectedRef]);
 
   return {
     socket: ctx.socket,

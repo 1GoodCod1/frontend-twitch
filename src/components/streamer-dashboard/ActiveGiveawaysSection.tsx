@@ -37,7 +37,7 @@ export default function ActiveGiveawaysSection({
           <button
             type="button"
             onClick={onCreateAnother}
-            className="rounded-xl bg-twitch-purple px-3 py-2 text-sm font-semibold text-white shadow-[0_8px_28px_-6px_rgba(145,70,255,0.45)] transition-all hover:bg-[#7c3aed] hover:shadow-[0_12px_32px_-6px_rgba(145,70,255,0.55)]"
+            className="rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3 py-2 text-sm font-semibold text-white shadow-[0_8px_32px_-8px_rgba(124,58,237,0.45)] transition-all hover:from-violet-500 hover:to-fuchsia-500 hover:shadow-[0_10px_36px_-8px_rgba(124,58,237,0.5)]"
           >
             Создать ещё 1 розыгрыш
           </button>

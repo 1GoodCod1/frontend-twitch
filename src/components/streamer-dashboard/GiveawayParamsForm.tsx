@@ -24,12 +24,15 @@ export default function GiveawayParamsForm({
   const labelClass = 'mb-1 block text-xs font-medium text-zinc-400';
 
   return (
-    <section className={`${glassPanel} relative shrink-0 overflow-hidden p-5`}>
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-twitch-purple/40 to-transparent" />
-      <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-zinc-300">
+    <section
+      className={`${glassPanel} relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-5`}
+    >
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/30 to-transparent" />
+      <h2 className="mb-4 shrink-0 text-xs font-semibold uppercase tracking-wider text-zinc-200">
         Параметры розыгрыша
       </h2>
-      <form onSubmit={onHandleCreate} className="space-y-5">
+      <form onSubmit={onHandleCreate} className="flex min-h-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden pr-0.5">
         {/* Основное: название, тип, длительность */}
         <div className="space-y-3">
           <div>
@@ -42,13 +45,13 @@ export default function GiveawayParamsForm({
               placeholder="Розыгрыш"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[26rem]:grid-cols-2">
             <div>
               <label className={labelClass}>Тип</label>
               <select
                 value={formData.type}
                 onChange={(e) => setFormData({ ...formData, type: e.target.value as GiveawayType })}
-                className={`${inputDashboard} [&_option]:bg-zinc-900 [&_option]:text-white`}
+                className={`${inputDashboard} [&_option]:bg-zinc-800 [&_option]:text-zinc-100`}
               >
                 <option value={GiveawayType.CHAT}>CHAT</option>
                 <option value={GiveawayType.FM}>FM (первое сообщение)</option>
@@ -92,7 +95,7 @@ export default function GiveawayParamsForm({
                   name="entryMode"
                   checked={formData.entryMode === 'keyword'}
                   onChange={() => setFormData({ ...formData, entryMode: 'keyword' })}
-                  className="h-4 w-4 border-white/20 bg-black/40 accent-twitch-purple focus:ring-twitch-purple/40"
+                  className="h-4 w-4 border-zinc-500/50 bg-zinc-800/70 accent-violet-500 focus:ring-violet-500/30"
                 />
                 <span className="text-sm text-zinc-300">Ключевое слово</span>
               </label>
@@ -102,7 +105,7 @@ export default function GiveawayParamsForm({
                   name="entryMode"
                   checked={formData.entryMode === 'any_message'}
                   onChange={() => setFormData({ ...formData, entryMode: 'any_message' })}
-                  className="h-4 w-4 border-white/20 bg-black/40 accent-twitch-purple focus:ring-twitch-purple/40"
+                  className="h-4 w-4 border-zinc-500/50 bg-zinc-800/70 accent-violet-500 focus:ring-violet-500/30"
                 />
                 <span className="text-sm text-zinc-300">Любое сообщение</span>
               </label>
@@ -112,7 +115,7 @@ export default function GiveawayParamsForm({
                   name="entryMode"
                   checked={formData.entryMode === 'channel_points'}
                   onChange={() => setFormData({ ...formData, entryMode: 'channel_points' })}
-                  className="h-4 w-4 border-white/20 bg-black/40 accent-twitch-purple focus:ring-twitch-purple/40"
+                  className="h-4 w-4 border-zinc-500/50 bg-zinc-800/70 accent-violet-500 focus:ring-violet-500/30"
                 />
                 <span className="text-sm text-zinc-300">Баллы канала</span>
               </label>
@@ -135,7 +138,7 @@ export default function GiveawayParamsForm({
                   className={inputDashboard}
                   placeholder="ID кастомной награды (создайте награду в Twitch и скопируйте id из URL)"
                 />
-                <p className="text-[11px] leading-snug text-zinc-500">
+                <p className="text-[0.6875rem] leading-snug text-zinc-500 sm:text-xs">
                   Участники нажимают «Выкупить» у выбранной награды — списываются баллы канала Twitch, вес в розыгрыше =
                   стоимость награды. Дополнительные правила участия в этом режиме отключите.
                 </p>
@@ -159,9 +162,14 @@ export default function GiveawayParamsForm({
         {/* Правила участия: компактная сетка */}
         <div className="space-y-3 border-t border-white/[0.06] pt-4">
           <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-500">Правила участия</h3>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[22rem]:grid-cols-3 sm:gap-2">
             <div>
-              <label className="block text-[11px] text-zinc-500 mb-0.5">Фолловеры (дней)</label>
+              <label
+                className="mb-0.5 block text-[0.6875rem] text-zinc-500 sm:text-xs"
+                title="Допускаются только те, кто зафолловил канал не позднее, чем N дней назад (т.е. максимум N дней фоллова)."
+              >
+                Фоллов ≤ N дн.
+              </label>
               <input
                 type="number"
                 min={1}
@@ -180,7 +188,7 @@ export default function GiveawayParamsForm({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-zinc-500 mb-0.5">Возраст акк. (дней)</label>
+              <label className="mb-0.5 block text-[0.6875rem] text-zinc-500 sm:text-xs">Возраст акк. (дней)</label>
               <input
                 type="number"
                 min={0}
@@ -199,7 +207,7 @@ export default function GiveawayParamsForm({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-zinc-500 mb-0.5">Мин. сообщ.</label>
+              <label className="mb-0.5 block text-[0.6875rem] text-zinc-500 sm:text-xs">Мин. сообщ.</label>
               <input
                 type="number"
                 min={0}
@@ -229,7 +237,7 @@ export default function GiveawayParamsForm({
                     rules: { ...(formData.rules ?? {}), subOnly: e.target.checked } satisfies GiveawayRulesDto,
                   })
                 }
-                className="h-3.5 w-3.5 rounded border-white/20 bg-black/40 accent-twitch-purple"
+                className="h-3.5 w-3.5 rounded border-zinc-500/50 bg-zinc-800/70 accent-violet-500"
               />
               <span className="text-xs text-zinc-400">Только сабы</span>
             </label>
@@ -243,7 +251,7 @@ export default function GiveawayParamsForm({
                     rules: { ...(formData.rules ?? {}), excludeVip: e.target.checked } satisfies GiveawayRulesDto,
                   })
                 }
-                className="h-3.5 w-3.5 rounded border-white/20 bg-black/40 accent-twitch-purple"
+                className="h-3.5 w-3.5 rounded border-zinc-500/50 bg-zinc-800/70 accent-violet-500"
               />
               <span className="text-xs text-zinc-400">Искл. VIP</span>
             </label>
@@ -257,14 +265,15 @@ export default function GiveawayParamsForm({
                     rules: { ...(formData.rules ?? {}), excludeMod: e.target.checked } satisfies GiveawayRulesDto,
                   })
                 }
-                className="h-3.5 w-3.5 rounded border-white/20 bg-black/40 accent-twitch-purple"
+                className="h-3.5 w-3.5 rounded border-zinc-500/50 bg-zinc-800/70 accent-violet-500"
               />
               <span className="text-xs text-zinc-400">Искл. модеров</span>
             </label>
           </div>
         </div>
+        </div>
 
-        <div className="pt-1">
+        <div className="shrink-0 border-t border-white/[0.06] pt-3">
           {activeGiveawaysCount === 0 && (
             <button type="submit" className={btnLaunch}>
               Запустить
@@ -279,7 +288,7 @@ export default function GiveawayParamsForm({
             <button
               type="button"
               disabled
-              className="w-full cursor-not-allowed rounded-xl border border-white/10 bg-zinc-900/80 py-2.5 text-sm font-medium text-zinc-500"
+              className="w-full cursor-not-allowed rounded-xl border border-zinc-600/40 bg-zinc-800/60 py-2.5 text-sm font-medium text-zinc-500"
             >
               Макс. 2 активных розыгрыша
             </button>

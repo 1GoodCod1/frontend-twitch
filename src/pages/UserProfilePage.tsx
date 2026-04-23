@@ -6,7 +6,7 @@ import { ru } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { getErrorMessage } from '../utils/errors';
-import { StrogoBotLogo } from '../components/StrogoBotLogo';
+import { StrogoLiveLogo } from '../components/StrogoLiveLogo';
 
 interface StreamStatus {
   live: boolean;
@@ -89,28 +89,24 @@ function UserProfilePage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#08080c]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_60%_at_50%_-10%,rgba(145,70,255,0.22),transparent_55%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_45%_at_0%_100%,rgba(34,211,238,0.12),transparent_50%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_45%_40%_at_100%_80%,rgba(139,92,246,0.1),transparent_45%)]" />
+    <div className="relative min-h-screen overflow-hidden bg-[#101118]">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_-5%,rgba(124,58,237,0.11),transparent_58%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_42%_at_0%_100%,rgba(45,212,191,0.08),transparent_52%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_38%_at_100%_85%,rgba(167,139,250,0.07),transparent_50%)]" />
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.35]"
+        className="pointer-events-none absolute inset-0 opacity-[0.22]"
         style={{
           backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
         }}
       />
 
       <div className="relative z-10 flex min-h-screen flex-col">
-        <nav className="sticky top-0 z-20 border-b border-white/[0.08] bg-zinc-950/45 backdrop-blur-xl">
+        <nav className="sticky top-0 z-20 border-b border-white/[0.09] bg-zinc-900/35 backdrop-blur-2xl">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex h-16 items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-                <div className="shrink-0 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 shadow-inner shadow-black/20">
-                  <StrogoBotLogo to="/" size="md" />
-                </div>
-                <span className="text-zinc-600">/</span>
-                <span className="truncate text-sm text-zinc-400 sm:text-base">Профиль пользователя</span>
-              </div>
+            <div className="flex h-16 items-center justify-center gap-3 sm:gap-4">
+              <StrogoLiveLogo to="/" size="md" />
+              <span className="shrink-0 text-zinc-600">/</span>
+              <span className="truncate text-sm text-zinc-400 sm:text-base">Профиль пользователя</span>
             </div>
           </div>
         </nav>

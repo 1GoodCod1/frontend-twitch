@@ -21,7 +21,7 @@ export default function WinnersHistoryPanel({
     <section
       className={`${glassPanelAmberAccent} relative flex min-h-0 flex-1 flex-col overflow-hidden p-3`}
     >
-      <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-amber-400/15 blur-2xl" />
+      <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-amber-400/12 blur-2xl" />
       <h3 className={`relative ${sectionTitleAmber} mb-2 shrink-0`}>История победителей</h3>
       {winnersLoading ? (
         <div className="flex min-h-0 flex-1 items-center justify-center py-6">
@@ -36,7 +36,7 @@ export default function WinnersHistoryPanel({
               type="button"
               key={winner.id}
               onClick={() => onSelectWinner(winner)}
-              className="w-full rounded-lg border border-white/[0.06] bg-black/20 px-2 py-1.5 text-left transition-colors hover:border-amber-500/35 hover:bg-amber-500/10"
+              className="w-full rounded-lg border border-zinc-700/40 bg-zinc-900/45 px-2 py-1.5 text-left transition-colors hover:border-amber-400/35 hover:bg-amber-500/[0.12]"
             >
               <div className="flex items-center gap-1.5">
                 {getTwitchAvatarUrl(winner.user?.twitchAvatar, 70) ? (

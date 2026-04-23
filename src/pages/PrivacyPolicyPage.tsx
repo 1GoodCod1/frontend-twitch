@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom';
-import { StrogoBotLogo } from '../components/StrogoBotLogo';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { StrogoLiveLogo } from '../components/StrogoLiveLogo';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) => (
   <section className="mb-10 scroll-mt-24" id={id}>
@@ -9,12 +10,25 @@ const Section = ({ title, id, children }: { title: string; id?: string; children
 );
 
 const PrivacyPolicyPage = () => {
+  const { hash, pathname } = useLocation();
+
+  useEffect(() => {
+    if (pathname !== '/privacy' || !hash) return;
+    const id = hash.replace(/^#/, '');
+    if (!id) return;
+    const idFrame = requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => cancelAnimationFrame(idFrame);
+  }, [hash, pathname]);
+
   return (
     <div className="min-h-screen bg-twitch-dark">
       <nav className="bg-twitch-dark-hover border-b border-gray-800">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <StrogoBotLogo to="/" size="md" />
+          <div className="flex h-16 items-center justify-center">
+            <StrogoLiveLogo to="/" size="md" />
           </div>
         </div>
       </nav>
@@ -36,17 +50,56 @@ const PrivacyPolicyPage = () => {
           </p>
         </Section>
 
-        <Section title="2. Какие данные мы можем собирать" id="privacy-cookies-session">
+        <Section title="2. Cookie, сессия и вход" id="privacy-cookies-session">
+          <p>
+            Когда вы как стример входите через Twitch, сайту нужно «помнить», что вы уже вошли, чтобы панель и розыгрыши
+            работали без повторного входа на каждой странице. Ни о какой рекламе тут речь не идёт — только вход и
+            безопасность.
+          </p>
+          <p>
+            <strong className="text-gray-300">Как вас узнают после входа.</strong> В браузер может сохраниться небольшой
+            служебный файл (часто такие называют «куки»). В нём лежит защищённый ключ, по которому сервер понимает, что
+            это вы. Скрипты на самой странице этот ключ прочитать не могут — так сделано специально, чтобы вас было
+            сложнее «подделать».
+          </p>
+          <p>
+            <strong className="text-gray-300">Где ещё хранится сессия.</strong> Копия данных о сессии хранится на
+            стороне сайта, чтобы при необходимости проверить вход и отключить его при подозрительной активности. Со
+            временем сессия снимается сама, если вы долго не заходили — срок зависит от настроек сайта.
+          </p>
+          <p>
+            <strong className="text-gray-300">Сессия может обновляться.</strong> Пока вы пользуетесь Сервисом, вход
+            иногда тихо продлевается, чтобы вас не выкидывало слишком рано. Если вы нажимаете «выйти» в самом
+            Сервисе — и файл в браузере, и запись на стороне сайта обычно снимаются вместе.
+          </p>
+          <p>
+            <strong className="text-gray-300">Другое хранение в браузере.</strong> Сайт может класть в память браузера
+            совсем мелкие служебные пометки (например, чтобы один раз пропустить лишнюю проверку при переходе по
+            страницам). Это не замена нормальному входу: чтобы быть «вошедшим» стримером, как раз и нужен защищённый
+            способ, описанный выше.
+          </p>
+          <p>
+            <strong className="text-gray-300">Как выйти по-настоящему.</strong> Надёжнее всего нажать выход в самом
+            Сервисе. Если вы только сотрёте данные сайта в настройках браузера, на устройстве служебные данные
+            исчезнут, но лучше всё равно выйти из аккаунта кнопкой в Сервисе — так сервер наверняка завершит сессию.
+          </p>
+        </Section>
+
+        <Section title="3. Какие данные мы можем собирать">
           <ul className="list-disc pl-5 space-y-2">
             <li>
               <strong className="text-gray-300">Данные аккаунта Twitch (для стримеров).</strong> При входе через Twitch
               могут обрабатываться идентификатор пользователя Twitch, отображаемое имя, логин, аватар и иные сведения,
-              предоставляемые Twitch в рамках выбранных вами разрешений OAuth.
+              предоставляемые Twitch, когда вы подтверждаете вход и доступ к профилю.
             </li>
             <li>
-              <strong className="text-gray-300">Сессия и технические данные.</strong> Для поддержания входа могут
-              использоваться файлы cookie и аналогичные механизмы (например, httpOnly-куки), а также технические журналы
-              (IP-адрес, User-Agent, время запроса) — в объёме, необходимом для безопасности и работы Сервиса.
+              <strong className="text-gray-300">Сессия и технические данные.</strong> Как устроен вход и «запоминание»
+              вас — в{' '}
+              <a href="#privacy-cookies-session" className="text-twitch-purple hover:text-purple-400">
+                разделе 2
+              </a>
+              . Дополнительно при работе сайта могут фиксироваться обычные технические сведения (например, сетевой адрес
+              и сведения о браузере) — в разумном объёме, чтобы защищать Сервис и чинить сбои.
             </li>
             <li>
               <strong className="text-gray-300">Данные розыгрышей и чата.</strong> Информация об активных и завершённых
@@ -65,7 +118,7 @@ const PrivacyPolicyPage = () => {
           </ul>
         </Section>
 
-        <Section title="3. Цели обработки">
+        <Section title="4. Цели обработки">
           <ul className="list-disc pl-5 space-y-2">
             <li>предоставление функций Сервиса (авторизация, панель стримера, розыгрыши, уведомления);</li>
             <li>отображение публичных профилей и статистики;</li>
@@ -74,7 +127,7 @@ const PrivacyPolicyPage = () => {
           </ul>
         </Section>
 
-        <Section title="4. Правовые основания">
+        <Section title="5. Правовые основания">
           <p>
             Обработка может осуществляться на основании вашего согласия (в т.ч. при входе через Twitch и использовании
             форм), исполнения договора/пользовательских условий, а также законного интереса оператора (безопасность,
@@ -82,7 +135,7 @@ const PrivacyPolicyPage = () => {
           </p>
         </Section>
 
-        <Section title="5. Передача третьим лицам">
+        <Section title="6. Передача третьим лицам">
           <p>
             Данные могут передаваться сервису <strong className="text-gray-300">Twitch Interactive, Inc.</strong> и
             обрабатываться им в соответствии с политикой конфиденциальности Twitch при использовании входа через Twitch и
@@ -91,7 +144,7 @@ const PrivacyPolicyPage = () => {
           </p>
         </Section>
 
-        <Section title="6. Срок хранения">
+        <Section title="7. Срок хранения">
           <p>
             Персональные данные хранятся не дольше, чем это необходимо для целей, указанных выше, если более длинный
             срок не требуется законом. Конкретные сроки могут зависеть от настроек администратора и типа данных (например,
@@ -99,7 +152,7 @@ const PrivacyPolicyPage = () => {
           </p>
         </Section>
 
-        <Section title="7. Ваши права">
+        <Section title="8. Ваши права">
           <p>
             В зависимости от применимого законодательства (включая требования к защите персональных данных, действующие
             в вашей стране или в стране оператора) вы можете иметь право на доступ, исправление, удаление, ограничение
@@ -108,7 +161,7 @@ const PrivacyPolicyPage = () => {
           </p>
         </Section>
 
-        <Section title="8. Дети">
+        <Section title="9. Дети">
           <p>
             Сервис не предназначен для детей младше возраста, с которого разрешено самостоятельное согласие на обработку
             данных в вашей юрисдикции. Если вы считаете, что мы получили данные ребёнка без согласия законного
@@ -116,7 +169,7 @@ const PrivacyPolicyPage = () => {
           </p>
         </Section>
 
-        <Section title="9. Изменения">
+        <Section title="10. Изменения">
           <p>
             Мы можем обновлять эту политику. Актуальная версия всегда доступна по адресу{' '}
             <Link to="/privacy" className="text-twitch-purple hover:text-purple-400">

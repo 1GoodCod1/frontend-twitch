@@ -147,6 +147,12 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       const hasStatus = (m: ChatMessage) =>
         m.eligible !== undefined || m.alreadyParticipated !== undefined || m.isParticipant !== undefined;
 
+      /** Сообщение ждёт финальной eligibility от async-валидатора правил.
+       * Помечаем такие ключи, чтобы chat-message-update c финальным eligible/rejectionReason
+       * смог замёрджиться даже если первое сообщение уже имело статус (isParticipant=true, rejectionReason=«Проверяем…»). */
+      const isPendingValidation = (m: ChatMessage) =>
+        m.isParticipant === true && m.eligible === undefined;
+
       s.on('chat-message', (message: ChatMessage) => {
         const key = getMessageKey(message);
         const existingIdx = seenKeysRef.current.get(key);
@@ -157,7 +163,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
           }
           pendingAppendKeysRef.current.add(key);
           // Новое сообщение
-          if (!hasStatus(message)) pendingStatusKeysRef.current.add(key);
+          if (!hasStatus(message) || isPendingValidation(message)) {
+            pendingStatusKeysRef.current.add(key);
+          }
           setMessages((prev) => {
             const idx = prev.length >= MAX_CHAT_MESSAGES ? 0 : prev.length;
             seenKeysRef.current.set(key, idx);
@@ -171,13 +179,19 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             return next;
           });
         } else if (hasStatus(message) && pendingStatusKeysRef.current.has(key)) {
-          // Пришёл статус для ранее показанного raw-сообщения — обновляем
+          // Пришёл статус для ранее показанного raw/pending сообщения — обновляем
           pendingStatusKeysRef.current.delete(key);
           setMessages((prev) => {
             const idx = seenKeysRef.current.get(key);
             if (idx === undefined || idx < 0 || idx >= prev.length) return prev;
             const next = [...prev];
-            next[idx] = { ...prev[idx], ...message };
+            // Спец-случай: финальный апдейт от валидатора мог прийти с eligible=false и
+            // без rejectionReason=«Проверяем…» — затираем прошлый плейсхолдер явно.
+            next[idx] = {
+              ...prev[idx],
+              ...message,
+              rejectionReason: message.rejectionReason,
+            };
             return next;
           });
         }

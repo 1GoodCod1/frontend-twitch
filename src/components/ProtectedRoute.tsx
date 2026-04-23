@@ -16,9 +16,9 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   const sessionChecked = useAuthStore((s) => s.sessionChecked);
   const devMockSet = useRef(false);
 
-  // В режиме разработки создаем мок-пользователя (только один раз)
+  // В режиме разработки создаем мок-пользователя (только один раз, после проверки реальной сессии)
   useEffect(() => {
-    if (DEV_MODE && !isAuthenticated && !devMockSet.current) {
+    if (DEV_MODE && sessionChecked && !isAuthenticated && !devMockSet.current) {
       devMockSet.current = true;
       const { setToken, setUser } = useAuthStore.getState();
       setToken('dev-token');
@@ -30,7 +30,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
         profileImageUrl: 'https://via.placeholder.com/150',
       });
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, sessionChecked]);
 
   if (isLoading || (!DEV_MODE && !sessionChecked)) {
     return (

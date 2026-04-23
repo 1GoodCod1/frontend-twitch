@@ -1,8 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type SyntheticEvent } from 'react';
 import Chat from '../components/Chat';
 import WinnerInfoModal from '../components/WinnerInfoModal';
 import {
-  StreamerStatusCard,
   GiveawayParamsForm,
   ActiveGiveawaysSection,
   GiveawayHistorySection,
@@ -27,17 +26,11 @@ const StreamerDashboardPage = () => {
     return () => clearTimeout(t);
   }, [d.pageReady, overlayFadingOut]);
 
-  const streamerDisplayName =
-    d.authUser?.displayName ||
-    d.authUser?.twitchChannelName ||
-    d.streamerFromGiveaway?.twitchChannelName ||
-    'Стример';
-
   return (
-    <div className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-4">
+    <div className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-[clamp(0.75rem,0.4rem+1vw,1.25rem)]">
       {showLoadingOverlay && (
         <div
-          className={`absolute inset-0 z-10 flex items-center justify-center bg-[#08080c]/85 backdrop-blur-[2px] ease-out ${
+          className={`absolute inset-0 z-10 flex items-center justify-center bg-[#101118]/90 backdrop-blur-sm ease-out ${
             overlayFadingOut ? 'pointer-events-none opacity-0' : 'opacity-100'
           }`}
           style={{ transition: `opacity ${OVERLAY_FADE_MS}ms` }}
@@ -50,22 +43,16 @@ const StreamerDashboardPage = () => {
         </div>
       )}
       <div
-        className="mx-auto grid h-full min-h-0 w-full max-w-[1920px] grid-cols-12 grid-rows-[minmax(0,1fr)] gap-4 flex-1"
+        className="mx-auto grid min-h-0 min-w-0 w-full max-w-[1920px] flex-1 grid-cols-1 content-start gap-[clamp(0.75rem,0.4rem+1vw,1.25rem)] overflow-y-auto xl:h-full xl:grid-cols-12 xl:grid-rows-1 xl:content-stretch xl:overflow-hidden"
         style={{
           opacity: d.pageReady ? 1 : 0,
           transition: `opacity ${CONTENT_FADE_MS}ms ease-out ${CONTENT_FADE_DELAY_MS}ms`,
         }}
       >
-        {/* Левая колонка: статус стрима + параметры */}
+        {/* Левая колонка: параметры; ниже xl — стек, чтобы при зуме/узком окне не сжимались три колонки */}
         <div
-          className={`col-span-3 flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto ${d.pageReady ? 'animate-page-in animate-page-in-delay-1' : ''}`}
+          className={`col-span-full flex min-h-0 min-w-0 max-h-[min(72vh,42rem)] flex-col overflow-hidden xl:col-span-3 xl:max-h-none xl:h-full ${d.pageReady ? 'animate-page-in animate-page-in-delay-1' : ''}`}
         >
-          <StreamerStatusCard
-            streamerChannelId={d.streamerChannelId ?? null}
-            streamerAvatarUrl={d.streamerAvatarUrl ?? null}
-            streamerLive={d.streamerLive}
-            streamerDisplayName={streamerDisplayName}
-          />
           <GiveawayParamsForm
             formData={d.formData}
             setFormData={d.setFormData}
@@ -74,9 +61,9 @@ const StreamerDashboardPage = () => {
           />
         </div>
 
-        {/* Центр: активные розыгрыши, под ними в один ряд — история розыгрышей и история победителей */}
+        {/* Центр: активные и история; в стеке — мин. высота и скролл, на xl+ — одна строка грида */}
         <div
-          className={`col-span-4 flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
+          className={`col-span-full flex min-h-[22rem] min-w-0 flex-col gap-4 overflow-y-auto xl:col-span-4 xl:min-h-0 xl:h-full ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
         >
           <ActiveGiveawaysSection
             activeGiveaways={d.activeGiveaways}
@@ -89,7 +76,7 @@ const StreamerDashboardPage = () => {
             onSelectWinner={d.requestSelectWinner}
             onExtend={d.handleExtend}
             onEndGiveaway={d.handleEndGiveaway}
-            onCreateAnother={() => d.handleCreate({ preventDefault: () => {} } as React.FormEvent)}
+            onCreateAnother={() => d.handleCreate({ preventDefault: () => {} } as SyntheticEvent)}
           />
           <div className="mt-6 flex min-h-0 flex-1 flex-col gap-3">
             <GiveawayHistorySection endedGiveaways={d.endedGiveaways} />
@@ -104,9 +91,9 @@ const StreamerDashboardPage = () => {
           </div>
         </div>
 
-        {/* Правая панель: чат Twitch (для выбранного активного розыгрыша) */}
+        {/* Правая панель: чат; в стеке — min-height, на xl+ — высота строки грида */}
         <div
-          className={`col-span-5 flex h-full min-h-0 min-w-0 flex-col overflow-hidden ${d.pageReady ? 'animate-page-in animate-page-in-delay-3' : ''}`}
+          className={`col-span-full flex w-full min-w-0 min-h-[min(50vh,28rem)] flex-col overflow-hidden xl:col-span-5 xl:min-h-0 xl:h-full ${d.pageReady ? 'animate-page-in animate-page-in-delay-3' : ''}`}
         >
           {d.activeGiveaways.length > 0 || d.isRestarting || d.giveawayWinner ? (
             <Chat
@@ -117,9 +104,9 @@ const StreamerDashboardPage = () => {
               isRestarting={d.isRestarting}
             />
           ) : (
-            <div className="relative flex h-full items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-zinc-900/40 p-8 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.04] backdrop-blur-xl">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(16,185,129,0.12),transparent_55%)]" />
-              <p className="relative max-w-sm text-center text-sm leading-relaxed text-zinc-400">
+            <div className="relative flex h-full items-center justify-center overflow-hidden rounded-2xl border border-white/[0.1] bg-zinc-800/45 p-8 shadow-[0_24px_56px_-20px_rgba(0,0,0,0.4)] ring-1 ring-white/[0.06] backdrop-blur-2xl">
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(45,212,191,0.1),transparent_55%)]" />
+              <p className="relative max-w-sm text-center text-sm leading-relaxed text-zinc-500">
                 {d.hasActiveGiveaway
                   ? 'Чат отображается при активном розыгрыше'
                   : 'Запустите розыгрыш слева, чтобы видеть чат'}
@@ -131,8 +118,8 @@ const StreamerDashboardPage = () => {
 
       {/* Подтверждение досрочного выбора победителя (розыгрыш с таймером) */}
       {d.showSelectWinnerConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-md rounded-2xl border border-white/[0.1] bg-zinc-900/90 p-6 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.06] backdrop-blur-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-md">
+          <div className="relative w-full max-w-md rounded-2xl border border-white/[0.12] bg-zinc-800/85 p-6 shadow-[0_28px_64px_-20px_rgba(0,0,0,0.45)] ring-1 ring-white/[0.08] backdrop-blur-2xl">
             <h3 className="mb-2 text-lg font-semibold text-amber-300/95">Выбрать победителя сейчас?</h3>
             <p className="mb-6 text-sm leading-relaxed text-zinc-400">
               Розыгрыш запущен с таймером. Вы уверены, что хотите выбрать победителя до истечения времени? Таймер будет прерван, розыгрыш завершится.

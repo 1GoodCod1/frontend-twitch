@@ -48,14 +48,18 @@ async function performRefresh(): Promise<void> {
   return refreshPromise;
 }
 
+const AUTH_STORAGE_KEYS = ['auth-storage', 'auth-token', 'token', 'user'];
+
 function redirectToLogin(): void {
   if (hasRedirectedTo401) return;
   hasRedirectedTo401 = true;
   try {
-    localStorage.clear();
-    sessionStorage.clear();
+    AUTH_STORAGE_KEYS.forEach((k) => {
+      localStorage.removeItem(k);
+      sessionStorage.removeItem(k);
+    });
   } catch (e) {
-    console.error('Error clearing storage:', e);
+    console.error('Error clearing auth storage:', e);
   }
   setTimeout(() => {
     window.location.replace('/streamer/login');

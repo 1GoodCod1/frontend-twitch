@@ -8,7 +8,7 @@ import { aiAnalysisApi } from '../api/winners.api';
 import { notesApi, StreamerNote } from '../api/notes.api';
 import { useSocket } from './useSocket';
 import type { Winner } from '../api/winners.api';
-import type { GiveawayFormData, StreamerLiveState } from '../types/streamer-dashboard';
+import type { GiveawayFormData } from '../types/streamer-dashboard';
 import { DEFAULT_GIVEAWAY_FORM_DATA } from '../types/streamer-dashboard';
 import { buildCreateGiveawayDto } from '../utils/giveawayForm';
 import { getTwitchAvatarUrl } from '../utils/avatar';
@@ -48,7 +48,6 @@ export function useStreamerDashboard() {
   const [confirmGiveawayId, setConfirmGiveawayId] = useState<string | null>(null);
   const [timerTick, setTimerTick] = useState(0);
   const lastOpenedWinnerIdRef = useRef<string | null>(null);
-  /** Id розыгрыша, который пользователь только что завершил кнопкой — игнорируем giveaway-ended для него */
   const endingGiveawayIdRef = useRef<string | null>(null);
 
   const [formData, setFormData] = useState<GiveawayFormData>(DEFAULT_GIVEAWAY_FORM_DATA);
@@ -60,7 +59,6 @@ export function useStreamerDashboard() {
   const [winnerNotes, setWinnerNotes] = useState<StreamerNote[]>([]);
   const [newNoteText, setNewNoteText] = useState('');
   const [notesLoading, setNotesLoading] = useState(false);
-  const [streamerLive, setStreamerLive] = useState<StreamerLiveState | null>(null);
   const [isRestarting, setIsRestarting] = useState(false);
   const [isExtending, setIsExtending] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
@@ -92,14 +90,19 @@ export function useStreamerDashboard() {
       void fetchGiveaways();
       void fetchWinners();
       const tryShowWinner = (winner: Winner | null | undefined) => {
-        if (winner?.id) {
-          lastOpenedWinnerIdRef.current = winner.id;
-          setGiveawayWinner(winner);
-          setShowWinnerModal(true);
-        }
+        if (!winner?.id) return;
+        // Не перезаписываем уже открытого победителя (защита от двойного вызова ниже)
+        if (lastOpenedWinnerIdRef.current === winner.id) return;
+        lastOpenedWinnerIdRef.current = winner.id;
+        setGiveawayWinner(winner);
+        setShowWinnerModal(true);
       };
       void fetchWinnersByGiveaway(data.giveawayId).then(tryShowWinner);
-      setTimeout(() => void fetchWinnersByGiveaway(data.giveawayId).then(tryShowWinner), 500);
+      // Повтор через 500ms — ретрай только если первый запрос не нашёл победителя
+      setTimeout(() => {
+        if (lastOpenedWinnerIdRef.current) return;
+        void fetchWinnersByGiveaway(data.giveawayId).then(tryShowWinner);
+      }, 500);
     },
     onWinnerSelected: (data) => {
       const w = data?.winner as Winner | undefined;
@@ -173,19 +176,24 @@ export function useStreamerDashboard() {
     const winnerId = giveawayWinner.id;
     const twitchUserId = giveawayWinner.twitchUserId;
     const controller = new AbortController();
+    let cancelled = false;
     publicApi
       .getTwitchUserStatsWithAuth(twitchUserId, winnerChannelId, controller.signal, authToken)
       .then((stats) => {
-        // Не перезаписываем уже имеющиеся данные нулём (API может вернуть null на 404/503)
+        if (cancelled) return;
         if (stats !== null) setWinnerStats(stats);
         setStatsForWinnerId(winnerId);
       })
       .catch((err: unknown) => {
+        if (cancelled) return;
         if (err instanceof Error && err.name === 'AbortError') return;
-        // Сохраняем ранее загруженные stats — не стираем при сетевой ошибке
+        console.warn('[twitch-stats] prefetch failed', err);
         setStatsForWinnerId(winnerId);
       });
-    return () => controller.abort();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [giveawayWinner?.id, giveawayWinner?.twitchUserId, winnerChannelId, authToken]);
 
   // Автообновление статов победителя (Аккаунт создан, сообщения в чате и т.д.) пока открыта модалка
@@ -206,7 +214,9 @@ export function useStreamerDashboard() {
             setStatsForWinnerId(winnerId);
           }
         })
-        .catch(() => {});
+        .catch((err: unknown) => {
+          console.warn('[twitch-stats] refresh failed', err);
+        });
     };
     const interval = setInterval(refresh, STATS_REFRESH_MS);
     return () => {
@@ -283,18 +293,6 @@ export function useStreamerDashboard() {
     }, HISTORY_POLL_MS);
     return () => clearInterval(interval);
   }, [fetchGiveaways, fetchWinners]);
-
-  useEffect(() => {
-    if (!streamerChannelId) {
-      setStreamerLive(null);
-      return;
-    }
-    const fetchLive = () =>
-      publicApi.getStreamLive(streamerChannelId).then(setStreamerLive).catch(() => setStreamerLive({ live: false }));
-    fetchLive();
-    const interval = setInterval(fetchLive, 30000);
-    return () => clearInterval(interval);
-  }, [streamerChannelId]);
 
   // Плавное появление после F5: показываем контент после загрузки giveaways (или макс. 500ms)
   useEffect(() => {
@@ -554,7 +552,6 @@ export function useStreamerDashboard() {
     streamerChannelId,
     streamerFromGiveaway,
     streamerAvatarUrl,
-    streamerLive,
     isRestarting,
     isExtending,
     isEnding,

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import type { Giveaway } from '../../api/giveaways.api';
-import { glassPanel, sectionTitleEmerald } from './dashboardUi';
+import { glassPanel, glassPanelEmeraldAccent, sectionTitleEmerald } from './dashboardUi';
 
 interface GiveawayHistorySectionProps {
   endedGiveaways: Giveaway[];
@@ -28,12 +28,12 @@ export default function GiveawayHistorySection({ endedGiveaways }: GiveawayHisto
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group flex w-full shrink-0 items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 text-left shadow-[0_20px_40px_-12px_rgba(0,0,0,0.45)] ring-1 ring-white/[0.04] backdrop-blur-xl transition-colors hover:border-emerald-400/40 hover:bg-emerald-500/[0.1] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c10]"
+        className={`${glassPanelEmeraldAccent} group flex w-full shrink-0 items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:border-emerald-400/32 hover:bg-emerald-500/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#101118]`}
       >
         <span className={`${sectionTitleEmerald} text-[11px] sm:text-xs`}>История розыгрышей</span>
         <span className="flex items-center gap-2">
           {endedGiveaways.length > 0 && (
-            <span className="rounded-lg border border-white/10 bg-black/30 px-2 py-0.5 text-[11px] tabular-nums text-zinc-400">
+            <span className="rounded-lg border border-zinc-600/45 bg-zinc-800/55 px-2 py-0.5 text-[11px] tabular-nums text-zinc-400">
               {endedGiveaways.length}
             </span>
           )}
@@ -51,7 +51,7 @@ export default function GiveawayHistorySection({ endedGiveaways }: GiveawayHisto
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-md"
           role="presentation"
           onClick={close}
         >
@@ -72,7 +72,7 @@ export default function GiveawayHistorySection({ endedGiveaways }: GiveawayHisto
               <button
                 type="button"
                 onClick={close}
-                className="flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm font-medium text-zinc-300 transition-colors hover:border-white/15 hover:bg-white/[0.08] hover:text-white"
+                className="flex shrink-0 items-center gap-2 rounded-xl border border-zinc-600/45 bg-zinc-800/50 px-3 py-2 text-sm font-medium text-zinc-200 transition-colors hover:border-zinc-500/55 hover:bg-zinc-700/50 hover:text-white"
                 aria-label="Закрыть"
               >
                 <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -90,7 +90,7 @@ export default function GiveawayHistorySection({ endedGiveaways }: GiveawayHisto
                   {endedGiveaways.map((g) => (
                     <li
                       key={g.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-black/25 px-3 py-2 text-xs leading-tight backdrop-blur-sm"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-zinc-700/40 bg-zinc-900/40 px-3 py-2 text-xs leading-tight backdrop-blur-sm"
                     >
                       <span className="min-w-0 truncate font-medium text-white">{g.title || 'Розыгрыш'}</span>
                       <span className="shrink-0 tabular-nums text-[11px] text-zinc-500">

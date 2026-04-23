@@ -14,7 +14,7 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 ARG VITE_API_URL=http://localhost:3000
-ARG VITE_PUBLIC_SITE_URL=https://strogo.bot
+ARG VITE_PUBLIC_SITE_URL=https://strogolive.live
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_PUBLIC_SITE_URL=$VITE_PUBLIC_SITE_URL
 RUN npm run build

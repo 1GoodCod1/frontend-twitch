@@ -10,6 +10,7 @@ import {
   twitchEmoteImageUrl,
   twitchGlobalBadgeImageUrl,
 } from '../utils/twitchChatRich';
+import { formatParticipantCount, participantCountNumberClassChat } from '../utils/participantCountUi';
 
 const BADGE_SORT_ORDER = [
   'broadcaster',
@@ -159,15 +160,17 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
   const { messages, participantCount, isConnected, joinRoom, leaveRoom } = useSocket();
   const displayParticipantCount = Math.max(participantCount, initialParticipantCount ?? 0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const frozenMessagesRef = useRef<ChatMessage[]>([]);
+  const [frozenMessages, setFrozenMessages] = useState<ChatMessage[]>([]);
   const isAtBottomRef = useRef(true);
 
-  if (isRestarting && messages.length > 0) {
-    frozenMessagesRef.current = [...messages];
-  }
-  if (!isRestarting) {
-    frozenMessagesRef.current = [];
-  }
+  // Замораживаем сообщения при перезапуске розыгрыша (и сбрасываем по его окончании)
+  useEffect(() => {
+    if (isRestarting) {
+      setFrozenMessages((prev) => (prev.length > 0 ? prev : messages));
+    } else {
+      setFrozenMessages([]);
+    }
+  }, [isRestarting, messages]);
 
   useEffect(() => {
     if (unifiedChat || !giveawayId) return;
@@ -175,8 +178,8 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
     return () => leaveRoom(giveawayId);
   }, [unifiedChat, giveawayId, isConnected, joinRoom, leaveRoom]);
 
-  const showFrozenGlobal = isRestarting && frozenMessagesRef.current.length > 0;
-  const displayList = showFrozenGlobal ? frozenMessagesRef.current : messages;
+  const showFrozenGlobal = isRestarting && frozenMessages.length > 0;
+  const displayList = showFrozenGlobal ? frozenMessages : messages;
 
   const virtualizer = useVirtualizer({
     count: displayList.length,
@@ -226,15 +229,15 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
     >
       <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-emerald-400/10 blur-3xl" />
       {/* Header */}
-      <div className="relative flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-3">
-        <div className="flex items-center gap-3">
+      <div className="relative flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] px-3 py-3 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <div
             className="shrink-0 [filter:invert(58%)_sepia(98%)_saturate(500%)_hue-rotate(110deg)]"
             aria-hidden
           >
             <LottieChatIcon size={28} className="opacity-90" />
           </div>
-          <span className="text-sm font-semibold text-white">Чат Twitch</span>
+          <span className="min-w-0 truncate text-sm font-semibold text-white">Чат Twitch</span>
           {isConnected ? (
             <span className="flex items-center gap-1.5 text-xs text-emerald-400">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -248,12 +251,23 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
           )}
         </div>
         {isActive && !unifiedChat && (
-          <span className="text-xs text-zinc-400">
-            Участников: <span className="font-medium text-white">{displayParticipantCount}</span>
-          </span>
+          <div
+            className="@container flex min-w-0 shrink-0 flex-col items-end text-right"
+            role="status"
+            aria-label={`Участников: ${displayParticipantCount}`}
+          >
+            <span className="text-[0.6875rem] font-medium text-zinc-500 sm:text-xs">Участников</span>
+            <span
+              className={`mt-0.5 max-w-full whitespace-nowrap ${participantCountNumberClassChat(displayParticipantCount)}`}
+            >
+              {formatParticipantCount(displayParticipantCount)}
+            </span>
+          </div>
         )}
         {isActive && unifiedChat && (
-          <span className="text-xs text-zinc-400">Единый чат по всем активным розыгрышам</span>
+          <span className="shrink-0 max-w-[min(100%,16rem)] text-right text-xs leading-snug text-zinc-400">
+            Единый чат по всем активным розыгрышам
+          </span>
         )}
       </div>
 
@@ -311,7 +325,7 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
                     data-index={vItem.index}
                     ref={virtualizer.measureElement}
                     style={{ position: 'absolute', top: vItem.start, left: 0, right: 0 }}
-                    className="group flex items-start gap-1.5 rounded-lg px-2 py-1 text-xs leading-snug transition-colors hover:bg-white/5"
+                    className="group flex items-start gap-1.5 rounded-lg px-2 py-1 text-xs leading-snug transition-colors hover:bg-white/[0.07]"
                   >
                     <span className="shrink-0 pt-0.5 text-[10px] tabular-nums text-zinc-500">
                       {format(time, 'HH:mm:ss', { locale: ru })}
@@ -341,7 +355,7 @@ const Chat = ({ unifiedChat, giveawayId, isActive, entryMode = 'any_message', ke
       </div>
 
       {!isActive && messages.length > 0 && (
-        <div className="shrink-0 border-t border-white/[0.08] bg-black/25 px-4 py-2">
+        <div className="shrink-0 border-t border-zinc-700/40 bg-zinc-900/45 px-4 py-2">
           <p className="text-xs text-zinc-500">Розыгрыш завершён. Новые сообщения не учитываются.</p>
         </div>
       )}
