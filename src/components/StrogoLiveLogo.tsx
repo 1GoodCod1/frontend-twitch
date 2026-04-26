@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 
 const ICON_SIZES = { sm: 28, md: 36, lg: 44 } as const;
 
-/** Марка StrogoLive: плей + «эфир», градиент в духе интерфейса */
+/** Марка StRoGo Tv: ретро-телевизор с антеннами, play внутри экрана, неоновый градиент */
 function LogoMark({ size }: { size: number }) {
   const uid = useId().replace(/:/g, '');
-  const arc = `sl-arc-${uid}`;
-  const fill = `sl-fill-${uid}`;
-  const glow = `sl-glow-${uid}`;
+  const grad = `st-grad-${uid}`;
+  const screen = `st-screen-${uid}`;
+  const glow = `st-glow-${uid}`;
+  const scan = `st-scan-${uid}`;
 
   return (
     <svg
@@ -21,39 +22,66 @@ function LogoMark({ size }: { size: number }) {
       aria-hidden
     >
       <defs>
-        <linearGradient id={arc} x1="4" y1="20" x2="36" y2="20" gradientUnits="userSpaceOnUse">
+        <linearGradient id={grad} x1="4" y1="14" x2="36" y2="36" gradientUnits="userSpaceOnUse">
           <stop stopColor="#f43f5e" />
-          <stop offset="0.45" stopColor="#f97316" />
+          <stop offset="0.5" stopColor="#f97316" />
           <stop offset="1" stopColor="#a78bfa" />
         </linearGradient>
-        <linearGradient id={fill} x1="12" y1="10" x2="30" y2="32" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#1c1917" />
-          <stop offset="1" stopColor="#0c0a09" />
+        <linearGradient id={screen} x1="8" y1="14" x2="32" y2="34" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#0c0a09" />
+          <stop offset="1" stopColor="#1c1917" />
         </linearGradient>
-        <filter id={glow} x="-25%" y="-25%" width="150%" height="150%">
-          <feGaussianBlur stdDeviation="0.6" result="b" />
+        <filter id={glow} x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="0.7" result="b" />
           <feMerge>
             <feMergeNode in="b" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <pattern id={scan} x="0" y="0" width="2" height="2" patternUnits="userSpaceOnUse">
+          <rect width="2" height="1" fill="#ffffff" opacity="0.06" />
+        </pattern>
       </defs>
-      <rect x="3" y="3" width="34" height="34" rx="10" fill={`url(#${fill})`} stroke="#3f3f46" strokeWidth="1" />
-      {/* волны «эфир» */}
+
+      {/* антенны */}
       <path
-        d="M11 22c0-2.2 1.1-4.1 2.7-5.2M8 22c0-3.3 1.6-6.1 3.8-7.5"
-        stroke={`url(#${arc})`}
+        d="M14 6l6 8M26 6l-6 8"
+        stroke={`url(#${grad})`}
         strokeWidth="1.6"
         strokeLinecap="round"
-        opacity="0.7"
         filter={`url(#${glow})`}
       />
-      <path
-        d="M24 20l7 4.3V15.7L24 20z"
-        fill={`url(#${arc})`}
-        opacity="0.98"
+      <circle cx="14" cy="6" r="1.4" fill={`url(#${grad})`} />
+      <circle cx="26" cy="6" r="1.4" fill={`url(#${grad})`} />
+
+      {/* корпус ТВ */}
+      <rect x="4" y="13" width="32" height="23" rx="4" fill={`url(#${screen})`} />
+      <rect
+        x="4"
+        y="13"
+        width="32"
+        height="23"
+        rx="4"
+        fill="none"
+        stroke={`url(#${grad})`}
+        strokeWidth="1.4"
       />
-      <circle cx="30" cy="10" r="3.2" fill="#f43f5e" stroke="#18181b" strokeWidth="0.5" filter={`url(#${glow})`} />
+
+      {/* экран */}
+      <rect x="7" y="16" width="22" height="17" rx="2" fill="#0a0a0b" />
+      <rect x="7" y="16" width="22" height="17" rx="2" fill={`url(#${scan})`} />
+
+      {/* play */}
+      <path
+        d="M15 21l6 3.5L15 28v-7z"
+        fill={`url(#${grad})`}
+        filter={`url(#${glow})`}
+      />
+
+      {/* динамики/индикаторы справа */}
+      <circle cx="32" cy="20" r="1.3" fill="#f43f5e" filter={`url(#${glow})`} />
+      <circle cx="32" cy="25" r="1" fill="#a78bfa" opacity="0.85" />
+      <circle cx="32" cy="29.5" r="1" fill="#f97316" opacity="0.85" />
     </svg>
   );
 }
@@ -76,14 +104,20 @@ export function StrogoLiveLogo({ className = '', showText = true, size = 'md', t
     lg: 'text-xl',
   } as const;
 
+  // StRoGo Tv — фирменное чередование регистра
   const inner = (
     <>
       <LogoMark size={px} />
       {showText && (
-        <span className={`font-bold tracking-tight ${textSizes[size]} leading-none select-none`}>
-          <span className="text-white">Strogo</span>
+        <span className={`font-extrabold tracking-tight ${textSizes[size]} leading-none select-none`}>
+          <span className="text-white">St</span>
+          <span className="bg-gradient-to-r from-rose-400 to-orange-300 bg-clip-text text-transparent">R</span>
+          <span className="text-white">o</span>
+          <span className="bg-gradient-to-r from-orange-300 to-violet-400 bg-clip-text text-transparent">G</span>
+          <span className="text-white">o</span>
+          <span className="text-white/40 mx-1">·</span>
           <span className="bg-gradient-to-r from-rose-400 via-orange-300 to-violet-400 bg-clip-text text-transparent">
-            Live
+            Tv
           </span>
         </span>
       )}

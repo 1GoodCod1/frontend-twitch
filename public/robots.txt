@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://strogolive.live/sitemap.xml
+Sitemap: https://strogo-tv.com/sitemap.xml

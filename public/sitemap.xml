@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Базовый URL: при vite build перезаписывается из VITE_PUBLIC_SITE_URL (по умолчанию https://strogolive.live) -->
+<!-- Базовый URL: при vite build перезаписывается из VITE_PUBLIC_SITE_URL (по умолчанию https://strogo-tv.com) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://strogolive.live/</loc>
+    <loc>https://strogo-tv.com/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://strogolive.live/privacy</loc>
+    <loc>https://strogo-tv.com/privacy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://strogolive.live/login</loc>
+    <loc>https://strogo-tv.com/login</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://strogolive.live/streamer/login</loc>
+    <loc>https://strogo-tv.com/streamer/login</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
