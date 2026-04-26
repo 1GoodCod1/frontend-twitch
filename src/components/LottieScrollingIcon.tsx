@@ -1,4 +1,5 @@
-import { useEffect, useState, type ComponentType } from 'react';
+import { useLottie } from 'lottie-react';
+import scrollingIconData from '../assets/lottie/scrolling-icon.json';
 
 interface LottieScrollingIconProps {
   className?: string;
@@ -6,30 +7,15 @@ interface LottieScrollingIconProps {
   loop?: boolean;
 }
 
-type LottiePlayer = ComponentType<{ animationData: object; loop?: boolean }>;
-
 export default function LottieScrollingIcon({ className = '', size = 56, loop = true }: LottieScrollingIconProps) {
-  const [Player, setPlayer] = useState<LottiePlayer | null>(null);
-  const [data, setData] = useState<object | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    Promise.all([
-      import('lottie-react'),
-      import('../assets/lottie/scrolling-icon.json'),
-    ]).then(([mod, json]) => {
-      if (!mounted) return;
-      setPlayer(() => mod.default as LottiePlayer);
-      setData((json.default ?? json) as object);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
+  const options = {
+    animationData: scrollingIconData as object,
+    loop,
+  };
+  const { View } = useLottie(options);
   return (
     <div className={className} style={{ width: size, height: size }}>
-      {Player && data ? <Player animationData={data} loop={loop} /> : null}
+      {View}
     </div>
   );
 }

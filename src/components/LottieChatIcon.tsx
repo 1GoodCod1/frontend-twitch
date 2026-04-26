@@ -1,4 +1,5 @@
-import { useEffect, useState, type ComponentType } from 'react';
+import { useLottie } from 'lottie-react';
+import chatIconData from '../assets/lottie/chat-icon.json';
 
 interface LottieChatIconProps {
   className?: string;
@@ -6,30 +7,15 @@ interface LottieChatIconProps {
   loop?: boolean;
 }
 
-type LottiePlayer = ComponentType<{ animationData: object; loop?: boolean }>;
-
 export default function LottieChatIcon({ className = '', size = 48, loop = true }: LottieChatIconProps) {
-  const [Player, setPlayer] = useState<LottiePlayer | null>(null);
-  const [data, setData] = useState<object | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    Promise.all([
-      import('lottie-react'),
-      import('../assets/lottie/chat-icon.json'),
-    ]).then(([mod, json]) => {
-      if (!mounted) return;
-      setPlayer(() => mod.default as LottiePlayer);
-      setData((json.default ?? json) as object);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
+  const options = {
+    animationData: chatIconData as object,
+    loop,
+  };
+  const { View } = useLottie(options);
   return (
     <div className={className} style={{ width: size, height: size }}>
-      {Player && data ? <Player animationData={data} loop={loop} /> : null}
+      {View}
     </div>
   );
 }
