@@ -12,6 +12,7 @@ const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
 const StreamerDashboardPage = lazy(() => import('./pages/StreamerDashboardPage'));
 const WinnerResponsePage = lazy(() => import('./pages/WinnerResponsePage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const WinnerSubscriptionsPage = lazy(() => import('./pages/WinnerSubscriptionsPage'));
 
 // Компонент для /auth/callback
@@ -166,6 +167,9 @@ function App() {
           <Route path="/giveaways" element={<Navigate to="/streamer/giveaways" replace />} />
           <Route path="/giveaways/:id" element={<Navigate to="/streamer/giveaways/:id" replace />} />
           <Route path="/winners" element={<Navigate to="/streamer/winners" replace />} />
+
+          {/* 404 - всё остальное, включая /admin (админка вынесена в отдельный SSH-туннель сервис) */}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </BrowserRouter>
