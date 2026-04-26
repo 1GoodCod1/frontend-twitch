@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Снижение latency на первый запрос: same-origin API и Twitch CDN для аватарок -->
+    <link rel="preconnect" href="https://api.strogo-tv.com" crossorigin />
+    <link rel="dns-prefetch" href="//api.strogo-tv.com" />
+    <link rel="preconnect" href="https://static-cdn.jtvnw.net" crossorigin />
+    <link rel="dns-prefetch" href="//static-cdn.jtvnw.net" />
+    <link rel="preconnect" href="https://id.twitch.tv" crossorigin />
+    <link rel="dns-prefetch" href="//id.twitch.tv" />
     <meta
       name="description"
       content="StRoGo Tv — розыгрыши Twitch, панель стримера и публичная статистика участников."

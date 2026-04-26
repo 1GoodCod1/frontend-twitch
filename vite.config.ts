@@ -55,6 +55,28 @@ const devProxyTarget = process.env.DEV_PROXY_TARGET ?? 'http://localhost:3000'
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), suppressWsProxyErrors(), siteSeoPlugin()],
+  build: {
+    target: 'es2020',
+    cssCodeSplit: true,
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('react-admin') || id.includes('@mui') || id.includes('ra-') || id.includes('@emotion')) return 'vendor-admin'
+          if (id.includes('lottie')) return 'vendor-lottie'
+          if (id.includes('@twurple')) return 'vendor-twurple'
+          if (id.includes('socket.io')) return 'vendor-socket'
+          if (id.includes('react-router')) return 'vendor-router'
+          if (id.includes('react-dom')) return 'vendor-react-dom'
+          if (id.includes('/react/') || id.match(/[\\/]react[\\/]/)) return 'vendor-react'
+          if (id.includes('axios')) return 'vendor-axios'
+          if (id.includes('date-fns')) return 'vendor-date'
+          return 'vendor'
+        },
+      },
+    },
+  },
   server: {
     port: 3001,
     // Явный polling, если задано (дублирует CHOKIDAR_* для надёжности в Docker Desktop / OneDrive)
