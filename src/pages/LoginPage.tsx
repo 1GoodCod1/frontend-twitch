@@ -102,11 +102,10 @@ const LoginPage = () => {
     }
   };
 
-  /** В production вход возможен только по валидному инвайт-токену. В dev — как раньше. */
+  /** С приглашением — только после валидации токена. Без — всегда активна (бэкенд проверит:
+   *  существующий стример → пускает, новый без invite → invite_required). */
   const canLogin = Boolean(
-    inviteFromUrl
-      ? inviteToken && inviteStatus?.valid
-      : !import.meta.env.PROD && inviteChecked,
+    inviteFromUrl ? inviteToken && inviteStatus?.valid : inviteChecked,
   );
 
   return (
