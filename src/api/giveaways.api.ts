@@ -20,6 +20,8 @@ export interface Giveaway {
   type: GiveawayType;
   status: GiveawayStatus;
   settings?: Record<string, unknown>;
+  /** Сколько всего победителей нужно выбрать (1..3). На бэке default 1. */
+  winnersCount?: number;
   streamerId: string;
   startedAt?: string;
   endedAt?: string;
@@ -65,6 +67,8 @@ export interface CreateGiveawayDto {
   description?: string;
   duration?: number;
   type: GiveawayType;
+  /** 1..3, см. бэк (CreateGiveawayDto.winnersCount). */
+  winnersCount?: number;
   settings?: Record<string, unknown>;
   rules?: GiveawayRulesDto;
 }
@@ -74,6 +78,7 @@ export interface UpdateGiveawayDto {
   description?: string;
   duration?: number;
   type?: GiveawayType;
+  winnersCount?: number;
   settings?: Record<string, unknown>;
   rules?: GiveawayRulesDto;
 }

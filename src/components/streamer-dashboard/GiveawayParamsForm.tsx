@@ -146,15 +146,23 @@ export default function GiveawayParamsForm({
             )}
           </div>
           <div className="flex flex-wrap items-end gap-4">
-            <div className="w-24">
+            <div className="w-32">
               <label className={labelClass}>Победителей</label>
               <input
                 type="number"
                 min={1}
+                max={3}
                 value={formData.winnerCount}
-                onChange={(e) => setFormData({ ...formData, winnerCount: parseInt(e.target.value) || 1 })}
+                onChange={(e) => {
+                  const raw = parseInt(e.target.value);
+                  const clamped = Math.min(3, Math.max(1, Number.isFinite(raw) ? raw : 1));
+                  setFormData({ ...formData, winnerCount: clamped });
+                }}
                 className={inputDashboard}
               />
+              <p className="mt-1 text-[0.6875rem] leading-snug text-zinc-500 sm:text-xs">
+                От 1 до 3. Победителей выбирают по очереди — кнопкой «Выбрать следующего».
+              </p>
             </div>
           </div>
         </div>

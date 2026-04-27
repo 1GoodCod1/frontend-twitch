@@ -18,15 +18,17 @@ export function hasRules(formData: GiveawayFormData): boolean {
 /** Собирает DTO для создания розыгрыша из данных формы */
 export function buildCreateGiveawayDto(formData: GiveawayFormData, defaultTitle?: string): CreateGiveawayDto {
   const rulesPayload = hasRules(formData) ? formData.rules : undefined;
+  // Кламп на всякий случай — UI и так ограничивает 1..3, но оставляем guard.
+  const winnersCount = Math.min(3, Math.max(1, formData.winnerCount || 1));
   return {
     title: formData.title || defaultTitle || `Розыгрыш ${new Date().toLocaleDateString()}`,
     description: formData.description || undefined,
     duration: formData.duration ?? 0,
     type: formData.type,
+    winnersCount,
     settings: {
       entryMode: formData.entryMode,
       keyword: formData.entryMode === 'keyword' ? (formData.keyword || '+') : '',
-      winnerCount: formData.winnerCount || 1,
       ...(formData.entryMode === 'channel_points'
         ? { channelPointsRewardId: (formData.channelPointsRewardId || '').trim() }
         : {}),

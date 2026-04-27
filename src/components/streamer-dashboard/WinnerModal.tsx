@@ -10,6 +10,7 @@ import type { Winner } from '../../api/winners.api';
 import type { TwitchUserStats } from '../../api/public.api';
 import type { StreamerNote } from '../../api/notes.api';
 import { glassNested, glassPanel } from './dashboardUi';
+import { getGiveawayAccent } from './giveawayAccent';
 
 interface WinnerModalProps {
   winner: Winner;
@@ -22,8 +23,13 @@ interface WinnerModalProps {
   newNoteText: string;
   setNewNoteText: (v: string) => void;
   notesLoading: boolean;
+  /** Сколько активных победителей (WON) уже выбрано в этом розыгрыше — для прогресса в шапке. */
+  wonCount: number;
+  /** Общее количество запланированных победителей (1..3). */
+  winnersCount: number;
   onCheckBot: () => void;
   onReroll: (id: string) => void;
+  onBlock: (id: string) => void;
   onAddNote: () => void;
 }
 
@@ -38,21 +44,62 @@ export default function WinnerModal({
   newNoteText,
   setNewNoteText,
   notesLoading,
+  wonCount,
+  winnersCount,
   onCheckBot,
   onReroll,
+  onBlock,
   onAddNote,
 }: WinnerModalProps) {
   const navigate = useNavigate();
   const userId = winner?.userId ?? winner?.user?.id;
+  const accent = getGiveawayAccent(winner.giveawayId);
+  const giveawayTitle = winner.giveaway?.title || 'Розыгрыш';
+
+  const handleRerollClick = () => {
+    if (window.confirm('Перевыбрать ТОЛЬКО этого победителя? Остальные победители розыгрыша не пострадают.')) {
+      onReroll(winner.id);
+    }
+  };
+
+  const handleBlockClick = () => {
+    if (
+      window.confirm(
+        `Заблокировать пользователя ${winner.twitchUsername}?\n\nОн будет снят с этого розыгрыша, ` +
+          'и стример сможет выбрать на его место нового победителя.',
+      )
+    ) {
+      onBlock(winner.id);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div
-        className={`${glassPanel} relative max-h-[90vh] w-full max-w-3xl overflow-hidden overflow-y-auto`}
+        className={`${glassPanel} relative max-h-[90vh] w-full max-w-3xl overflow-hidden overflow-y-auto border-l-4 ${accent.border}`}
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-500/45 to-transparent" />
-        <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-violet-500/10 blur-3xl" />
+        <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 ${accent.progressFill} opacity-80`} />
+        <div className={`pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full ${accent.bgSoft} blur-3xl`} />
         <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-cyan-500/10 blur-3xl" />
+
+        {/* Шапка-идентификатор розыгрыша — чтобы при 2-х одновременных розыгрышах не путать модалки */}
+        <div
+          className={`relative flex flex-wrap items-center justify-between gap-3 border-b ${accent.border} ${accent.bgSoft} px-6 py-3 sm:px-8`}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Розыгрыш</p>
+            <p className={`truncate text-base font-semibold ${accent.text}`}>{giveawayTitle}</p>
+          </div>
+          <div
+            className={`shrink-0 rounded-xl border ${accent.border} bg-black/30 px-3 py-1.5 text-center`}
+            aria-label={`Победителей: ${wonCount} из ${winnersCount}`}
+          >
+            <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">Победителей</p>
+            <p className={`text-sm font-semibold tabular-nums ${accent.text}`}>
+              {wonCount} / {winnersCount}
+            </p>
+          </div>
+        </div>
 
         <div className="relative p-6 sm:p-8">
           <button
@@ -143,7 +190,8 @@ export default function WinnerModal({
               </button>
               <button
                 type="button"
-                onClick={() => onReroll(winner.id)}
+                onClick={handleRerollClick}
+                title="Перевыбрать только этого победителя. Остальные победители розыгрыша не пострадают."
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-emerald-500/35 hover:bg-emerald-500/10 hover:text-emerald-100"
               >
                 <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -154,7 +202,23 @@ export default function WinnerModal({
                     d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                   />
                 </svg>
-                Реролл
+                Реролл этого
+              </button>
+              <button
+                type="button"
+                onClick={handleBlockClick}
+                title="Снять с розыгрыша. Стример сможет выбрать на его место нового победителя."
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] px-4 py-2.5 text-sm font-medium text-rose-200 transition-colors hover:border-rose-500/45 hover:bg-rose-500/15 hover:text-rose-100"
+              >
+                <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636m12.728 12.728A9 9 0 015.636 5.636"
+                  />
+                </svg>
+                Заблокировать
               </button>
             </div>
           </div>

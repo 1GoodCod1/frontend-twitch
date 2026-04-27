@@ -69,7 +69,7 @@ const StreamerDashboardPage = () => {
             activeGiveaways={d.activeGiveaways}
             getParticipantCount={d.getParticipantCount}
             getTimerRemaining={d.getTimerRemaining}
-            hasWinnerForGiveaway={d.hasWinnerForGiveaway}
+            getWonCount={d.getWonCount}
             isExtending={d.isExtending}
             isEnding={d.isEnding}
             canCreateAnother={d.canCreateAnother}
@@ -162,8 +162,11 @@ const StreamerDashboardPage = () => {
           newNoteText={d.newNoteText}
           setNewNoteText={d.setNewNoteText}
           notesLoading={d.notesLoading}
+          wonCount={d.getWonCount(d.giveawayWinner.giveawayId)}
+          winnersCount={d.getWinnersCount(d.giveawayWinner.giveawayId)}
           onCheckBot={d.handleCheckBot}
           onReroll={d.handleReroll}
+          onBlock={d.handleBlock}
           onAddNote={d.addNote}
         />
       )}

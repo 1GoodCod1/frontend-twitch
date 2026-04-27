@@ -36,6 +36,7 @@ export function useStreamerDashboard() {
   const fetchWinners = useWinnersStore((s) => s.fetchWinners);
   const fetchWinner = useWinnersStore((s) => s.fetchWinner);
   const rerollWinner = useWinnersStore((s) => s.rerollWinner);
+  const blockWinner = useWinnersStore((s) => s.blockWinner);
   const setGiveawayWinner = useWinnersStore((s) => s.setGiveawayWinner);
   const fetchWinnersByGiveaway = useWinnersStore((s) => s.fetchWinnersByGiveaway);
 
@@ -475,6 +476,31 @@ export function useStreamerDashboard() {
   const hasWinnerForGiveaway = (giveawayId: string) =>
     !!giveawayWinner && giveawayWinner.giveawayId === giveawayId;
 
+  /**
+   * Сколько активных победителей (статус WON) уже выбрано для данного розыгрыша.
+   * REROLLED занимает слот на бэке (см. SelectWinnerUseCase), но в UI показываем
+   * только реально "стоящих" победителей — то есть только WON.
+   */
+  const getWonCount = (giveawayId: string): number => {
+    return winners.filter(
+      (w) => w.giveawayId === giveawayId && w.status === 'WON',
+    ).length;
+  };
+
+  /**
+   * Запланированное количество победителей у розыгрыша.
+   * Источник правды — поле winnersCount; на старых розыгрышах падаем на settings.winnerCount.
+   */
+  const getWinnersCount = (giveawayId: string | undefined): number => {
+    if (!giveawayId) return 1;
+    const g = giveaways.find((x) => x.id === giveawayId);
+    if (!g) return 1;
+    if (typeof g.winnersCount === 'number' && g.winnersCount > 0) return Math.min(3, g.winnersCount);
+    const fromSettings = g.settings?.winnerCount;
+    if (typeof fromSettings === 'number' && fromSettings > 0) return Math.min(3, fromSettings);
+    return 1;
+  };
+
   const endedGiveaways = giveaways.filter((g) => g.status === GiveawayStatus.ENDED);
   const canCreateAnother = activeGiveaways.length === 1;
 
@@ -487,6 +513,20 @@ export function useStreamerDashboard() {
       if (gid) void fetchWinnersByGiveaway(gid);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, 'Ошибка при перевыборе победителя'));
+    }
+  };
+
+  const handleBlock = async (id: string) => {
+    try {
+      await blockWinner(id);
+      toast.success('Пользователь заблокирован.');
+      void fetchWinners();
+      const gid = giveawayWinner?.giveawayId;
+      if (gid) void fetchWinnersByGiveaway(gid);
+      // Закрываем модалку — победитель снят, стример может выбрать нового на его место.
+      setShowWinnerModal(false);
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Ошибка при блокировке пользователя'));
     }
   };
 
@@ -568,6 +608,8 @@ export function useStreamerDashboard() {
     getParticipantCount,
     getTimerRemaining,
     hasWinnerForGiveaway,
+    getWonCount,
+    getWinnersCount,
     canCreateAnother,
     handleCreate,
     requestSelectWinner,
@@ -579,6 +621,7 @@ export function useStreamerDashboard() {
     handleRestart,
     handleExtend,
     handleReroll,
+    handleBlock,
     handleCheckBot,
     addNote,
   };

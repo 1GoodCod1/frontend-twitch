@@ -6,7 +6,8 @@ interface ActiveGiveawaysSectionProps {
   activeGiveaways: Giveaway[];
   getParticipantCount: (giveawayId: string) => number;
   getTimerRemaining: (giveawayId: string) => string;
-  hasWinnerForGiveaway: (giveawayId: string) => boolean;
+  /** Сколько уже выбрано победителей (status WON) для этого розыгрыша. */
+  getWonCount: (giveawayId: string) => number;
   isExtending: boolean;
   isEnding: boolean;
   canCreateAnother: boolean;
@@ -20,7 +21,7 @@ export default function ActiveGiveawaysSection({
   activeGiveaways,
   getParticipantCount,
   getTimerRemaining,
-  hasWinnerForGiveaway,
+  getWonCount,
   isExtending,
   isEnding,
   canCreateAnother,
@@ -55,7 +56,7 @@ export default function ActiveGiveawaysSection({
               giveaway={g}
               participantCount={getParticipantCount(g.id)}
               timerRemaining={getTimerRemaining(g.id)}
-              hasWinner={hasWinnerForGiveaway(g.id)}
+              wonCount={getWonCount(g.id)}
               isExtending={isExtending}
               isEnding={isEnding}
               onSelectWinner={() => onSelectWinner(g.id)}
