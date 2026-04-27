@@ -136,11 +136,10 @@ export default function GiveawayParamsForm({
                   value={formData.channelPointsRewardId}
                   onChange={(e) => setFormData({ ...formData, channelPointsRewardId: e.target.value })}
                   className={inputDashboard}
-                  placeholder="ID кастомной награды (создайте награду в Twitch и скопируйте id из URL)"
+                  placeholder="ID награды Twitch"
                 />
                 <p className="text-[0.6875rem] leading-snug text-zinc-500 sm:text-xs">
-                  Участники нажимают «Выкупить» у выбранной награды — списываются баллы канала Twitch, вес в розыгрыше =
-                  стоимость награды. Дополнительные правила участия в этом режиме отключите.
+                  Вес = стоимость награды. Доп. правила отключите.
                 </p>
               </div>
             )}
@@ -160,9 +159,7 @@ export default function GiveawayParamsForm({
                 }}
                 className={inputDashboard}
               />
-              <p className="mt-1 text-[0.6875rem] leading-snug text-zinc-500 sm:text-xs">
-                От 1 до 3. Победителей выбирают по очереди — кнопкой «Выбрать следующего».
-              </p>
+              <p className="mt-1 text-[0.6875rem] leading-snug text-zinc-500 sm:text-xs">1–3</p>
             </div>
           </div>
         </div>
