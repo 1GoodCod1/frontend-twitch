@@ -1,6 +1,7 @@
 import {
   createContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useCallback,
@@ -329,22 +330,37 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const value: SocketContextValue = {
-    socket,
-    isConnected,
-    messages,
-    participantCount,
-    participantCountByGiveaway,
-    joinRoom,
-    leaveRoom,
-    joinStreamerChat,
-    leaveStreamerChat,
-    disconnect,
-    clearMessages,
-    onWinnerRespondedRef,
-    onGiveawayEndedRef,
-    onWinnerSelectedRef,
-  };
+  const value = useMemo<SocketContextValue>(
+    () => ({
+      socket,
+      isConnected,
+      messages,
+      participantCount,
+      participantCountByGiveaway,
+      joinRoom,
+      leaveRoom,
+      joinStreamerChat,
+      leaveStreamerChat,
+      disconnect,
+      clearMessages,
+      onWinnerRespondedRef,
+      onGiveawayEndedRef,
+      onWinnerSelectedRef,
+    }),
+    [
+      socket,
+      isConnected,
+      messages,
+      participantCount,
+      participantCountByGiveaway,
+      joinRoom,
+      leaveRoom,
+      joinStreamerChat,
+      leaveStreamerChat,
+      disconnect,
+      clearMessages,
+    ],
+  );
 
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>;
 }
