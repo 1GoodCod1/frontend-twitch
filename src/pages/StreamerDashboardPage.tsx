@@ -1,6 +1,7 @@
 import { useState, useEffect, type SyntheticEvent } from 'react';
 import Chat from '../components/Chat';
 import WinnerInfoModal from '../components/WinnerInfoModal';
+import BlockedUsersModal from '../components/streamer-dashboard/BlockedUsersModal';
 import {
   GiveawayParamsForm,
   ActiveGiveawaysSection,
@@ -18,6 +19,7 @@ const StreamerDashboardPage = () => {
   const d = useStreamerDashboard();
   const [showLoadingOverlay, setShowLoadingOverlay] = useState(true);
   const [overlayFadingOut, setOverlayFadingOut] = useState(false);
+  const [showBlocklistModal, setShowBlocklistModal] = useState(false);
 
   useEffect(() => {
     if (!d.pageReady || overlayFadingOut) return;
@@ -150,6 +152,21 @@ const StreamerDashboardPage = () => {
       )}
 
       {/* Модалка победителя (реролл, ответ, заметки) */}
+      {/* Floating-кнопка управления блок-листом стримера */}
+      <button
+        type="button"
+        onClick={() => setShowBlocklistModal(true)}
+        className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/[0.08] px-4 py-2 text-xs font-medium text-rose-200 shadow-[0_8px_32px_-8px_rgba(244,63,94,0.4)] backdrop-blur-md transition-colors hover:border-rose-500/45 hover:bg-rose-500/15 hover:text-rose-100"
+        aria-label="Открыть блок-лист"
+      >
+        <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636" />
+        </svg>
+        Блок-лист
+      </button>
+
+      <BlockedUsersModal open={showBlocklistModal} onClose={() => setShowBlocklistModal(false)} />
+
       {d.showWinnerModal && d.giveawayWinner && (
         <WinnerModal
           winner={d.giveawayWinner}
