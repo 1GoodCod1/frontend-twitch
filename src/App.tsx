@@ -14,8 +14,8 @@ const WinnerResponsePage = lazy(() => import('./pages/WinnerResponsePage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const WinnerSubscriptionsPage = lazy(() => import('./pages/WinnerSubscriptionsPage'));
+const ViewerDashboardPage = lazy(() => import('./pages/ViewerDashboardPage'));
 
-// Компонент для /auth/callback
 function AuthCallback() {
   return (
     <div className="flex min-h-screen items-center justify-center text-panel-muted">
@@ -23,6 +23,18 @@ function AuthCallback() {
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
         <p>Redirecting…</p>
       </div>
+    </div>
+  );
+}
+
+// Viewer OAuth callback: кука уже установлена бэкендом → идём на дашборд
+function ViewerCallback() {
+  useEffect(() => {
+    window.location.replace('/viewer/dashboard');
+  }, []);
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#101118]">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-twitch-purple" />
     </div>
   );
 }
@@ -144,6 +156,8 @@ function App() {
           <Route path="/winner/:token" element={<WinnerResponsePage />} />
           <Route path="/user/:username" element={<UserProfilePage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/viewer/callback" element={<ViewerCallback />} />
+          <Route path="/viewer/dashboard" element={<ViewerDashboardPage />} />
 
           {/* Стримерские маршруты (требуют авторизации) - единая страница */}
           <Route

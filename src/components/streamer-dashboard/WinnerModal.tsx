@@ -31,6 +31,9 @@ interface WinnerModalProps {
   onReroll: (id: string) => void;
   onBlock: (id: string) => void;
   onAddNote: () => void;
+  /** Серверное завершение розыгрыша и закрытие цикла (когда карточка активного розыгрыша уже скрыта — таймер и т.п.). */
+  onEndGiveaway: () => void;
+  isEnding: boolean;
 }
 
 export default function WinnerModal({
@@ -50,6 +53,8 @@ export default function WinnerModal({
   onReroll,
   onBlock,
   onAddNote,
+  onEndGiveaway,
+  isEnding,
 }: WinnerModalProps) {
   const navigate = useNavigate();
   const userId = winner?.userId ?? winner?.user?.id;
@@ -239,6 +244,22 @@ export default function WinnerModal({
               onNewNoteChange={setNewNoteText}
               onAddNote={onAddNote}
             />
+          </div>
+
+          <div
+            className={`relative mt-6 flex flex-wrap items-center justify-end gap-3 border-t ${accent.border} bg-black/20 px-6 py-4 sm:px-8`}
+          >
+            <p className="mr-auto max-w-md text-xs text-zinc-500">
+              Нажмите «Завершить», когда работа с победителем закончена — розыгрыш будет закрыт на сервере, чат отключится.
+            </p>
+            <button
+              type="button"
+              onClick={onEndGiveaway}
+              disabled={isEnding}
+              className="inline-flex min-w-[10rem] items-center justify-center rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-500 disabled:pointer-events-none disabled:opacity-50"
+            >
+              {isEnding ? 'Завершение…' : 'Завершить'}
+            </button>
           </div>
         </div>
       </div>

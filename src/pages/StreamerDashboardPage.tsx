@@ -67,19 +67,21 @@ const StreamerDashboardPage = () => {
         <div
           className={`col-span-full flex min-h-[22rem] min-w-0 flex-col gap-4 overflow-y-auto xl:col-span-4 xl:min-h-0 xl:h-full ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
         >
-          <ActiveGiveawaysSection
-            activeGiveaways={d.activeGiveaways}
-            getParticipantCount={d.getParticipantCount}
-            getTimerRemaining={d.getTimerRemaining}
-            getWonCount={d.getWonCount}
-            isExtending={d.isExtending}
-            isEnding={d.isEnding}
-            canCreateAnother={d.canCreateAnother}
-            onSelectWinner={d.requestSelectWinner}
-            onExtend={d.handleExtend}
-            onEndGiveaway={d.handleEndGiveaway}
-            onCreateAnother={() => d.handleCreate({ preventDefault: () => {} } as SyntheticEvent)}
-          />
+            <ActiveGiveawaysSection
+              activeGiveaways={d.activeGiveaways}
+              getParticipantCount={d.getParticipantCount}
+              getTimerRemaining={d.getTimerRemaining}
+              getWonCount={d.getWonCount}
+              isExtending={d.isExtending}
+              isEnding={d.isEnding}
+              deletingGiveawayId={d.deletingGiveawayId}
+              canCreateAnother={d.canCreateAnother}
+              onSelectWinner={d.requestSelectWinner}
+              onExtend={d.handleExtend}
+              onEndGiveaway={d.handleEndGiveaway}
+              onDeleteGiveaway={d.handleDeleteGiveaway}
+              onCreateAnother={() => d.handleCreate({ preventDefault: () => {} } as SyntheticEvent)}
+            />
           <div className="mt-6 flex min-h-0 flex-1 flex-col gap-3">
             <GiveawayHistorySection endedGiveaways={d.endedGiveaways} />
             <div className="flex min-h-0 flex-1 flex-col">
@@ -97,7 +99,7 @@ const StreamerDashboardPage = () => {
         <div
           className={`col-span-full flex w-full min-w-0 min-h-[min(50vh,28rem)] flex-col overflow-hidden xl:col-span-5 xl:min-h-0 xl:h-full ${d.pageReady ? 'animate-page-in animate-page-in-delay-3' : ''}`}
         >
-          {d.activeGiveaways.length > 0 || d.isRestarting || d.giveawayWinner ? (
+          {d.activeGiveaways.length > 0 || d.isRestarting || (d.showWinnerModal && !!d.giveawayWinner) ? (
             <Chat
               unifiedChat
               isActive={d.activeGiveaways.some((g) => g.status === 'ACTIVE') || d.isRestarting}
@@ -185,6 +187,8 @@ const StreamerDashboardPage = () => {
           onReroll={d.handleReroll}
           onBlock={d.handleBlock}
           onAddNote={d.addNote}
+          onEndGiveaway={d.handleEnd}
+          isEnding={d.isEnding}
         />
       )}
     </div>

@@ -1,5 +1,30 @@
 import { api } from './axios';
 
+export type WinnerFollowedChannelLive = {
+  viewerCount: number;
+  title: string;
+  startedAt: string;
+  gameName?: string;
+};
+
+export type WinnerFollowRow = {
+  broadcasterId: string;
+  broadcasterName: string;
+  broadcasterLogin: string;
+  followedAt: string;
+  profileImageUrl?: string | null;
+  followerTotal?: number;
+  live?: WinnerFollowedChannelLive | null;
+};
+
+export type WinnerFollowsResult =
+  | {
+      available: false;
+      reason: 'not_registered' | 'no_token' | 'no_scope' | 'fetch_failed';
+      message: string;
+    }
+  | { available: true; follows: WinnerFollowRow[]; total: number };
+
 export enum WinnerStatus {
   WON = 'WON',
   REROLLED = 'REROLLED',
@@ -94,6 +119,11 @@ export const winnersApi = {
 
   block: async (id: string): Promise<Winner> => {
     const response = await api.post(`/winners/${id}/block`);
+    return response.data;
+  },
+
+  getFollows: async (id: string): Promise<WinnerFollowsResult> => {
+    const response = await api.get(`/winners/${id}/follows`);
     return response.data;
   },
 };

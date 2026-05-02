@@ -10,10 +10,12 @@ interface ActiveGiveawaysSectionProps {
   getWonCount: (giveawayId: string) => number;
   isExtending: boolean;
   isEnding: boolean;
+  deletingGiveawayId: string | null;
   canCreateAnother: boolean;
   onSelectWinner: (giveawayId: string) => void;
   onExtend: (giveawayId: string, minutes: number) => void;
   onEndGiveaway: (giveawayId: string) => void;
+  onDeleteGiveaway: (giveawayId: string) => void;
   onCreateAnother: () => void;
 }
 
@@ -24,10 +26,12 @@ export default function ActiveGiveawaysSection({
   getWonCount,
   isExtending,
   isEnding,
+  deletingGiveawayId,
   canCreateAnother,
   onSelectWinner,
   onExtend,
   onEndGiveaway,
+  onDeleteGiveaway,
   onCreateAnother,
 }: ActiveGiveawaysSectionProps) {
   return (
@@ -59,9 +63,12 @@ export default function ActiveGiveawaysSection({
               wonCount={getWonCount(g.id)}
               isExtending={isExtending}
               isEnding={isEnding}
+              isDeleting={deletingGiveawayId === g.id}
+              canDeleteGiveaway={getWonCount(g.id) === 0}
               onSelectWinner={() => onSelectWinner(g.id)}
               onExtend={(mins) => onExtend(g.id, mins)}
               onEnd={() => onEndGiveaway(g.id)}
+              onDelete={() => onDeleteGiveaway(g.id)}
             />
           ))}
         </div>

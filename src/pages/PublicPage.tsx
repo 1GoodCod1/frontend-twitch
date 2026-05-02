@@ -1,5 +1,5 @@
-import { useState, type SyntheticEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, type SyntheticEvent, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { publicApi, TwitchUser, TwitchUserStats } from '../api/public.api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
@@ -8,17 +8,82 @@ import { getTwitchAvatarUrl } from '../utils/avatar';
 import { getErrorMessage } from '../utils/errors';
 import { StrogoLiveLogo } from '../components/StrogoLiveLogo';
 import { CryptoSupportBlock } from '../components/CryptoSupportBlock';
+import { useViewerAuthStore } from '../store/viewerAuthStore';
+import { viewerAuthApi } from '../api/viewerAuth.api';
+import { useAuthStore } from '../store/authStore';
+import { authApi } from '../api/auth.api';
+import { useGiveawaysStore } from '../store/giveawaysStore';
+import { useWinnersStore } from '../store/winnersStore';
 
 const glassCard =
   'rounded-2xl border border-white/[0.08] bg-zinc-900/50 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.5)] ring-1 ring-white/[0.04] backdrop-blur-xl';
 
 const PublicPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<TwitchUser[]>([]);
   const [selectedUser, setSelectedUser] = useState<TwitchUser | null>(null);
   const [userStats, setUserStats] = useState<TwitchUserStats | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingStats, setIsLoadingStats] = useState(false);
+
+  const viewer = useViewerAuthStore((s) => s.viewer);
+  const viewerAuthenticated = useViewerAuthStore((s) => s.isAuthenticated);
+  const viewerSessionChecked = useViewerAuthStore((s) => s.sessionChecked);
+  const viewerAuthLoading = useViewerAuthStore((s) => s.isLoading);
+  const fetchViewerMe = useViewerAuthStore((s) => s.fetchMe);
+  const logoutViewer = useViewerAuthStore((s) => s.logout);
+
+  const streamer = useAuthStore((s) => s.user);
+  const streamerAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const streamerSessionChecked = useAuthStore((s) => s.sessionChecked);
+  const streamerAuthLoading = useAuthStore((s) => s.isLoading);
+
+  const hasStreamerSession = streamerSessionChecked && streamerAuthenticated && !!streamer;
+  const hasViewerSession = viewerSessionChecked && viewerAuthenticated && !!viewer;
+  /** Не показываем «Войти», пока обе проверки сессии не завершились — избегаем ложной кнопки при входе как стример */
+  const navAuthResolved = streamerSessionChecked && viewerSessionChecked;
+
+  const logoutStreamer = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      /* ignore */
+    }
+    useAuthStore.getState().logout();
+    useGiveawaysStore.getState().reset();
+    useWinnersStore.getState().reset();
+  };
+
+  useEffect(() => {
+    if (!viewerSessionChecked) {
+      void fetchViewerMe();
+    }
+  }, [viewerSessionChecked, fetchViewerMe]);
+
+  useEffect(() => {
+    const ve = searchParams.get('viewer_error');
+    if (!ve) return;
+    const detail = searchParams.get('detail');
+    const hint = searchParams.get('hint');
+    const raw = (hint ?? detail)?.trim();
+    let msg =
+      raw ||
+      (ve === 'invite_required'
+        ? 'Для этого входа нужно приглашение.'
+        : 'Не удалось войти как зритель через Twitch.');
+    try {
+      if (raw) msg = decodeURIComponent(raw);
+    } catch {
+      // оставить msg как есть
+    }
+    toast.error(msg, { duration: 8500 });
+    const next = new URLSearchParams(searchParams);
+    next.delete('viewer_error');
+    next.delete('detail');
+    next.delete('hint');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const handleSearch = async (e: SyntheticEvent) => {
     e.preventDefault();
@@ -98,8 +163,79 @@ const PublicPage = () => {
       <div className="relative z-10 flex min-h-screen flex-col">
         <nav className="sticky top-0 z-20 border-b border-white/[0.09] bg-zinc-900/35 backdrop-blur-2xl">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex h-16 items-center justify-center">
+            <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center">
+              <div />
               <StrogoLiveLogo to="/" size="md" />
+              <div className="flex items-center justify-end gap-2">
+                {!navAuthResolved && (streamerAuthLoading || viewerAuthLoading) ? (
+                  <div
+                    className="h-9 w-[10rem] max-w-[40vw] animate-pulse rounded-xl bg-white/[0.06]"
+                    aria-hidden
+                  />
+                ) : hasStreamerSession ? (
+                  <>
+                    <Link
+                      to="/streamer/dashboard"
+                      className="flex items-center gap-2 rounded-xl border border-cyan-500/25 bg-cyan-950/35 px-3 py-1.5 text-sm text-cyan-100/95 transition-colors hover:border-cyan-400/35 hover:bg-cyan-950/50 hover:text-white"
+                      title="Стримерский кабинет"
+                      aria-label="Стримерский кабинет"
+                    >
+                      {(streamer.profileImageUrl || streamer.twitchAvatar) && (
+                        <img
+                          src={getTwitchAvatarUrl(streamer.profileImageUrl || streamer.twitchAvatar, 70)}
+                          alt={streamer.displayName || streamer.twitchChannelName || streamer.twitchUsername || ''}
+                          className="h-6 w-6 rounded-full object-cover"
+                        />
+                      )}
+                      <span className="hidden sm:inline max-w-[15rem] leading-tight">Стримерский кабинет</span>
+                      <span className="inline sm:hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-200/90">
+                        Стр.
+                      </span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void logoutStreamer()}
+                      className="rounded-xl border border-zinc-600/40 bg-zinc-800/40 px-3 py-1.5 text-sm text-zinc-400 transition-colors hover:text-white"
+                    >
+                      Выход
+                    </button>
+                  </>
+                ) : hasViewerSession ? (
+                  <>
+                    <Link
+                      to="/viewer/dashboard"
+                      className="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-800/40 px-3 py-1.5 text-sm text-zinc-200 transition-colors hover:bg-zinc-700/50 hover:text-white"
+                    >
+                      {viewer.twitchAvatar && (
+                        <img
+                          src={getTwitchAvatarUrl(viewer.twitchAvatar, 70)}
+                          alt={viewer.twitchUsername}
+                          className="h-6 w-6 rounded-full object-cover"
+                        />
+                      )}
+                      <span className="hidden sm:inline max-w-[8rem] truncate">{viewer.twitchUsername}</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void logoutViewer()}
+                      className="rounded-xl border border-zinc-600/40 bg-zinc-800/40 px-3 py-1.5 text-sm text-zinc-400 transition-colors hover:text-white"
+                    >
+                      Выход
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => viewerAuthApi.login()}
+                    className="flex items-center gap-2 rounded-xl bg-twitch-purple px-4 py-1.5 text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(145,70,255,0.45)] transition-all hover:bg-[#7c3aed] hover:shadow-[0_10px_28px_-6px_rgba(145,70,255,0.55)] focus:outline-none focus-visible:ring-2 focus-visible:ring-twitch-purple"
+                  >
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                      <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z" />
+                    </svg>
+                    <span>Войти через Twitch</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </nav>

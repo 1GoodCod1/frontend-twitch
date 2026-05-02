@@ -22,9 +22,20 @@ const PUBLIC_PATHS = ['/login', '/streamer/login', '/winner', '/admin', '/auth/c
 
 // Пути, для которых НЕ пытаемся делать refresh (сам refresh, логин, публичные эндпоинты)
 const REFRESH_URL = '/auth/refresh';
-const SKIP_REFRESH_URLS = [REFRESH_URL, '/auth/logout', '/auth/twitch', '/public/'];
+const SKIP_REFRESH_URLS = [REFRESH_URL, '/auth/logout', '/auth/twitch', '/auth/viewer', '/public/'];
 
 type RetriableConfig = AxiosRequestConfig & { _retried?: boolean };
+
+/** На этих маршрутах нет обязательной streamer-сессии — 401 с /auth/me не должен триггерить /auth/refresh и редирект на streamer/login. */
+function isRouteWithoutStreamerRecovery(pathname: string): boolean {
+  return (
+    pathname.startsWith('/viewer') ||
+    pathname.startsWith('/user/') ||
+    pathname === '/' ||
+    pathname.startsWith('/privacy') ||
+    pathname.startsWith('/winner')
+  );
+}
 
 // Однократный промис текущей попытки refresh — чтобы параллельные 401-ы ждали один refresh
 let refreshPromise: Promise<void> | null = null;
@@ -76,6 +87,10 @@ api.interceptors.response.use(
       currentPath === '/' || PUBLIC_PATHS.some((path) => currentPath.startsWith(path));
 
     if (status !== 401 || DEV_MODE || !originalConfig) {
+      return Promise.reject(error);
+    }
+
+    if (isRouteWithoutStreamerRecovery(currentPath)) {
       return Promise.reject(error);
     }
 

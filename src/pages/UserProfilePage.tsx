@@ -245,6 +245,16 @@ function UserProfilePage() {
                     )}
 
                     <div className="flex flex-wrap justify-center gap-3 md:justify-start">
+                      <Link
+                        to="/viewer/dashboard"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-5 py-2.5 text-sm font-semibold text-cyan-100 shadow-[0_8px_28px_-10px_rgba(34,211,238,0.35)] transition-all hover:border-cyan-400/45 hover:bg-cyan-500/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c10]"
+                        title="Список Twitch Follow — в личном кабинете зрителя после входа"
+                      >
+                        <svg className="h-4 w-4 shrink-0 opacity-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                        Каналы (кабинет зрителя)
+                      </Link>
                       <a
                         href={`https://twitch.tv/${userStats.username}`}
                         target="_blank"

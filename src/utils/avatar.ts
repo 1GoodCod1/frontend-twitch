@@ -10,7 +10,10 @@ export function getTwitchAvatarUrl(
   if (!url || typeof url !== 'string') return undefined;
   const trimmed = url.trim();
   if (!trimmed) return undefined;
-  // Twitch CDN: ...-profile_image-300x300.png — заменяем размер
-  const resized = trimmed.replace(/-(\d+)x(\d+)(\.[a-z]+)$/i, `-${size}x${size}$3`);
+  // Twitch CDN: …-profile_image-…-150x150.png / .jpeg / .webp и т.д.
+  const resized = trimmed.replace(
+    /-(\d+)x(\d+)(\.[a-z0-9]+)$/i,
+    `-${size}x${size}$3`,
+  );
   return resized || trimmed;
 }

@@ -23,35 +23,11 @@ export interface RefreshResponse {
   streamer: Streamer;
 }
 
-export interface InviteStatus {
-  valid: boolean;
-  reason?: 'not_found' | 'expired';
-  expiresAt?: string;
-  /** Уже использовано для регистрации — повторный вход тем же стримером возможен до expiresAt */
-  used?: boolean;
-}
-
-const INVITE_TOKEN_REGEX = /^[a-f0-9]{64}$/i;
-
 export const authApi = {
-  /**
-   * Редирект на Twitch OAuth.
-   * С токеном — стример по приглашению; без токена — только если ваш Twitch id в ADMIN_TWITCH_IDS (проверка на бэкенде).
-   */
-  login: (inviteToken?: string | null) => {
+  login: () => {
     const apiUrl = import.meta.env.VITE_API_URL || '';
     const base = apiUrl ? `${apiUrl}/auth/twitch` : '/auth/twitch';
-    const token = typeof inviteToken === 'string' ? inviteToken.trim() : '';
-    if (token && INVITE_TOKEN_REGEX.test(token)) {
-      window.location.href = `${base}?invite=${encodeURIComponent(token)}`;
-    } else {
-      window.location.href = base;
-    }
-  },
-
-  getInviteStatus: async (token: string): Promise<InviteStatus> => {
-    const response = await api.get(`/public/streamer-invites/${token}/status`);
-    return response.data;
+    window.location.href = base;
   },
 
   getMe: async (): Promise<Streamer> => {

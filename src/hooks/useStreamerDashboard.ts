@@ -29,6 +29,7 @@ export function useStreamerDashboard() {
   const endGiveaway = useGiveawaysStore((s) => s.endGiveaway);
   const selectWinnerGiveaway = useGiveawaysStore((s) => s.selectWinnerGiveaway);
   const extendGiveaway = useGiveawaysStore((s) => s.extendGiveaway);
+  const deleteGiveaway = useGiveawaysStore((s) => s.deleteGiveaway);
 
   const winners = useWinnersStore((s) => s.winners);
   const winnersLoading = useWinnersStore((s) => s.isLoading);
@@ -50,6 +51,7 @@ export function useStreamerDashboard() {
   const [timerTick, setTimerTick] = useState(0);
   const lastOpenedWinnerIdRef = useRef<string | null>(null);
   const endingGiveawayIdRef = useRef<string | null>(null);
+  const giveawayEndedRetryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [formData, setFormData] = useState<GiveawayFormData>(DEFAULT_GIVEAWAY_FORM_DATA);
   const [showWinnerInfoModal, setShowWinnerInfoModal] = useState(false);
@@ -64,6 +66,7 @@ export function useStreamerDashboard() {
   const [isExtending, setIsExtending] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [deletingGiveawayId, setDeletingGiveawayId] = useState<string | null>(null);
   const [pageReady, setPageReady] = useState(false);
 
   const streamerChannelId =
@@ -75,6 +78,15 @@ export function useStreamerDashboard() {
   const streamerAvatarUrl =
     getTwitchAvatarUrl(authUser?.profileImageUrl || authUser?.twitchAvatar, 70) ||
     getTwitchAvatarUrl(streamerFromGiveaway?.twitchAvatar, 70);
+
+  useEffect(() => {
+    return () => {
+      if (giveawayEndedRetryTimeoutRef.current !== null) {
+        clearTimeout(giveawayEndedRetryTimeoutRef.current);
+        giveawayEndedRetryTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   const { joinStreamerChat, leaveStreamerChat, participantCountByGiveaway, isConnected } = useSocket({
     onWinnerResponded: (data) => void fetchWinner(data.winnerId),
@@ -99,10 +111,15 @@ export function useStreamerDashboard() {
         setShowWinnerModal(true);
       };
       void fetchWinnersByGiveaway(data.giveawayId).then(tryShowWinner);
-      // Повтор через 500ms — ретрай только если первый запрос не нашёл победителя
-      setTimeout(() => {
+      if (giveawayEndedRetryTimeoutRef.current !== null) {
+        clearTimeout(giveawayEndedRetryTimeoutRef.current);
+        giveawayEndedRetryTimeoutRef.current = null;
+      }
+      const gid = data.giveawayId;
+      giveawayEndedRetryTimeoutRef.current = setTimeout(() => {
+        giveawayEndedRetryTimeoutRef.current = null;
         if (lastOpenedWinnerIdRef.current) return;
-        void fetchWinnersByGiveaway(data.giveawayId).then(tryShowWinner);
+        void fetchWinnersByGiveaway(gid).then(tryShowWinner);
       }, 500);
     },
     onWinnerSelected: (data) => {
@@ -128,8 +145,9 @@ export function useStreamerDashboard() {
     });
   }, [activeGiveawayIds, fetchGiveaway, fetchWinnersByGiveaway]);
 
-  // Комната стримера: чат по активным розыгрышам + получение winner-responded, пока есть победитель (модалка «Ответ»)
-  const needStreamerRoom = activeGiveaways.length > 0 || !!giveawayWinner;
+  // Поток Twitch-чата: при активном розыгрыше / перезапуске, и пока открыта модалка победителя (ручное «Завершить»).
+  const needStreamerRoom =
+    activeGiveaways.length > 0 || isRestarting || (!!giveawayWinner && showWinnerModal);
   useEffect(() => {
     if (needStreamerRoom) {
       joinStreamerChat();
@@ -233,11 +251,21 @@ export function useStreamerDashboard() {
       return;
     }
     setNotesLoading(true);
+    let cancelled = false;
     notesApi
       .getByWinner(giveawayWinner.id)
-      .then(setWinnerNotes)
-      .catch(() => setWinnerNotes([]))
-      .finally(() => setNotesLoading(false));
+      .then((list) => {
+        if (!cancelled) setWinnerNotes(list);
+      })
+      .catch(() => {
+        if (!cancelled) setWinnerNotes([]);
+      })
+      .finally(() => {
+        if (!cancelled) setNotesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [showWinnerModal, giveawayWinner?.id]);
 
   const firstActive = activeGiveaways[0];
@@ -504,6 +532,45 @@ export function useStreamerDashboard() {
   const endedGiveaways = giveaways.filter((g) => g.status === GiveawayStatus.ENDED);
   const canCreateAnother = activeGiveaways.length === 1;
 
+  const handleDeleteGiveaway = async (giveawayId: string) => {
+    if (!giveawayId) return;
+    if (getWonCount(giveawayId) > 0) {
+      toast.error(
+        'Нельзя удалить розыгрыш после выбора победителя. Завершите розыгрыш через «Завершить».',
+      );
+      return;
+    }
+
+    const g = giveaways.find((x) => x.id === giveawayId);
+    const title = g?.title?.trim() || 'розыгрыш';
+    const pc = getParticipantCount(giveawayId);
+    const extra =
+      pc > 0
+        ? `\n\nВ базе уже есть записи участников (${pc}) — они будут удалены вместе с розыгрышем.`
+        : '';
+
+    if (!window.confirm(`Удалить «${title}» без возможности восстановления?${extra}`)) {
+      return;
+    }
+
+    setDeletingGiveawayId(giveawayId);
+    try {
+      await deleteGiveaway(giveawayId);
+      if (giveawayWinner?.giveawayId === giveawayId) {
+        lastOpenedWinnerIdRef.current = null;
+        setGiveawayWinner(null);
+        setShowWinnerModal(false);
+      }
+      toast.success('Розыгрыш удалён');
+      void fetchWinners();
+      void fetchGiveaways();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Не удалось удалить розыгрыш'));
+    } finally {
+      setDeletingGiveawayId(null);
+    }
+  };
+
   const handleReroll = async (id: string) => {
     try {
       await rerollWinner(id);
@@ -620,6 +687,8 @@ export function useStreamerDashboard() {
     handleEndGiveaway,
     handleRestart,
     handleExtend,
+    handleDeleteGiveaway,
+    deletingGiveawayId,
     handleReroll,
     handleBlock,
     handleCheckBot,

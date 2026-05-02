@@ -77,14 +77,25 @@ export const useWinnersStore = create<WinnersStore>((set) => ({
     const winner = await winnersApi.getByGiveaway(giveawayId);
     set((state) => {
       if (!winner) {
-        return { giveawayWinner: null as Winner | null };
+        if (state.giveawayWinner?.giveawayId === giveawayId) {
+          return { giveawayWinner: null as Winner | null };
+        }
+        return {};
       }
+
       const index = state.winners.findIndex((w) => w.id === winner.id);
       const winners =
         index !== -1
           ? state.winners.map((w, i) => (i === index ? winner : w))
           : [...state.winners, winner];
-      return { giveawayWinner: winner, winners };
+
+      let nextGw = state.giveawayWinner;
+      const gw = state.giveawayWinner;
+      if (gw && (gw.id === winner.id || gw.giveawayId === giveawayId)) {
+        nextGw = winner;
+      }
+
+      return nextGw !== state.giveawayWinner ? { winners, giveawayWinner: nextGw } : { winners };
     });
     return winner;
   },

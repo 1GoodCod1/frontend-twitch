@@ -11,9 +11,13 @@ interface ActiveGiveawayCardProps {
   wonCount: number;
   isExtending: boolean;
   isEnding: boolean;
+  isDeleting: boolean;
+  /** Показывать удаление, пока победитель (WON) ещё не выбран — дальше блокирует и бэкенд. */
+  canDeleteGiveaway: boolean;
   onSelectWinner: () => void;
   onExtend: (minutes: number) => void;
   onEnd: () => void;
+  onDelete: () => void;
 }
 
 function formatEntryMode(settings?: Record<string, unknown>): string {
@@ -42,9 +46,12 @@ export default function ActiveGiveawayCard({
   wonCount,
   isExtending,
   isEnding,
+  isDeleting,
+  canDeleteGiveaway,
   onSelectWinner,
   onExtend,
   onEnd,
+  onDelete,
 }: ActiveGiveawayCardProps) {
   const accent = getGiveawayAccent(giveaway.id);
   const winnersCount = resolveWinnersCount(giveaway);
@@ -55,18 +62,37 @@ export default function ActiveGiveawayCard({
   const hasTimerNotExpired = hasDuration && endedAt > Date.now();
   const canSelectMore = !allWinnersSelected && (participantCount > 0 || hasTimerNotExpired);
 
-  const progressPct = winnersCount > 0 ? Math.min(100, (wonCount / winnersCount) * 100) : 0;
   const buttonLabel =
     winnersCount === 1
       ? 'Выбрать победителя'
       : `Выбрать следующего (${Math.min(wonCount + 1, winnersCount)} из ${winnersCount})`;
 
+  const actionDisabled = isEnding || isDeleting;
+
   return (
     <article
-      className={`${glassNested} flex min-w-0 flex-col gap-3 border-l-4 ${accent.border} p-4`}
+      className={`${glassNested} relative flex min-w-0 flex-col gap-3 border-l-4 ${accent.border} p-4`}
       aria-label={`Розыгрыш «${giveaway.title}», цвет ${accent.name}`}
     >
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 overflow-visible sm:flex-nowrap">
+      {canDeleteGiveaway && (
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={actionDisabled || isExtending}
+          title="Удалить розыгрыш"
+          aria-label="Удалить розыгрыш"
+          className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-200 transition-colors hover:border-rose-500/50 hover:bg-rose-500/20 hover:text-white disabled:pointer-events-none disabled:opacity-45"
+        >
+          {isDeleting ? (
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-rose-300/30 border-t-rose-100" />
+          ) : (
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          )}
+        </button>
+      )}
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 overflow-visible pr-9 sm:flex-nowrap">
         <div className="min-w-0 flex-1">
           <h3 className={`text-sm font-semibold ${accent.text} truncate`}>{giveaway.title || 'Розыгрыш'}</h3>
           {giveaway.description && (
@@ -99,19 +125,13 @@ export default function ActiveGiveawayCard({
         )}
       </div>
 
-      {/* Прогресс победителей */}
+      {/* Счётчик победителей */}
       <div className="rounded-xl border border-white/[0.06] bg-black/20 px-3 py-2">
-        <div className="mb-1.5 flex items-center justify-between text-xs">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-zinc-400">Победителей</span>
           <span className={`font-semibold tabular-nums ${accent.text}`}>
             {wonCount} / {winnersCount}
           </span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden>
-          <div
-            className={`h-full ${accent.progressFill} transition-all duration-300`}
-            style={{ width: `${progressPct}%` }}
-          />
         </div>
       </div>
 
@@ -128,7 +148,8 @@ export default function ActiveGiveawayCard({
           <button
             type="button"
             onClick={onSelectWinner}
-            className={`rounded-xl ${accent.progressFill} px-3 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90`}
+            disabled={actionDisabled}
+            className={`rounded-xl ${accent.progressFill} px-3 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-45`}
           >
             {buttonLabel}
           </button>
@@ -148,7 +169,7 @@ export default function ActiveGiveawayCard({
               <button
                 key={mins}
                 type="button"
-                disabled={isExtending}
+                disabled={isExtending || actionDisabled}
                 onClick={() => onExtend(mins)}
                 className="rounded-lg border border-violet-500/30 bg-violet-500/15 px-3 py-1.5 text-xs font-medium text-violet-200 transition-colors hover:bg-violet-500/25 disabled:opacity-50"
               >
@@ -165,7 +186,7 @@ export default function ActiveGiveawayCard({
           <button
             type="button"
             onClick={onEnd}
-            disabled={isEnding}
+            disabled={actionDisabled}
             className="rounded-xl bg-amber-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-amber-500 disabled:opacity-50"
           >
             {isEnding ? 'Завершение…' : 'Завершить'}

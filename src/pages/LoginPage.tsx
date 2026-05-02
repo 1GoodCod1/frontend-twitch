@@ -1,22 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { authApi, type InviteStatus } from '../api/auth.api';
+import { authApi } from '../api/auth.api';
 import { StrogoLiveLogo } from '../components/StrogoLiveLogo';
 
 const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'true';
-
-function InfoIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden>
-      <path
-        fillRule="evenodd"
-        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z"
-        clipRule="evenodd"
-      />
-    </svg>
-  );
-}
 
 function AlertIcon({ className }: { className?: string }) {
   return (
@@ -37,42 +25,15 @@ const LoginPage = () => {
   const sessionChecked = useAuthStore((s) => s.sessionChecked);
   const errorParam = searchParams.get('error');
   const oauthError = errorParam === 'oauth_failed';
-  const inviteRequired = errorParam === 'invite_required';
   const authFailed = errorParam === 'auth_failed';
   const hint = searchParams.get('hint') || '';
-  /** В development бэкенд добавляет текст ошибки (см. OAuthExceptionFilter / twitch callback). */
   const detailParam = searchParams.get('detail') || '';
-
-  const inviteFromUrl = searchParams.get('invite');
-  const [inviteToken, setInviteToken] = useState<string | null>(inviteFromUrl);
-  const [inviteStatus, setInviteStatus] = useState<InviteStatus | null>(null);
-  /** Без ?invite= сразу true — кнопка Twitch не мигает disabled; с инвайтом — ждём проверку токена. */
-  const [inviteChecked, setInviteChecked] = useState(() => !searchParams.get('invite'));
 
   useEffect(() => {
     if (isAuthenticated) {
       navigate('/streamer/dashboard', { replace: true });
     }
   }, [isAuthenticated, navigate]);
-
-  useEffect(() => {
-    setInviteToken(inviteFromUrl);
-  }, [inviteFromUrl]);
-
-  useEffect(() => {
-    if (!inviteFromUrl) {
-      setInviteChecked(true);
-      setInviteStatus(null);
-      return;
-    }
-
-    setInviteChecked(false);
-    authApi
-      .getInviteStatus(inviteFromUrl)
-      .then((status) => setInviteStatus(status))
-      .catch(() => setInviteStatus({ valid: false, reason: 'not_found' }))
-      .finally(() => setInviteChecked(true));
-  }, [inviteFromUrl]);
 
   if (!sessionChecked && !DEV_MODE) {
     return (
@@ -83,30 +44,6 @@ const LoginPage = () => {
       </div>
     );
   }
-
-  const handleLogin = () => {
-    if (inviteFromUrl) {
-      if (!inviteToken || !inviteStatus?.valid) return;
-      authApi.login(inviteToken);
-      return;
-    }
-    authApi.login();
-  };
-
-  const inviteReasonText = (reason: NonNullable<InviteStatus['reason']>) => {
-    switch (reason) {
-      case 'expired':
-        return 'Срок действия ссылки-приглашения истёк.';
-      default:
-        return 'Ссылка-приглашение не найдена или некорректна.';
-    }
-  };
-
-  /** С приглашением — только после валидации токена. Без — всегда активна (бэкенд проверит:
-   *  существующий стример → пускает, новый без invite → invite_required). */
-  const canLogin = Boolean(
-    inviteFromUrl ? inviteToken && inviteStatus?.valid : inviteChecked,
-  );
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#101118] flex items-center justify-center p-4 sm:p-6">
@@ -138,51 +75,19 @@ const LoginPage = () => {
           </div>
 
           <div className="mt-8 space-y-4">
-            {!inviteFromUrl && inviteChecked && (
-              <div className="flex gap-3 rounded-xl border border-cyan-500/15 bg-cyan-500/[0.06] p-4 text-left text-sm leading-relaxed text-cyan-100/95 backdrop-blur-sm">
-                <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-cyan-400/90" />
-                <p>Для входа необходима персональная ссылка-приглашение от администратора.</p>
-              </div>
-            )}
-
-            {inviteRequired && (
-              <div className="flex flex-col gap-3 rounded-xl border border-violet-500/20 bg-violet-500/[0.07] p-4 text-left text-sm leading-relaxed text-violet-100/95 backdrop-blur-sm">
-                <div className="flex gap-3">
-                  <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-violet-400/90" />
-                  <p>Для входа требуется персональное приглашение от администратора.</p>
-                </div>
-                {detailParam && (
-                  <p className="rounded-lg border border-violet-500/15 bg-black/25 p-2.5 font-mono text-xs text-violet-200/90 break-words">
-                    {detailParam}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {inviteFromUrl && inviteChecked && inviteStatus && !inviteStatus.valid && inviteStatus.reason && (
-              <div className="flex gap-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] p-4 text-left text-sm leading-relaxed text-rose-100/95 backdrop-blur-sm">
-                <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-rose-400/90" />
-                <p>{inviteReasonText(inviteStatus.reason)}</p>
-              </div>
-            )}
-
-            {inviteFromUrl && inviteStatus?.valid && (
-              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] p-4 text-left text-xs leading-relaxed text-emerald-100/95 backdrop-blur-sm">
-                <p className="font-medium text-emerald-100">Приглашение действительно. Выполните вход через Twitch.</p>
-                {inviteStatus.used && (
-                  <p className="mt-2 text-emerald-200/75">
-                    Ссылка уже использована для регистрации — вы можете войти снова с тем же токеном до истечения срока.
-                  </p>
-                )}
-              </div>
-            )}
-
             {authFailed && (
               <div className="flex flex-col gap-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] p-4 text-left text-sm leading-relaxed text-rose-100/95 backdrop-blur-sm">
                 <div className="flex gap-3">
                   <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-rose-400/90" />
                   <p className="font-medium">Не удалось завершить вход. Обратитесь к администратору.</p>
                 </div>
+                <p className="pl-8 text-[0.8125rem] leading-relaxed text-rose-200/85">
+                  Обычный зритель? Войдите с{' '}
+                  <Link className="text-cyan-300 underline underline-offset-2 hover:text-cyan-200" to="/">
+                    главной страницы
+                  </Link>
+                  {' — там отдельный вход для зрителя.'}
+                </p>
                 {DEV_MODE && detailParam && (
                   <p className="rounded-lg border border-rose-500/15 bg-black/25 p-2.5 font-mono text-xs text-rose-200/90 break-words">
                     {detailParam}
@@ -209,9 +114,8 @@ const LoginPage = () => {
           <div className="mt-8 space-y-5">
             <button
               type="button"
-              onClick={handleLogin}
-              disabled={!canLogin}
-              className="group relative w-full overflow-hidden rounded-xl bg-twitch-purple px-4 py-3.5 text-sm font-semibold text-white shadow-[0_12px_40px_-8px_rgba(145,70,255,0.55)] transition-all duration-200 hover:bg-[#7c3aed] hover:shadow-[0_16px_48px_-8px_rgba(145,70,255,0.65)] focus:outline-none focus-visible:ring-2 focus-visible:ring-twitch-purple focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c10] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+              onClick={() => authApi.login()}
+              className="group relative w-full overflow-hidden rounded-xl bg-twitch-purple px-4 py-3.5 text-sm font-semibold text-white shadow-[0_12px_40px_-8px_rgba(145,70,255,0.55)] transition-all duration-200 hover:bg-[#7c3aed] hover:shadow-[0_16px_48px_-8px_rgba(145,70,255,0.65)] focus:outline-none focus-visible:ring-2 focus-visible:ring-twitch-purple focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c10]"
             >
               <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/10 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
               <span className="relative flex items-center justify-center gap-2.5">
