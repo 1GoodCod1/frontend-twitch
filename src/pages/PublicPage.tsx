@@ -124,7 +124,7 @@ const PublicPage = () => {
 
   const formatStatNumber = (num: number) => {
     if (num >= 1000) return `${(num / 1000).toFixed(0)}K+`;
-    return `${num}+`;
+    return num.toString();
   };
 
   return (
@@ -209,19 +209,19 @@ const PublicPage = () => {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto mb-16 animate-page-in delay-200">
             <div className="p-4">
-              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.usersCount) : '50K+'}</div>
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.usersCount) : '0'}</div>
               <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Пользователей</div>
             </div>
             <div className="p-4">
-              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.giveawaysCount) : '12K+'}</div>
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.giveawaysCount) : '0'}</div>
               <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Розыгрышей</div>
             </div>
             <div className="p-4">
-              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.streamersCount) : '300+'}</div>
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.streamersCount) : '0'}</div>
               <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Стримеров</div>
             </div>
             <div className="p-4">
-              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats?.accuracy || 98}%</div>
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats?.accuracy || 0}%</div>
               <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Точность данных</div>
             </div>
           </div>
@@ -332,7 +332,7 @@ const PublicPage = () => {
         {/* Footer */}
         <footer className="mt-auto border-t border-white/[0.05] bg-[#0a0b10]/80 py-10">
           <div className="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-zinc-600">
-            <div>© 2026 StRaGo.Tv — Все права защищены</div>
+            <div>© 2026 VibeLoot.live — Все права защищены</div>
             <div className="flex gap-6 uppercase tracking-widest font-bold">
               <Link to="/privacy" className="hover:text-zinc-400 transition-colors">Политика конфиденциальности</Link>
               <Link to="/terms" className="hover:text-zinc-400 transition-colors">Условия использования</Link>

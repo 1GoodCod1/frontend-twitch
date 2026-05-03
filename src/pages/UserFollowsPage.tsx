@@ -223,7 +223,7 @@ export default function UserFollowsPage() {
         {/* Footer */}
         <footer className="mt-auto border-t border-white/[0.05] bg-[#0a0b10]/80 py-10">
           <div className="container mx-auto px-4 text-center">
-             <div className="text-xs text-zinc-700">© 2026 StRaGo.Tv — Статистика Twitch</div>
+             <div className="text-xs text-zinc-700">© 2026 VibeLoot.live — Статистика Twitch</div>
           </div>
         </footer>
       </div>
