@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { StrogoLiveLogo } from '../components/StrogoLiveLogo';
+import { VibeLootLogo } from '../components/VibeLootLogo';
 
 const NotFoundPage = () => {
   return (
@@ -9,7 +9,7 @@ const NotFoundPage = () => {
 
       <div className="relative z-10 w-full max-w-md text-center">
         <div className="mb-8 flex justify-center">
-          <StrogoLiveLogo showText size="md" />
+          <VibeLootLogo showText size="md" />
         </div>
 
         <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-8 backdrop-blur-sm shadow-[0_24px_80px_-24px_rgba(0,0,0,0.6)]">

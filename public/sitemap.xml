@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Базовый URL: при vite build перезаписывается из VITE_PUBLIC_SITE_URL (по умолчанию https://strogo-tv.com) -->
+<!-- Базовый URL: при vite build перезаписывается из VITE_PUBLIC_SITE_URL (по умолчанию https://vibeloot.live) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://strogo-tv.com/</loc>
-    <changefreq>weekly</changefreq>
+    <loc>https://vibeloot.live/</loc>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://strogo-tv.com/privacy</loc>
+    <loc>https://vibeloot.live/privacy</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://strogo-tv.com/login</loc>
+    <loc>https://vibeloot.live/login</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://strogo-tv.com/streamer/login</loc>
+    <loc>https://vibeloot.live/streamer/login</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
+    <priority>0.8</priority>
   </url>
 </urlset>

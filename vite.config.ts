@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 /** После сборки подставляет канонический домен в robots.txt и sitemap.xml */
 function siteSeoPlugin(): Plugin {
-  const siteUrl = (process.env.VITE_PUBLIC_SITE_URL ?? 'https://strogo-tv.com').replace(/\/$/, '')
+  const siteUrl = (process.env.VITE_PUBLIC_SITE_URL ?? 'https://vibeloot.live').replace(/\/$/, '')
   return {
     name: 'site-seo',
     closeBundle() {

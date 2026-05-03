@@ -15,6 +15,7 @@ const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const WinnerSubscriptionsPage = lazy(() => import('./pages/WinnerSubscriptionsPage'));
 const ViewerDashboardPage = lazy(() => import('./pages/ViewerDashboardPage'));
+const UserFollowsPage = lazy(() => import('./pages/UserFollowsPage'));
 
 function AuthCallback() {
   return (
@@ -158,6 +159,7 @@ function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/viewer/callback" element={<ViewerCallback />} />
           <Route path="/viewer/dashboard" element={<ViewerDashboardPage />} />
+          <Route path="/user/:username/follows" element={<UserFollowsPage />} />
 
           {/* Стримерские маршруты (требуют авторизации) - единая страница */}
           <Route

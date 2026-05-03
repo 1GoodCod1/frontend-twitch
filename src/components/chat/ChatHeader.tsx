@@ -19,7 +19,7 @@ export const ChatHeader = memo(function ChatHeader({
     <div className="relative flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] px-3 py-3 sm:px-4">
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <div
-          className="shrink-0 [filter:invert(58%)_sepia(98%)_saturate(500%)_hue-rotate(110deg)]"
+          className="shrink-0"
           aria-hidden
         >
           <LottieChatIcon size={28} className="opacity-90" />

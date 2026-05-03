@@ -1,12 +1,11 @@
 import type { Giveaway } from '../../api/giveaways.api';
 import ActiveGiveawayCard from './ActiveGiveawayCard';
-import { glassPanelEmeraldAccent, sectionTitleEmerald } from './dashboardUi';
+import { glassPanel, sectionTitleMuted } from './dashboardUi';
 
 interface ActiveGiveawaysSectionProps {
   activeGiveaways: Giveaway[];
   getParticipantCount: (giveawayId: string) => number;
   getTimerRemaining: (giveawayId: string) => string;
-  /** Сколько уже выбрано победителей (status WON) для этого розыгрыша. */
   getWonCount: (giveawayId: string) => number;
   isExtending: boolean;
   isEnding: boolean;
@@ -35,25 +34,25 @@ export default function ActiveGiveawaysSection({
   onCreateAnother,
 }: ActiveGiveawaysSectionProps) {
   return (
-    <section className={`${glassPanelEmeraldAccent} flex flex-col gap-4 p-4`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className={sectionTitleEmerald}>Активные розыгрыши</h2>
+    <section className={`${glassPanel} flex flex-col gap-3 p-4`}>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className={sectionTitleMuted}>Активные розыгрыши</h2>
         {canCreateAnother && (
           <button
             type="button"
             onClick={onCreateAnother}
-            className="rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3 py-2 text-sm font-semibold text-white shadow-[0_8px_32px_-8px_rgba(124,58,237,0.45)] transition-all hover:from-violet-500 hover:to-fuchsia-500 hover:shadow-[0_10px_36px_-8px_rgba(124,58,237,0.5)]"
+            className="rounded-lg bg-twitch-purple/10 border border-twitch-purple/20 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-twitch-purple transition-all hover:bg-twitch-purple/20 active:scale-95"
           >
-            Создать ещё 1 розыгрыш
+            + Создать еще
           </button>
         )}
       </div>
       {activeGiveaways.length === 0 ? (
-        <p className="py-10 text-center text-sm leading-relaxed text-zinc-500">
-          Нет активных розыгрышей. Создайте розыгрыш слева.
-        </p>
+        <div className="py-8 text-center">
+           <p className="text-[11px] font-medium text-zinc-600 uppercase tracking-widest">Нет активных розыгрышей</p>
+        </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           {activeGiveaways.map((g) => (
             <ActiveGiveawayCard
               key={g.id}

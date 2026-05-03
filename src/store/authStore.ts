@@ -73,7 +73,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       user: null,
       token: null,
       isAuthenticated: false,
-      sessionChecked: false,
+      sessionChecked: true,
       isLoading: false,
       error: null,
     }),

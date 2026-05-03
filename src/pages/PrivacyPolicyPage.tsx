@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { StrogoLiveLogo } from '../components/StrogoLiveLogo';
+import { VibeLootLogo } from '../components/VibeLootLogo';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) => (
   <section className="mb-10 scroll-mt-24" id={id}>
@@ -28,7 +28,7 @@ const PrivacyPolicyPage = () => {
       <nav className="bg-twitch-dark-hover border-b border-gray-800">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-center">
-            <StrogoLiveLogo to="/" size="md" />
+            <VibeLootLogo to="/" size="md" />
           </div>
         </div>
       </nav>

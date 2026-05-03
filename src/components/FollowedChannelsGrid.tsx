@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import type { ViewerFollowsResponse } from '../api/viewerAuth.api';
 import { getTwitchAvatarUrl } from '../utils/avatar';
+import { TwitchGqlFollowEdge } from '../api/public.api';
 
 const glassCard =
-  'rounded-2xl border border-white/[0.08] bg-zinc-900/50 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.5)] ring-1 ring-white/[0.04] backdrop-blur-xl';
+  'rounded-3xl border border-white/[0.06] bg-[#16171d]/60 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.5)] backdrop-blur-2xl transition-all hover:bg-[#1c1e26] hover:border-white/10 hover:-translate-y-1 duration-300';
 
 export function FollowedChannelAvatar({
   login,
@@ -21,8 +21,8 @@ export function FollowedChannelAvatar({
     const initials =
       (login.trim().slice(0, 2) || displayName.trim().slice(0, 2) || '?').replace(/^@/, '') || '?';
     return (
-      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-800 to-zinc-950">
-        <span className="text-lg font-semibold uppercase tracking-tight text-zinc-400">
+      <div className="flex h-full w-full items-center justify-center bg-zinc-900">
+        <span className="text-xl font-black uppercase tracking-tighter text-zinc-700">
           {initials.toUpperCase()}
         </span>
       </div>
@@ -34,7 +34,7 @@ export function FollowedChannelAvatar({
       alt=""
       loading="lazy"
       referrerPolicy="no-referrer"
-      className="h-full w-full object-cover"
+      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
       onError={() => setBroken(true)}
     />
   );
@@ -42,100 +42,105 @@ export function FollowedChannelAvatar({
 
 type Props = {
   isLoading: boolean;
-  followsState: ViewerFollowsResponse | null;
+  error?: string | null;
+  edges: TwitchGqlFollowEdge[];
 };
 
-export function FollowedChannelsGrid({ isLoading, followsState }: Props) {
+export function FollowedChannelsGrid({ isLoading, error, edges }: Props) {
   if (isLoading) {
     return (
-      <div className={`${glassCard} flex h-36 items-center justify-center`}>
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-twitch-purple" />
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-64 animate-pulse rounded-3xl bg-white/[0.03] border border-white/5" />
+        ))}
       </div>
     );
   }
 
-  if (followsState?.needsFollowScopeConsent) {
+  if (error) {
     return (
-      <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.08] p-4 text-sm leading-relaxed text-amber-100/95">
-        <p className="font-medium">{followsState.hint}</p>
-        <p className="mt-2 text-xs text-amber-200/80">
-          Убедитесь, что в консоли разработчика Twitch у приложения в OAuth-redirect для зрителя включён
-          scope <strong>user:read:follows</strong>, затем выйдите и войдите снова.
-        </p>
+      <div className="rounded-2xl border border-rose-500/20 bg-rose-500/[0.05] p-6 text-sm text-rose-200/80 text-center">
+        {error}
       </div>
     );
   }
 
-  if (followsState?.hint) {
+  if (edges && edges.length > 0) {
     return (
-      <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] p-4 text-sm text-rose-100/90">
-        {followsState.hint}
-      </div>
-    );
-  }
-
-  if (followsState && followsState.follows.length > 0) {
-    return (
-      <ul className="grid list-none grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {followsState.follows.map((ch) => {
-          const avatarUrl = getTwitchAvatarUrl(ch.profileImageUrl, 300);
+      <ul className="grid list-none grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {edges.map((edge) => {
+          const ch = edge.node;
+          const avatarUrl = getTwitchAvatarUrl(ch.profileImageURL, 300);
           return (
-            <li
-              key={ch.broadcasterId}
-              className={`${glassCard} flex flex-col overflow-hidden shadow-[0_16px_40px_-24px_rgba(0,0,0,0.45)]`}
-            >
-              <div className="relative aspect-square w-full shrink-0 overflow-hidden border-b border-white/[0.07] bg-zinc-950/40">
+            <li key={ch.id} className={`${glassCard} group flex flex-col overflow-hidden`}>
+              {/* Avatar Container - Reduced height as requested */}
+              <div className="relative aspect-[16/11] w-full shrink-0 overflow-hidden bg-black/40">
                 <FollowedChannelAvatar
-                  login={ch.broadcasterLogin}
-                  displayName={ch.broadcasterName}
+                  login={ch.login}
+                  displayName={ch.displayName}
                   resolvedUrl={avatarUrl}
                 />
-                {ch.live ? (
-                  <span className="absolute right-2 top-2 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow shadow-black/50">
-                    Live
-                  </span>
-                ) : null}
+                
+                {ch.stream && (
+                  <div className="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg bg-red-600 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-xl shadow-red-900/40">
+                    <span className="flex h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                    LIVE
+                  </div>
+                )}
               </div>
-              <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
-                <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-white">{ch.broadcasterName}</p>
-                <a
-                  href={`https://twitch.tv/${ch.broadcasterLogin}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="truncate text-[11px] text-twitch-purple hover:underline"
-                >
-                  twitch.tv/{ch.broadcasterLogin}
-                </a>
 
-                {ch.live ? (
-                  <div className="space-y-1">
-                    {ch.live.title ? (
-                      <p className="line-clamp-2 text-[11px] leading-snug text-zinc-300">{ch.live.title}</p>
-                    ) : null}
-                    <p className="text-[11px] font-medium text-emerald-300">
-                      В эфире ·{' '}
-                      <span className="tabular-nums">{ch.live.viewerCount.toLocaleString('ru-RU')}</span> зрителей
+              <div className="flex flex-col flex-1 p-5">
+                <div className="mb-4">
+                  <h4 className="truncate text-base font-bold text-white group-hover:text-twitch-purple transition-colors">
+                    {ch.displayName}
+                  </h4>
+                  <a
+                    href={`https://twitch.tv/${ch.login}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="truncate text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+                  >
+                    twitch.tv/{ch.login}
+                  </a>
+                </div>
+
+                {ch.stream ? (
+                  <div className="mb-5 space-y-1.5">
+                    <p className="line-clamp-1 text-xs font-medium text-zinc-300 leading-tight">
+                      {ch.stream.title}
                     </p>
-                    {ch.live.gameName ? (
-                      <p className="truncate text-[10px] text-zinc-500">{ch.live.gameName}</p>
-                    ) : null}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">
+                        В эфире
+                      </span>
+                      <span className="h-1 w-1 rounded-full bg-zinc-700" />
+                      <span className="text-[10px] font-bold text-zinc-500 tabular-nums">
+                        {ch.stream.viewersCount.toLocaleString('ru-RU')} зр.
+                      </span>
+                    </div>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-zinc-500">Сейчас не в эфире</p>
+                  <div className="mb-5">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">Сейчас не в эфире</p>
+                  </div>
                 )}
 
-                {typeof ch.followerTotal === 'number' && (
-                  <p className="border-t border-white/[0.06] pt-2 text-[11px] text-zinc-400">
-                    Отслеживают:{' '}
-                    <span className="font-medium tabular-nums text-zinc-200">
-                      {ch.followerTotal.toLocaleString('ru-RU')}
-                    </span>
-                  </p>
-                )}
-
-                <p className="mt-auto text-[10px] tabular-nums text-zinc-600">
-                  С {format(new Date(ch.followedAt), 'dd MMM yyyy', { locale: ru })}
-                </p>
+                {/* Follow Stats Block */}
+                <div className="mt-auto space-y-3 rounded-2xl bg-black/40 border border-white/[0.03] p-4 group-hover:border-white/5 transition-colors">
+                   <div>
+                    <div className="text-[9px] font-bold uppercase tracking-widest text-zinc-600 mb-0.5">Отслеживает</div>
+                    <div className="text-xs font-black text-cyan-400">
+                      {formatDistanceToNow(new Date(edge.followedAt), { locale: ru })}
+                    </div>
+                   </div>
+                   <div className="h-px bg-white/[0.03]" />
+                   <div>
+                    <div className="text-[9px] font-bold uppercase tracking-widest text-zinc-600 mb-0.5">Подписан</div>
+                    <div className="text-xs font-bold text-zinc-400">
+                      {format(new Date(edge.followedAt), 'dd MMM yyyy', { locale: ru })}
+                    </div>
+                   </div>
+                </div>
               </div>
             </li>
           );
@@ -144,17 +149,11 @@ export function FollowedChannelsGrid({ isLoading, followsState }: Props) {
     );
   }
 
-  if (followsState) {
-    return (
-      <div className={`${glassCard} py-10 text-center text-sm text-zinc-400`}>
-        Пока нет отслеживаемых каналов (или Twitch вернул пустой список).
-      </div>
-    );
-  }
-
   return (
-    <div className={`${glassCard} py-10 text-center text-sm text-zinc-400`}>
-      Не удалось загрузить список каналов.
+    <div className={`${glassCard} py-20 text-center`}>
+      <div className="opacity-40">
+        <p className="text-sm">Пока нет отслеживаемых каналов.</p>
+      </div>
     </div>
   );
 }

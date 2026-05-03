@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import type { ViewerFollowsResponse } from '../api/viewerAuth.api';
 import { winnersApi } from '../api/winners.api';
-import type { Winner, WinnerFollowsResult } from '../api/winners.api';
+import type { Winner } from '../api/winners.api';
+import { publicApi, TwitchGqlFollowEdge } from '../api/public.api';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { glassPanel, glassNested } from '../components/streamer-dashboard/dashboardUi';
 import { FollowedChannelsGrid } from '../components/FollowedChannelsGrid';
@@ -20,22 +20,14 @@ function EmptyState({ message }: { message: string }) {
   );
 }
 
-function winnerFollowsToGridState(data: WinnerFollowsResult): ViewerFollowsResponse {
-  if (data.available) {
-    return { follows: data.follows, total: data.total, needsFollowScopeConsent: false };
-  }
-  if (data.reason === 'no_scope') {
-    return { follows: [], total: 0, needsFollowScopeConsent: true, hint: data.message };
-  }
-  return { follows: [], total: 0, needsFollowScopeConsent: false, hint: data.message };
-}
+
 
 export default function WinnerSubscriptionsPage() {
   const { winnerId } = useParams<{ winnerId: string }>();
   const navigate = useNavigate();
 
   const [winner, setWinner] = useState<Winner | null>(null);
-  const [follows, setFollows] = useState<WinnerFollowsResult | null>(null);
+  const [follows, setFollows] = useState<TwitchGqlFollowEdge[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -48,12 +40,16 @@ export default function WinnerSubscriptionsPage() {
       try {
         setLoading(true);
         setError(null);
-        const [w, f] = await Promise.all([
-          winnersApi.getById(winnerId!),
-          winnersApi.getFollows(winnerId!),
-        ]);
+        const w = await winnersApi.getById(winnerId!);
         setWinner(w);
-        setFollows(f);
+        
+        try {
+          const followsRes = await publicApi.getTwitchUserFollows(w.twitchUsername, 100);
+          setFollows(followsRes.edges || []);
+        } catch {
+          // If GraphQL fails, just set empty array
+          setFollows([]);
+        }
       } catch {
         if (controller.signal.aborted) return;
         setError('Не удалось загрузить данные');
@@ -66,24 +62,14 @@ export default function WinnerSubscriptionsPage() {
     return () => controller.abort();
   }, [winnerId]);
 
-  const filteredFollows =
-    follows?.available === true
-      ? follows.follows.filter(
-          (f) =>
-            f.broadcasterName.toLowerCase().includes(search.toLowerCase()) ||
-            f.broadcasterLogin.toLowerCase().includes(search.toLowerCase()),
-        )
-      : [];
+  const filteredFollows = follows
+    ? follows.filter((edge) => 
+        edge.node.displayName.toLowerCase().includes(search.toLowerCase()) ||
+        edge.node.login.toLowerCase().includes(search.toLowerCase())
+      )
+    : [];
 
-  const filteredGridState: ViewerFollowsResponse | null =
-    follows?.available === true
-      ? { follows: filteredFollows, total: filteredFollows.length, needsFollowScopeConsent: false }
-      : follows
-        ? winnerFollowsToGridState(follows)
-        : null;
-
-  const searchMiss =
-    follows?.available === true && filteredFollows.length === 0 && search.trim().length > 0;
+  const searchMiss = follows !== null && filteredFollows.length === 0 && search.trim().length > 0;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[#0c0c10] px-4 py-8 pb-12 text-white [-webkit-overflow-scrolling:touch]">
@@ -146,13 +132,13 @@ export default function WinnerSubscriptionsPage() {
                 <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
                     Подписки (Follow)
-                    {follows?.available === true && (
+                    {follows !== null && (
                       <span className="ml-2 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-medium text-zinc-400">
-                        {follows.total}
+                        {follows.length}
                       </span>
                     )}
                   </h3>
-                  {follows?.available === true && (
+                  {follows !== null && (
                     <input
                       type="text"
                       placeholder="Поиск по каналу..."
@@ -166,7 +152,7 @@ export default function WinnerSubscriptionsPage() {
                 {searchMiss ? (
                   <EmptyState message={`Канал «${search}» не найден среди подписок.`} />
                 ) : (
-                  <FollowedChannelsGrid isLoading={false} followsState={filteredGridState} />
+                  <FollowedChannelsGrid isLoading={false} edges={filteredFollows} />
                 )}
               </div>
             </div>

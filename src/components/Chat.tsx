@@ -1,5 +1,5 @@
 import { useSocket } from '../hooks/useSocket';
-import { glassPanelEmeraldAccent } from './streamer-dashboard/dashboardUi';
+import { glassPanel } from './streamer-dashboard/dashboardUi';
 import { ChatHeader } from './chat/ChatHeader';
 import { ChatRulesHint } from './chat/ChatRulesHint';
 import { ChatMessagesList } from './chat/ChatMessagesList';
@@ -34,8 +34,8 @@ const Chat = ({
   const displayParticipantCount = Math.max(participantCount, initialParticipantCount ?? 0);
 
   return (
-    <div className={`relative flex min-h-0 flex-1 flex-col overflow-hidden ${glassPanelEmeraldAccent}`}>
-      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-emerald-400/10 blur-3xl" />
+    <div className={`relative flex min-h-0 flex-1 flex-col overflow-hidden ${glassPanel}`}>
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(145,70,255,0.03),transparent_70%)]" />
 
       <ChatHeader
         isConnected={isConnected}

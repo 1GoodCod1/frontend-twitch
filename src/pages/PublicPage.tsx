@@ -1,13 +1,13 @@
 import { useState, type SyntheticEvent, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { publicApi, TwitchUser, TwitchUserStats } from '../api/public.api';
+import { publicApi, TwitchUser, TwitchUserStats, GlobalStats } from '../api/public.api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { getErrorMessage } from '../utils/errors';
-import { StrogoLiveLogo } from '../components/StrogoLiveLogo';
-import { CryptoSupportBlock } from '../components/CryptoSupportBlock';
+import { VibeLootLogo } from '../components/VibeLootLogo';
+import SupportModal from '../components/SupportModal';
 import { useViewerAuthStore } from '../store/viewerAuthStore';
 import { viewerAuthApi } from '../api/viewerAuth.api';
 import { useAuthStore } from '../store/authStore';
@@ -16,16 +16,17 @@ import { useGiveawaysStore } from '../store/giveawaysStore';
 import { useWinnersStore } from '../store/winnersStore';
 
 const glassCard =
-  'rounded-2xl border border-white/[0.08] bg-zinc-900/50 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.5)] ring-1 ring-white/[0.04] backdrop-blur-xl';
+  'rounded-3xl border border-white/[0.06] bg-[#16171d]/60 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)] backdrop-blur-2xl';
 
 const PublicPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<TwitchUser[]>([]);
   const [selectedUser, setSelectedUser] = useState<TwitchUser | null>(null);
+  const [showSupportModal, setShowSupportModal] = useState(false);
   const [userStats, setUserStats] = useState<TwitchUserStats | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
   const [isLoadingStats, setIsLoadingStats] = useState(false);
+  const [globalStats, setGlobalStats] = useState<GlobalStats | null>(null);
 
   const viewer = useViewerAuthStore((s) => s.viewer);
   const viewerAuthenticated = useViewerAuthStore((s) => s.isAuthenticated);
@@ -41,24 +42,13 @@ const PublicPage = () => {
 
   const hasStreamerSession = streamerSessionChecked && streamerAuthenticated && !!streamer;
   const hasViewerSession = viewerSessionChecked && viewerAuthenticated && !!viewer;
-  /** Не показываем «Войти», пока обе проверки сессии не завершились — избегаем ложной кнопки при входе как стример */
   const navAuthResolved = streamerSessionChecked && viewerSessionChecked;
-
-  const logoutStreamer = async () => {
-    try {
-      await authApi.logout();
-    } catch {
-      /* ignore */
-    }
-    useAuthStore.getState().logout();
-    useGiveawaysStore.getState().reset();
-    useWinnersStore.getState().reset();
-  };
 
   useEffect(() => {
     if (!viewerSessionChecked) {
       void fetchViewerMe();
     }
+    publicApi.getGlobalStats().then(setGlobalStats).catch(console.error);
   }, [viewerSessionChecked, fetchViewerMe]);
 
   useEffect(() => {
@@ -75,7 +65,7 @@ const PublicPage = () => {
     try {
       if (raw) msg = decodeURIComponent(raw);
     } catch {
-      // оставить msg как есть
+      // оставить msg
     }
     toast.error(msg, { duration: 8500 });
     const next = new URLSearchParams(searchParams);
@@ -88,38 +78,21 @@ const PublicPage = () => {
   const handleSearch = async (e: SyntheticEvent) => {
     e.preventDefault();
     if (!searchQuery.trim() || searchQuery.length < 3) {
-      toast.error('Введите минимум 3 символа для поиска');
+      toast.error('Введите минимум 3 символа');
       return;
     }
-
-    try {
-      setIsSearching(true);
-      const results = await publicApi.searchTwitchUsers(searchQuery.trim());
-      setSearchResults(results);
-      if (results.length === 0) {
-        toast.error('Пользователи не найдены');
-      }
-    } catch (error: unknown) {
-      console.error('Search error:', error);
-      toast.error(getErrorMessage(error, 'Ошибка при поиске пользователей'));
-      setSearchResults([]);
-    } finally {
-      setIsSearching(false);
-    }
+    void handleUsernameSearch(searchQuery.trim());
   };
 
   const handleSelectUser = async (user: TwitchUser) => {
     try {
       setIsLoadingStats(true);
       setSelectedUser(user);
-      if (!user || !user.id) {
-        throw new Error('Неверные данные пользователя');
-      }
       const stats = await publicApi.getTwitchUserStats(user.id);
       setUserStats(stats);
-    } catch (error: unknown) {
-      console.error('Stats error:', error);
-      toast.error(getErrorMessage(error, 'Ошибка при загрузке статистики'));
+    } catch (error) {
+      console.error(error);
+      toast.error(getErrorMessage(error, 'Ошибка статистики'));
       setUserStats(null);
     } finally {
       setIsLoadingStats(false);
@@ -130,17 +103,14 @@ const PublicPage = () => {
     try {
       setIsLoadingStats(true);
       const user = await publicApi.findTwitchUser(username);
-      if (!user || !user.id) {
-        throw new Error('Пользователь не найден в Twitch');
-      }
+      if (!user || !user.id) throw new Error('Не найден');
       setSelectedUser(user);
       const stats = await publicApi.getTwitchUserStats(user.id);
       setUserStats(stats);
       setSearchResults([]);
       setSearchQuery(user.display_name || user.login);
-    } catch (error: unknown) {
-      console.error('User search error:', error);
-      toast.error(getErrorMessage(error, 'Пользователь не найден'));
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Не найден'));
       setSelectedUser(null);
       setUserStats(null);
     } finally {
@@ -148,90 +118,77 @@ const PublicPage = () => {
     }
   };
 
+  const logoutStreamer = async () => {
+    try {
+      await authApi.logout();
+    } catch { /* ignore */ }
+    useAuthStore.getState().logout();
+    useGiveawaysStore.getState().reset();
+    useWinnersStore.getState().reset();
+  };
+
+  const formatStatNumber = (num: number) => {
+    if (num >= 1000) return `${(num / 1000).toFixed(0)}K+`;
+    return `${num}+`;
+  };
+
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#101118]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_-5%,rgba(124,58,237,0.11),transparent_58%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_42%_at_0%_100%,rgba(45,212,191,0.08),transparent_52%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_38%_at_100%_85%,rgba(167,139,250,0.07),transparent_50%)]" />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.22]"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-        }}
-      />
+    <div className="relative min-h-screen overflow-x-hidden bg-[#0a0b10] text-zinc-400 selection:bg-twitch-purple/30 selection:text-white">
+      {/* Background decoration */}
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-10%,rgba(124,58,237,0.12),transparent_70%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_100%_100%,rgba(45,212,191,0.05),transparent_60%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_0%_100%,rgba(139,92,246,0.05),transparent_60%)]" />
+        <div 
+          className="absolute inset-0 opacity-[0.03]" 
+          style={{ backgroundImage: 'url("https://www.transparenttextures.com/patterns/carbon-fibre.png")' }}
+        />
+      </div>
 
       <div className="relative z-10 flex min-h-screen flex-col">
-        <nav className="sticky top-0 z-20 border-b border-white/[0.09] bg-zinc-900/35 backdrop-blur-2xl">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center">
-              <div />
-              <StrogoLiveLogo to="/" size="md" />
-              <div className="flex items-center justify-end gap-2">
-                {!navAuthResolved && (streamerAuthLoading || viewerAuthLoading) ? (
-                  <div
-                    className="h-9 w-[10rem] max-w-[40vw] animate-pulse rounded-xl bg-white/[0.06]"
-                    aria-hidden
-                  />
+        {/* Header */}
+        <nav className="sticky top-0 z-50 border-b border-white/[0.05] bg-[#0a0b10]/60 backdrop-blur-xl">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-12">
+            <div className="flex h-16 items-center justify-between">
+              <div className="flex items-center gap-2">
+                <VibeLootLogo to="/" size="md" />
+              </div>
+
+              <div className="flex items-center gap-4">
+                {!navAuthResolved ? (
+                  <div className="h-9 w-24 animate-pulse rounded-xl bg-white/[0.05]" />
                 ) : hasStreamerSession ? (
-                  <>
+                  <div className="flex items-center gap-3">
                     <Link
                       to="/streamer/dashboard"
-                      className="flex items-center gap-2 rounded-xl border border-cyan-500/25 bg-cyan-950/35 px-3 py-1.5 text-sm text-cyan-100/95 transition-colors hover:border-cyan-400/35 hover:bg-cyan-950/50 hover:text-white"
-                      title="Стримерский кабинет"
-                      aria-label="Стримерский кабинет"
+                      className="group flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-medium text-white transition-all hover:border-white/20 hover:bg-white/[0.06]"
                     >
-                      {(streamer.profileImageUrl || streamer.twitchAvatar) && (
-                        <img
-                          src={getTwitchAvatarUrl(streamer.profileImageUrl || streamer.twitchAvatar, 70)}
-                          alt={streamer.displayName || streamer.twitchChannelName || streamer.twitchUsername || ''}
-                          className="h-6 w-6 rounded-full object-cover"
-                        />
+                      {streamer.profileImageUrl && (
+                        <img src={streamer.profileImageUrl} alt="" className="h-5 w-5 rounded-full ring-1 ring-white/10" />
                       )}
-                      <span className="hidden sm:inline max-w-[15rem] leading-tight">Стримерский кабинет</span>
-                      <span className="inline sm:hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-200/90">
-                        Стр.
-                      </span>
+                      <span>Кабинет</span>
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => void logoutStreamer()}
-                      className="rounded-xl border border-zinc-600/40 bg-zinc-800/40 px-3 py-1.5 text-sm text-zinc-400 transition-colors hover:text-white"
-                    >
-                      Выход
-                    </button>
-                  </>
+                    <button onClick={logoutStreamer} className="text-sm text-zinc-500 hover:text-white transition-colors">Выход</button>
+                  </div>
                 ) : hasViewerSession ? (
-                  <>
+                  <div className="flex items-center gap-3">
                     <Link
                       to="/viewer/dashboard"
-                      className="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-800/40 px-3 py-1.5 text-sm text-zinc-200 transition-colors hover:bg-zinc-700/50 hover:text-white"
+                      className="group flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-medium text-white transition-all hover:border-white/20 hover:bg-white/[0.06]"
                     >
                       {viewer.twitchAvatar && (
-                        <img
-                          src={getTwitchAvatarUrl(viewer.twitchAvatar, 70)}
-                          alt={viewer.twitchUsername}
-                          className="h-6 w-6 rounded-full object-cover"
-                        />
+                        <img src={getTwitchAvatarUrl(viewer.twitchAvatar, 70)} alt="" className="h-5 w-5 rounded-full ring-1 ring-white/10" />
                       )}
-                      <span className="hidden sm:inline max-w-[8rem] truncate">{viewer.twitchUsername}</span>
+                      <span>{viewer.twitchUsername}</span>
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => void logoutViewer()}
-                      className="rounded-xl border border-zinc-600/40 bg-zinc-800/40 px-3 py-1.5 text-sm text-zinc-400 transition-colors hover:text-white"
-                    >
-                      Выход
-                    </button>
-                  </>
+                    <button onClick={logoutViewer} className="text-sm text-zinc-500 hover:text-white transition-colors">Выход</button>
+                  </div>
                 ) : (
                   <button
-                    type="button"
                     onClick={() => viewerAuthApi.login()}
-                    className="flex items-center gap-2 rounded-xl bg-twitch-purple px-4 py-1.5 text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(145,70,255,0.45)] transition-all hover:bg-[#7c3aed] hover:shadow-[0_10px_28px_-6px_rgba(145,70,255,0.55)] focus:outline-none focus-visible:ring-2 focus-visible:ring-twitch-purple"
+                    className="group relative flex items-center gap-2 overflow-hidden rounded-xl bg-[#9146ff] px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_32px_-8px_rgba(145,70,255,0.5)] transition-all hover:bg-[#7c3aed] hover:shadow-[0_16px_40px_-8px_rgba(145,70,255,0.6)] active:scale-95"
                   >
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                      <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z" />
-                    </svg>
+                    <svg className="h-4 w-4 fill-white" viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z" /></svg>
                     <span>Войти через Twitch</span>
                   </button>
                 )}
@@ -240,219 +197,155 @@ const PublicPage = () => {
           </div>
         </nav>
 
-        <div className="container mx-auto max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-          <div className="animate-page-in mb-10 text-center">
-            <h1 className="mb-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Статистика пользователя Twitch
-            </h1>
-            <p className="mx-auto max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
-              Найдите пользователя по никнейму и посмотрите его статистику в розыгрышах
-            </p>
-            <div className="mx-auto mt-6 h-px max-w-[12rem] bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent" />
+        {/* Hero Section */}
+        <div className="container mx-auto max-w-6xl px-4 pt-16 pb-12 sm:pt-24 sm:pb-20 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-twitch-purple/20 bg-twitch-purple/5 px-3 py-1 mb-8 animate-fade-in">
+            <span className="flex h-2 w-2 rounded-full bg-twitch-purple shadow-[0_0_8px_rgba(145,70,255,0.8)]" />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-twitch-purple/90">СТАТИСТИКА РОЗЫГРЫШЕЙ TWITCH</span>
           </div>
 
-          {/* Поиск */}
-          <div className={`${glassCard} animate-page-in p-6 sm:p-8`}>
-            <form onSubmit={handleSearch} className="space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-zinc-300">
-                  Поиск по никнейму Twitch
-                </label>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && searchQuery.trim().length >= 3) {
-                        e.preventDefault();
-                        handleSearch(e);
-                      }
-                    }}
-                    placeholder="Введите никнейм (минимум 3 символа)"
-                    className="min-h-[44px] flex-1 rounded-xl border border-white/10 bg-black/35 px-4 py-2.5 text-white placeholder:text-zinc-500 shadow-inner shadow-black/20 transition-colors focus:border-cyan-500/40 focus:outline-none focus:ring-2 focus:ring-cyan-500/25"
-                    minLength={3}
-                  />
-                  <button
-                    type="submit"
-                    disabled={isSearching || searchQuery.length < 3}
-                    className="group relative min-h-[44px] shrink-0 overflow-hidden rounded-xl bg-twitch-purple px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_32px_-8px_rgba(145,70,255,0.5)] transition-all duration-200 hover:bg-[#7c3aed] hover:shadow-[0_14px_40px_-8px_rgba(145,70,255,0.6)] focus:outline-none focus-visible:ring-2 focus-visible:ring-twitch-purple focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c10] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none sm:min-w-[7.5rem]"
-                  >
-                    <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/10 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-                    <span className="relative">{isSearching ? 'Поиск...' : 'Поиск'}</span>
-                  </button>
-                  {searchQuery.trim().length >= 1 && (
+          <h1 className="text-4xl font-black tracking-tight text-white sm:text-6xl lg:text-7xl mb-6 animate-page-in">
+            Найди <span className="bg-gradient-to-r from-twitch-purple via-cyan-400 to-indigo-400 bg-clip-text text-transparent">статистику</span> <br className="hidden sm:block" /> пользователя Twitch
+          </h1>
+          
+          <p className="mx-auto max-w-2xl text-base sm:text-lg leading-relaxed text-zinc-500 mb-12 animate-page-in delay-100">
+            Введите никнейм любого стримера или зрителя — и <br className="hidden sm:block" /> мгновенно получите детальную статистику участия в розыгрышах
+          </p>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto mb-16 animate-page-in delay-200">
+            <div className="p-4">
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.usersCount) : '50K+'}</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Пользователей</div>
+            </div>
+            <div className="p-4">
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.giveawaysCount) : '12K+'}</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Розыгрышей</div>
+            </div>
+            <div className="p-4">
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.streamersCount) : '300+'}</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Стримеров</div>
+            </div>
+            <div className="p-4">
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats?.accuracy || 98}%</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Точность данных</div>
+            </div>
+          </div>
+
+          {/* Search Box */}
+          <div className="max-w-2xl mx-auto mb-12 animate-page-in delay-300">
+            <div className={`${glassCard} p-6 sm:p-8`}>
+              <form onSubmit={handleSearch} className="relative group">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 transition-colors group-focus-within:text-twitch-purple">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                </div>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Введите никнейм..."
+                  className="w-full rounded-2xl border border-white/[0.05] bg-black/40 py-4 pl-12 pr-32 text-white placeholder:text-zinc-600 outline-none transition-all text-base focus:border-twitch-purple/40 focus:shadow-[0_0_20px_-5px_rgba(145,70,255,0.3)]"
+                />
+                <button
+                  type="submit"
+                  disabled={isLoadingStats || searchQuery.length < 3}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-[#5c2d91] px-6 py-2.5 text-sm font-bold text-white transition-all hover:bg-twitch-purple disabled:opacity-45 shadow-lg shadow-purple-900/20 outline-none"
+                >
+                  {isLoadingStats ? '...' : 'Найти'}
+                </button>
+              </form>
+
+              {searchResults.length > 0 && (
+                <div className="mt-4 max-h-48 overflow-y-auto rounded-xl bg-black/40 border border-white/5 p-2">
+                  {searchResults.map(user => (
                     <button
-                      type="button"
-                      onClick={() => handleUsernameSearch(searchQuery.trim())}
-                      disabled={isLoadingStats || searchQuery.trim().length < 1}
-                      className="min-h-[44px] shrink-0 rounded-xl border border-emerald-500/30 bg-emerald-600/90 px-6 py-2.5 text-sm font-semibold text-white shadow-[0_8px_28px_-6px_rgba(16,185,129,0.45)] transition-all hover:bg-emerald-500 hover:shadow-[0_12px_32px_-6px_rgba(16,185,129,0.5)] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c10] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+                      key={user.id}
+                      onClick={() => handleSelectUser(user)}
+                      className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-white/5 transition-colors group"
                     >
-                      {isLoadingStats ? 'Загрузка...' : 'Найти напрямую'}
+                      <img src={getTwitchAvatarUrl(user.profile_image_url, 70)} alt="" className="h-8 w-8 rounded-full ring-1 ring-white/10" />
+                      <span className="text-sm font-medium text-white group-hover:text-twitch-purple">{user.display_name}</span>
                     </button>
-                  )}
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Results Area */}
+          <div className="max-w-4xl mx-auto min-h-[300px]">
+            {selectedUser && userStats ? (
+              <div className={`${glassCard} p-6 sm:p-10 animate-page-in`}>
+                <div className="flex flex-col sm:flex-row items-center gap-6 mb-10 border-b border-white/[0.06] pb-8 text-left">
+                  <img src={getTwitchAvatarUrl(userStats.avatar, 150)} alt="" className="h-20 w-20 rounded-full ring-4 ring-twitch-purple/20" />
+                  <div className="flex-1 text-center sm:text-left">
+                    <h2 className="text-3xl font-bold text-white">{userStats.displayName}</h2>
+                    <p className="text-zinc-500">@{userStats.username}</p>
+                  </div>
+                  <Link 
+                    to={`/user/${userStats.username}`}
+                    className="rounded-xl bg-white/[0.05] border border-white/10 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/[0.1] transition-all"
+                  >
+                    Открыть полный профиль
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                  {[
+                    { label: 'Возраст', val: `${userStats.accountAgeDays} дн.` },
+                    { label: 'Подписки', val: userStats.followingCount || 0, color: 'text-cyan-400' },
+                    { label: 'Фолловеры', val: userStats.followersCount || 0 },
+                    { label: 'Участий', val: userStats.participationCount || 0 },
+                    { label: 'Побед', val: userStats.winsHistory?.length || 0, color: 'text-emerald-400' }
+                  ].map((s, i) => (
+                    <div key={i} className="rounded-2xl bg-black/40 border border-white/[0.03] p-4">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1">{s.label}</div>
+                      <div className={`text-xl font-black ${s.color || 'text-white'}`}>{s.val}</div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </form>
-
-            {searchResults.length > 0 && (
-              <div className="mt-5 max-h-60 space-y-2 overflow-y-auto rounded-xl border border-white/[0.06] bg-black/25 p-2">
-                {searchResults.map((user) => (
-                  <div
-                    key={user.id}
-                    className="flex flex-col gap-3 rounded-xl border border-transparent p-3 transition-colors hover:border-white/10 hover:bg-white/[0.04] sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSelectUser(user)}
-                      className="flex flex-1 items-center space-x-3 text-left"
-                    >
-                      {getTwitchAvatarUrl(user.profile_image_url, 70) && (
-                        <img
-                          src={getTwitchAvatarUrl(user.profile_image_url, 70)}
-                          alt={user.display_name}
-                          className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-white/10"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-white">{user.display_name}</p>
-                        <p className="text-sm text-zinc-400">@{user.login}</p>
-                      </div>
-                    </button>
-                    <Link
-                      to={`/user/${user.login}`}
-                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-twitch-purple/35 bg-twitch-purple/15 px-4 py-2 text-sm font-medium text-cyan-100/95 transition-colors hover:border-twitch-purple/50 hover:bg-twitch-purple/30 hover:text-white"
-                    >
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                        />
-                      </svg>
-                      Профиль
-                    </Link>
+            ) : !isLoadingStats && (
+              <div className={`${glassCard} py-20 animate-page-in`}>
+                <div className="flex flex-col items-center gap-4 opacity-40">
+                  <div className="rounded-2xl bg-white/[0.03] p-5 border border-white/5">
+                    <svg className="h-8 w-8 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                   </div>
-                ))}
+                  <p className="text-sm">Введите никнейм пользователя Twitch для поиска</p>
+                </div>
+              </div>
+            )}
+            
+            {isLoadingStats && (
+              <div className="py-20 flex justify-center">
+                <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/10 border-t-twitch-purple" />
               </div>
             )}
           </div>
 
-          {/* Статистика пользователя */}
-          {selectedUser && (
-            <div className={`${glassCard} animate-page-in mt-6 p-6 sm:p-8`}>
-              {isLoadingStats ? (
-                <div className="flex h-64 items-center justify-center">
-                  <div className="relative h-12 w-12 animate-spin rounded-full border-2 border-white/10 border-t-twitch-purple shadow-[0_0_24px_rgba(145,70,255,0.35)]" />
-                </div>
-              ) : userStats ? (
-                <div className="space-y-8">
-                  <div className="flex flex-col gap-4 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center space-x-4">
-                      {getTwitchAvatarUrl(userStats.avatar, 150) && (
-                        <img
-                          src={getTwitchAvatarUrl(userStats.avatar, 150)}
-                          alt={userStats.displayName}
-                          className="h-16 w-16 rounded-full object-cover ring-2 ring-cyan-500/30 ring-offset-2 ring-offset-zinc-900/80"
-                        />
-                      )}
-                      <div>
-                        <h2 className="text-2xl font-semibold tracking-tight text-white">{userStats.displayName}</h2>
-                        <p className="text-zinc-400">@{userStats.username}</p>
-                      </div>
-                    </div>
-                    <Link
-                      to={`/user/${userStats.username}`}
-                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-twitch-purple px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_32px_-8px_rgba(145,70,255,0.45)] transition-all hover:bg-[#7c3aed] hover:shadow-[0_12px_36px_-8px_rgba(145,70,255,0.55)] focus:outline-none focus-visible:ring-2 focus-visible:ring-twitch-purple focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c10]"
-                    >
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                        />
-                      </svg>
-                      Полный профиль
-                    </Link>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div className="rounded-xl border border-white/[0.06] bg-black/30 p-4 backdrop-blur-sm">
-                      <h3 className="mb-1 text-sm text-zinc-400">Возраст аккаунта</h3>
-                      <p className="text-2xl font-bold tabular-nums text-white">{userStats.accountAgeDays} дн.</p>
-                    </div>
-                    <div className="rounded-xl border border-white/[0.06] bg-black/30 p-4 backdrop-blur-sm">
-                      <h3 className="mb-1 text-sm text-zinc-400">Участий в розыгрышах</h3>
-                      <p className="text-2xl font-bold tabular-nums text-white">{userStats.participationCount || 0}</p>
-                    </div>
-                    <div className="rounded-xl border border-white/[0.06] bg-black/30 p-4 backdrop-blur-sm">
-                      <h3 className="mb-1 text-sm text-zinc-400">Побед</h3>
-                      <p className="text-2xl font-bold tabular-nums text-emerald-400">
-                        {userStats.winsHistory?.length || 0}
-                      </p>
-                    </div>
-                  </div>
-
-                  {userStats.winsHistory && userStats.winsHistory.length > 0 && (
-                    <div>
-                      <h3 className="mb-4 text-lg font-semibold text-white">История побед</h3>
-                      <div className="space-y-3">
-                        {userStats.winsHistory.map((win, index) => (
-                          <div
-                            key={index}
-                            className="flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-black/25 p-4 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between"
-                          >
-                            <div>
-                              <p className="font-medium text-white">{win.giveawayTitle}</p>
-                              <p className="text-sm text-zinc-400">Стример: {win.streamerName}</p>
-                              <p className="mt-1 text-xs text-zinc-500">
-                                {format(new Date(win.wonAt), 'dd MMM yyyy HH:mm', { locale: ru })}
-                              </p>
-                            </div>
-                            <span className="inline-flex w-fit shrink-0 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-200">
-                              Победитель
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {(!userStats.winsHistory || userStats.winsHistory.length === 0) &&
-                    (!userStats.participationCount || userStats.participationCount === 0) && (
-                      <div className="rounded-xl border border-white/[0.06] bg-cyan-500/[0.04] py-10 text-center text-zinc-400">
-                        <p>У пользователя нет истории участия в розыгрышах</p>
-                      </div>
-                    )}
-                </div>
-              ) : (
-                <div className="py-10 text-center text-zinc-400">
-                  <p>Не удалось загрузить статистику</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {!selectedUser && !isLoadingStats && (
-            <div className={`${glassCard} animate-page-in mt-6 px-6 py-14 text-center sm:px-10`}>
-              <p className="mx-auto max-w-md text-base leading-relaxed text-zinc-400">
-                Введите никнейм пользователя Twitch для поиска и просмотра статистики
-              </p>
-            </div>
-          )}
-
-          <div className="mt-10 sm:mt-12">
-            <CryptoSupportBlock />
+          {/* Support Button */}
+          <div className="mt-20 flex justify-center pb-20">
+            <button
+              onClick={() => setShowSupportModal(true)}
+              className="group flex items-center gap-3 rounded-full border border-amber-500/20 bg-amber-500/[0.02] px-8 py-4 text-sm font-bold text-amber-500/80 transition-all hover:bg-amber-500/[0.05] hover:text-amber-400 hover:border-amber-500/40 active:scale-95"
+            >
+              <svg className="h-5 w-5 fill-amber-500 animate-pulse" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" /></svg>
+              <span>Поддержать проект</span>
+            </button>
           </div>
-
-          <footer className="mt-12 border-t border-white/[0.08] pt-8 text-center text-sm text-zinc-500">
-            <Link to="/privacy" className="text-zinc-400 transition-colors hover:text-cyan-300/90 hover:underline hover:underline-offset-4">
-              Политика конфиденциальности
-            </Link>
-          </footer>
         </div>
+
+        {/* Footer */}
+        <footer className="mt-auto border-t border-white/[0.05] bg-[#0a0b10]/80 py-10">
+          <div className="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-zinc-600">
+            <div>© 2026 StRaGo.Tv — Все права защищены</div>
+            <div className="flex gap-6 uppercase tracking-widest font-bold">
+              <Link to="/privacy" className="hover:text-zinc-400 transition-colors">Политика конфиденциальности</Link>
+              <Link to="/terms" className="hover:text-zinc-400 transition-colors">Условия использования</Link>
+            </div>
+          </div>
+        </footer>
+
+        {showSupportModal && <SupportModal onClose={() => setShowSupportModal(false)} />}
       </div>
     </div>
   );

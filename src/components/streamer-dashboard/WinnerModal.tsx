@@ -136,7 +136,26 @@ export default function WinnerModal({
                   ?
                 </div>
               )}
-              <p className="text-xl font-semibold tracking-tight text-white">{winner.twitchUsername}</p>
+              <div className="flex items-center justify-center gap-2">
+                <p className="text-xl font-semibold tracking-tight text-white">{winner.twitchUsername}</p>
+                {winnerStats?.badges && winnerStats.badges.length > 0 && (
+                  <div className="flex items-center gap-1">
+                    {winnerStats.badges.map((badge, idx) => (
+                      <div key={`${badge.setID}-${badge.version}-${idx}`} className="group relative">
+                        <img 
+                          src={badge.imageURL} 
+                          alt={badge.title}
+                          className="h-5 w-5 transition-transform hover:scale-110"
+                        />
+                        <div className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-100 opacity-0 shadow-xl ring-1 ring-white/10 transition-opacity group-hover:opacity-100">
+                          {badge.title}
+                          <div className="absolute top-full left-1/2 -ml-1 border-4 border-transparent border-t-zinc-800" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               {winner.wonAt && (
                 <p className="text-sm text-zinc-500">
                   {format(new Date(winner.wonAt), 'dd MMM yyyy HH:mm', { locale: ru })}
@@ -177,7 +196,7 @@ export default function WinnerModal({
               </a>
               <button
                 type="button"
-                onClick={() => navigate(`/streamer/winner/${winner.id}/subscriptions`)}
+                onClick={() => navigate(`/user/${winner.twitchUsername}/follows`)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-100"
               >
                 <svg className="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">

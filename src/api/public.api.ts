@@ -54,6 +54,13 @@ export interface TwitchUser {
   email?: string;
 }
 
+export interface TwitchGqlBadge {
+  setID: string;
+  version: string;
+  title: string;
+  imageURL: string;
+}
+
 export interface TwitchUserStats {
   id: string;
   username: string;
@@ -75,15 +82,62 @@ export interface TwitchUserStats {
   participationCount?: number;
   winCount?: number;
   messageCount?: number;
+  followersCount?: number;
+  followingCount?: number;
+  badges?: TwitchGqlBadge[];
+}
+
+export interface TwitchGqlFollowEdge {
+  node: {
+    id: string;
+    login: string;
+    displayName: string;
+    profileImageURL: string;
+    stream?: {
+      id: string;
+      title: string;
+      type: string;
+      viewersCount: number;
+      createdAt: string;
+      game: {
+        name: string;
+      };
+    } | null;
+  };
+  followedAt: string;
+}
+
+export interface GlobalStats {
+  usersCount: number;
+  giveawaysCount: number;
+  streamersCount: number;
+  accuracy: number;
+}
+
+export interface TwitchGqlFollowsResponse {
+  edges: TwitchGqlFollowEdge[];
+  pageInfo: {
+    hasNextPage: boolean;
+  };
 }
 
 export const publicApi = {
   // Получить активные розыгрыши
   get: (url: string) => publicFetch(url),
 
+  // Получить глобальную статистику сайта
+  getGlobalStats: async (): Promise<GlobalStats> => {
+    return publicFetch('/public/stats');
+  },
+
   // Поиск пользователя Twitch по username
   findTwitchUser: async (username: string): Promise<TwitchUser> => {
     return publicFetch(`/public/twitch/user/${username}`);
+  },
+
+  // Получить публичные подписки пользователя
+  getTwitchUserFollows: async (username: string, limit = 100): Promise<TwitchGqlFollowsResponse> => {
+    return publicFetch(`/public/twitch/user/${username}/follows?limit=${limit}`);
   },
 
   // Получить статистику пользователя Twitch (signal — для отмены при размонтировании/смене победителя)

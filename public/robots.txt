@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://strogo-tv.com/sitemap.xml
+Sitemap: https://vibeloot.live/sitemap.xml

@@ -10,7 +10,7 @@ import { resetRedirectFlag } from '../api/axios';
 import { SocketProvider } from '../context/SocketContext';
 import { useSocketContext } from '../context/useSocketContext';
 import { getTwitchAvatarUrl } from '../utils/avatar';
-import { StrogoLiveLogo } from './StrogoLiveLogo';
+import { VibeLootLogo } from './VibeLootLogo';
 import { useStreamerLayoutLive } from '../hooks/useStreamerLayoutLive';
 import { StreamerNavLiveIndicator } from './StreamerNavLiveIndicator';
 
@@ -79,7 +79,7 @@ const LayoutContent = () => {
           <div className="grid h-14 w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
             <div className="min-w-0" aria-hidden="true" />
             <div className="flex min-w-0 items-center justify-center">
-              <StrogoLiveLogo to="/streamer/dashboard" size="sm" />
+              <VibeLootLogo to="/streamer/dashboard" size="sm" />
             </div>
             <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
               {showLiveDot && <StreamerNavLiveIndicator streamerLive={streamerNavLive} />}

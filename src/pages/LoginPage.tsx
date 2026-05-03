@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/auth.api';
-import { StrogoLiveLogo } from '../components/StrogoLiveLogo';
+import { VibeLootLogo } from '../components/VibeLootLogo';
 
 const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'true';
 
@@ -62,7 +62,7 @@ const LoginPage = () => {
           <div className="text-center">
             <div className="mb-8 flex justify-center">
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 shadow-inner shadow-black/20">
-                <StrogoLiveLogo to="/" size="lg" />
+                <VibeLootLogo to="/" size="lg" />
               </div>
             </div>
             <h1 className="mb-3 text-[1.65rem] font-semibold tracking-tight text-white sm:text-3xl">

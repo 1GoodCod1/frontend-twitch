@@ -38,7 +38,7 @@ export const useViewerAuthStore = create<ViewerAuthStore>((set) => ({
     } catch {
       // ignore
     }
-    set({ viewer: null, isAuthenticated: false, sessionChecked: false });
+    set({ viewer: null, isAuthenticated: false, sessionChecked: true });
   },
 
   markSessionChecked: () => set({ sessionChecked: true, isLoading: false }),
