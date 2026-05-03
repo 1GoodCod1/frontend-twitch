@@ -44,7 +44,7 @@ export default function WinnerSubscriptionsPage() {
         setWinner(w);
         
         try {
-          const followsRes = await publicApi.getTwitchUserFollows(w.twitchUsername, 100);
+          const followsRes = await publicApi.getTwitchUserFollows(w.twitchUsername);
           setFollows(followsRes.edges || []);
         } catch {
           // If GraphQL fails, just set empty array
