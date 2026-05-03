@@ -52,7 +52,7 @@ const ViewerDashboardPage = () => {
     setIsLoadingFollows(true);
     setFollowsError(null);
     publicApi
-      .getTwitchUserFollows(viewer.twitchUsername, 100)
+      .getTwitchUserFollows(viewer.twitchUsername)
       .then((res) => setEdges(res.edges || []))
       .catch(() => setFollowsError('Не удалось загрузить отслеживаемые каналы'))
       .finally(() => setIsLoadingFollows(false));

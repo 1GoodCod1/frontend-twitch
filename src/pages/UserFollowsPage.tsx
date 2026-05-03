@@ -47,7 +47,7 @@ export default function UserFollowsPage() {
         const userStats = await publicApi.getTwitchUserStats(user.id);
         setStats(userStats);
 
-        const followsRes = await publicApi.getTwitchUserFollows(username!, 100);
+        const followsRes = await publicApi.getTwitchUserFollows(username!);
         setEdges(followsRes.edges || []);
       } catch (err) {
         console.error('Follows page error:', err);
@@ -156,7 +156,7 @@ export default function UserFollowsPage() {
                   </h3>
                   {edges && (
                     <span className="rounded-lg bg-twitch-purple/10 border border-twitch-purple/20 px-2.5 py-0.5 text-xs font-black text-twitch-purple">
-                      {filteredEdges.length}
+                      {edges.length}
                     </span>
                   )}
                 </div>

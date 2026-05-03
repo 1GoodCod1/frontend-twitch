@@ -136,8 +136,8 @@ export const publicApi = {
   },
 
   // Получить публичные подписки пользователя
-  getTwitchUserFollows: async (username: string, limit = 100): Promise<TwitchGqlFollowsResponse> => {
-    return publicFetch(`/public/twitch/user/${username}/follows?limit=${limit}`);
+  getTwitchUserFollows: async (username: string): Promise<TwitchGqlFollowsResponse> => {
+    return publicFetch(`/public/twitch/user/${username}/follows`);
   },
 
   // Получить статистику пользователя Twitch (signal — для отмены при размонтировании/смене победителя)
