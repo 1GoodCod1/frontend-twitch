@@ -1,8 +1,6 @@
 import { useState, type SyntheticEvent, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { publicApi, TwitchUser, TwitchUserStats, GlobalStats } from '../api/public.api';
-import { format } from 'date-fns';
-import { ru } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { getErrorMessage } from '../utils/errors';
@@ -31,15 +29,12 @@ const PublicPage = () => {
   const viewer = useViewerAuthStore((s) => s.viewer);
   const viewerAuthenticated = useViewerAuthStore((s) => s.isAuthenticated);
   const viewerSessionChecked = useViewerAuthStore((s) => s.sessionChecked);
-  const viewerAuthLoading = useViewerAuthStore((s) => s.isLoading);
   const fetchViewerMe = useViewerAuthStore((s) => s.fetchMe);
   const logoutViewer = useViewerAuthStore((s) => s.logout);
 
   const streamer = useAuthStore((s) => s.user);
   const streamerAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const streamerSessionChecked = useAuthStore((s) => s.sessionChecked);
-  const streamerAuthLoading = useAuthStore((s) => s.isLoading);
-
   const hasStreamerSession = streamerSessionChecked && streamerAuthenticated && !!streamer;
   const hasViewerSession = viewerSessionChecked && viewerAuthenticated && !!viewer;
   const navAuthResolved = streamerSessionChecked && viewerSessionChecked;

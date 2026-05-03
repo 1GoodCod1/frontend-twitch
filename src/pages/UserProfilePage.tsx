@@ -23,7 +23,7 @@ export default function UserProfilePage() {
   const { username } = useParams<{ username: string }>();
   const [userStats, setUserStats] = useState<TwitchUserStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [streamStatus, setStreamStatus] = useState<StreamStatus | null>(null);
+  const [, setStreamStatus] = useState<StreamStatus | null>(null);
 
   useEffect(() => {
     if (!username) return;
