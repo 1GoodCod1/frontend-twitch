@@ -111,7 +111,6 @@ export interface GlobalStats {
   usersCount: number;
   giveawaysCount: number;
   streamersCount: number;
-  accuracy: number;
 }
 
 export interface TwitchGqlFollowsResponse {

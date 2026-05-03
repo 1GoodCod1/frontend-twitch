@@ -44,6 +44,10 @@ const PublicPage = () => {
       void fetchViewerMe();
     }
     publicApi.getGlobalStats().then(setGlobalStats).catch(console.error);
+    const interval = setInterval(() => {
+      publicApi.getGlobalStats().then(setGlobalStats).catch(console.error);
+    }, 60_000);
+    return () => clearInterval(interval);
   }, [viewerSessionChecked, fetchViewerMe]);
 
   useEffect(() => {
@@ -207,22 +211,18 @@ const PublicPage = () => {
             Введите никнейм любого стримера или зрителя — и <br className="hidden sm:block" /> мгновенно получите детальную статистику участия в розыгрышах
           </p>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto mb-16 animate-page-in delay-200">
+          <div className="grid grid-cols-3 gap-4 max-w-2xl mx-auto mb-16 animate-page-in delay-200">
             <div className="p-4">
-              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.usersCount) : '50K+'}</div>
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.usersCount) : '—'}</div>
               <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Пользователей</div>
             </div>
             <div className="p-4">
-              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.giveawaysCount) : '12K+'}</div>
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.giveawaysCount) : '—'}</div>
               <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Розыгрышей</div>
             </div>
             <div className="p-4">
-              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.streamersCount) : '300+'}</div>
+              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats ? formatStatNumber(globalStats.streamersCount) : '—'}</div>
               <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Стримеров</div>
-            </div>
-            <div className="p-4">
-              <div className="text-2xl sm:text-3xl font-black text-white mb-1">{globalStats?.accuracy || 98}%</div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-zinc-600">Точность данных</div>
             </div>
           </div>
 
