@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useViewerAuthStore } from '../store/viewerAuthStore';
-import { publicApi, type TwitchUserStats, TwitchGqlFollowEdge } from '../api/public.api';
+import { publicApi, type TwitchUserStats, type FollowedChannel } from '../api/public.api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { getTwitchAvatarUrl } from '../utils/avatar';
@@ -21,7 +21,7 @@ const ViewerDashboardPage = () => {
 
   const [stats, setStats] = useState<TwitchUserStats | null>(null);
   const [isLoadingStats, setIsLoadingStats] = useState(false);
-  const [edges, setEdges] = useState<TwitchGqlFollowEdge[]>([]);
+  const [edges, setEdges] = useState<FollowedChannel[]>([]);
   const [isLoadingFollows, setIsLoadingFollows] = useState(false);
   const [followsError, setFollowsError] = useState<string | null>(null);
 
@@ -52,8 +52,8 @@ const ViewerDashboardPage = () => {
     setIsLoadingFollows(true);
     setFollowsError(null);
     publicApi
-      .getTwitchUserFollows(viewer.twitchUsername)
-      .then((res) => setEdges(res.edges || []))
+      .getTwitchUserFollows(viewer.twitchUserId)
+      .then(setEdges)
       .catch(() => setFollowsError('Не удалось загрузить отслеживаемые каналы'))
       .finally(() => setIsLoadingFollows(false));
   }, [viewer]);

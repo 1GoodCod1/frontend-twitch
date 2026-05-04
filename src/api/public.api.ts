@@ -54,23 +54,14 @@ export interface TwitchUser {
   email?: string;
 }
 
-export interface TwitchGqlBadge {
-  setID: string;
-  version: string;
-  title: string;
-  imageURL: string;
-}
-
 export interface TwitchUserStats {
   id: string;
   username: string;
   displayName: string;
   avatar?: string;
   accountAgeDays: number;
-  /** Дата создания аккаунта Twitch (до минут) */
   createdAt?: Date | string;
   followage?: number;
-  /** Дата подписки на канал (ISO), для отображения "отслеживает X г Y мес ... мин" */
   followedAt?: string;
   winsHistory?: Array<{
     giveawayId: string;
@@ -83,42 +74,26 @@ export interface TwitchUserStats {
   winCount?: number;
   messageCount?: number;
   followersCount?: number;
+  /** No longer returned by the API — kept for UI compatibility */
   followingCount?: number;
-  badges?: TwitchGqlBadge[];
+  badges?: { setID: string; version: string; title: string; imageURL: string }[];
 }
 
-export interface TwitchGqlFollowEdge {
-  node: {
-    id: string;
-    login: string;
-    displayName: string;
-    profileImageURL: string;
-    stream?: {
-      id: string;
-      title: string;
-      type: string;
-      viewersCount: number;
-      createdAt: string;
-      game: {
-        name: string;
-      };
-    } | null;
-  };
+/** Helix-based followed channel  */
+export interface FollowedChannel {
+  channelId: string;
+  channelLogin: string;
+  channelName: string;
   followedAt: string;
+  avatarUrl?: string;
 }
+
 
 export interface GlobalStats {
   usersCount: number;
   giveawaysCount: number;
   streamersCount: number;
   accuracy: number;
-}
-
-export interface TwitchGqlFollowsResponse {
-  edges: TwitchGqlFollowEdge[];
-  pageInfo: {
-    hasNextPage: boolean;
-  };
 }
 
 export const publicApi = {
@@ -135,9 +110,9 @@ export const publicApi = {
     return publicFetch(`/public/twitch/user/${username}`);
   },
 
-  // Получить публичные подписки пользователя
-  getTwitchUserFollows: async (username: string): Promise<TwitchGqlFollowsResponse> => {
-    return publicFetch(`/public/twitch/user/${username}/follows`);
+  // Получить подписки пользователя (требует userId — стабильный ID Twitch)
+  getTwitchUserFollows: async (userId: string): Promise<FollowedChannel[]> => {
+    return publicFetch(`/public/twitch/user/by-id/${userId}/follows`);
   },
 
   // Получить статистику пользователя Twitch (signal — для отмены при размонтировании/смене победителя)

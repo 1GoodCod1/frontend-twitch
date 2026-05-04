@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { winnersApi } from '../api/winners.api';
 import type { Winner } from '../api/winners.api';
-import { publicApi, TwitchGqlFollowEdge } from '../api/public.api';
+import { publicApi, type FollowedChannel } from '../api/public.api';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { glassPanel, glassNested } from '../components/streamer-dashboard/dashboardUi';
 import { FollowedChannelsGrid } from '../components/FollowedChannelsGrid';
@@ -27,7 +27,7 @@ export default function WinnerSubscriptionsPage() {
   const navigate = useNavigate();
 
   const [winner, setWinner] = useState<Winner | null>(null);
-  const [follows, setFollows] = useState<TwitchGqlFollowEdge[] | null>(null);
+  const [follows, setFollows] = useState<FollowedChannel[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -44,10 +44,9 @@ export default function WinnerSubscriptionsPage() {
         setWinner(w);
         
         try {
-          const followsRes = await publicApi.getTwitchUserFollows(w.twitchUsername);
-          setFollows(followsRes.edges || []);
+          const follows = await publicApi.getTwitchUserFollows(w.twitchUserId);
+          setFollows(follows);
         } catch {
-          // If GraphQL fails, just set empty array
           setFollows([]);
         }
       } catch {
@@ -63,9 +62,9 @@ export default function WinnerSubscriptionsPage() {
   }, [winnerId]);
 
   const filteredFollows = follows
-    ? follows.filter((edge) => 
-        edge.node.displayName.toLowerCase().includes(search.toLowerCase()) ||
-        edge.node.login.toLowerCase().includes(search.toLowerCase())
+    ? follows.filter((ch) =>
+        ch.channelName.toLowerCase().includes(search.toLowerCase()) ||
+        ch.channelLogin.toLowerCase().includes(search.toLowerCase())
       )
     : [];
 

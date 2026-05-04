@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { publicApi, TwitchGqlFollowEdge, TwitchUserStats } from '../api/public.api';
+import { publicApi, type FollowedChannel, type TwitchUserStats } from '../api/public.api';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { FollowedChannelsGrid } from '../components/FollowedChannelsGrid';
 import { VibeLootLogo } from '../components/VibeLootLogo';
@@ -28,7 +28,7 @@ export default function UserFollowsPage() {
   const navigate = useNavigate();
 
   const [stats, setStats] = useState<TwitchUserStats | null>(null);
-  const [edges, setEdges] = useState<TwitchGqlFollowEdge[] | null>(null);
+  const [edges, setEdges] = useState<FollowedChannel[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -43,12 +43,13 @@ export default function UserFollowsPage() {
         
         const user = await publicApi.findTwitchUser(username!);
         if (!user) throw new Error('Пользователь не найден');
-        
-        const userStats = await publicApi.getTwitchUserStats(user.id);
-        setStats(userStats);
 
-        const followsRes = await publicApi.getTwitchUserFollows(username!);
-        setEdges(followsRes.edges || []);
+        const [userStats, follows] = await Promise.all([
+          publicApi.getTwitchUserStats(user.id),
+          publicApi.getTwitchUserFollows(user.id),
+        ]);
+        setStats(userStats);
+        setEdges(follows);
       } catch (err) {
         console.error('Follows page error:', err);
         setError('Не удалось загрузить данные пользователя или список подписок');
@@ -64,9 +65,9 @@ export default function UserFollowsPage() {
   const pageSize = 20;
 
   const filteredEdges = edges
-    ? edges.filter((edge) => 
-        edge.node.displayName.toLowerCase().includes(search.toLowerCase()) ||
-        edge.node.login.toLowerCase().includes(search.toLowerCase())
+    ? edges.filter((ch) =>
+        ch.channelName.toLowerCase().includes(search.toLowerCase()) ||
+        ch.channelLogin.toLowerCase().includes(search.toLowerCase())
       )
     : [];
 

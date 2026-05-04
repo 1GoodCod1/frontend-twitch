@@ -4,7 +4,7 @@ import { useGiveawaysStore } from '../store/giveawaysStore';
 import { useWinnersStore } from '../store/winnersStore';
 import { GiveawayStatus } from '../api/giveaways.api';
 import { publicApi, TwitchUserStats } from '../api/public.api';
-import { aiAnalysisApi } from '../api/winners.api';
+import { aiAnalysisApi, WinnerStatus } from '../api/winners.api';
 import { notesApi, StreamerNote } from '../api/notes.api';
 import { useSocket } from './useSocket';
 import type { Winner } from '../api/winners.api';
@@ -612,7 +612,14 @@ export function useStreamerDashboard() {
     }
   };
 
-  const endedWinners = winners.filter((w) => w.giveaway?.status === GiveawayStatus.ENDED);
+  // История как в панели расширения: актуальные WON. Розыгрыш из Extension после Roll ещё ACTIVE,
+  // после Stop — CANCELLED; раньше здесь фильтровали только ENDED, из‑за этого список на сайте был пуст.
+  const endedWinners = winners.filter(
+    (w) =>
+      w.status === WinnerStatus.WON &&
+      w.giveaway?.status != null &&
+      w.giveaway.status !== GiveawayStatus.PENDING,
+  );
   const recentWinners = endedWinners.slice(0, 10);
 
   const openWinnerInfo = (winner: Winner) => {
