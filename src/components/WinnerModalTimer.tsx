@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface WinnerModalTimerProps {
   wonAt: string | null | undefined;
@@ -13,11 +14,12 @@ interface WinnerModalTimerProps {
  * Обновляется раз в секунду только сам — не тянет за собой ре-рендер всей модалки и чата.
  */
 export default function WinnerModalTimer({ wonAt, responseMessage, respondedAt, active }: WinnerModalTimerProps) {
+  const { t } = useTranslation();
   const [, setTick] = useState(0);
 
   useEffect(() => {
     if (!active || responseMessage || respondedAt) return;
-    const interval = setInterval(() => setTick((t) => t + 1), 1000);
+    const interval = setInterval(() => setTick((n) => n + 1), 1000);
     return () => clearInterval(interval);
   }, [active, responseMessage, respondedAt]);
 
@@ -26,7 +28,7 @@ export default function WinnerModalTimer({ wonAt, responseMessage, respondedAt, 
     return (
       <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-4 py-2 font-mono text-sm font-semibold text-emerald-300 shadow-[0_0_20px_-4px_rgba(16,185,129,0.35)]">
         <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-emerald-400 align-middle" />
-        <span className="align-middle">Ответ получен</span>
+        <span className="align-middle">{t('winnerModalTimer.responseReceived')}</span>
       </div>
     );
   }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { publicApi, type FollowedChannel, type TwitchUserStats } from '../api/public.api';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { FollowedChannelsGrid } from '../components/FollowedChannelsGrid';
@@ -24,6 +25,7 @@ function EmptyState({ message }: { message: string }) {
 }
 
 export default function UserFollowsPage() {
+  const { t } = useTranslation();
   const { username } = useParams<{ username: string }>();
   const navigate = useNavigate();
 
@@ -42,7 +44,7 @@ export default function UserFollowsPage() {
         setError(null);
         
         const user = await publicApi.findTwitchUser(username!);
-        if (!user) throw new Error('Пользователь не найден');
+        if (!user) throw new Error(t('userFollows.userNotFound'));
 
         const [userStats, follows] = await Promise.all([
           publicApi.getTwitchUserStats(user.id),
@@ -52,14 +54,14 @@ export default function UserFollowsPage() {
         setEdges(follows);
       } catch (err) {
         console.error('Follows page error:', err);
-        setError('Не удалось загрузить данные пользователя или список подписок');
+        setError(t('userFollows.loadError'));
       } finally {
         setLoading(false);
       }
     }
 
     void load();
-  }, [username]);
+  }, [username, t]);
 
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 20;
@@ -109,7 +111,7 @@ export default function UserFollowsPage() {
                   <svg className="h-4 w-4 text-zinc-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                   </svg>
-                  <span>Назад</span>
+                  <span>{t('common.back')}</span>
                 </button>
               </div>
               <VibeLootLogo to="/" size="sm" />
@@ -122,13 +124,13 @@ export default function UserFollowsPage() {
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 animate-pulse">
               <div className="h-12 w-12 rounded-full border-2 border-white/10 border-t-twitch-purple animate-spin" />
-              <p className="mt-4 text-sm font-bold uppercase tracking-widest text-zinc-600">Загрузка данных...</p>
+              <p className="mt-4 text-sm font-bold uppercase tracking-widest text-zinc-600">{t('userFollows.loading')}</p>
             </div>
           ) : error ? (
             <div className={`${glassCard} p-12 text-center`}>
               <p className="text-zinc-500 mb-6">{error}</p>
               <Link to="/" className="rounded-xl bg-white/[0.05] border border-white/10 px-6 py-2.5 text-sm font-bold text-white hover:bg-white/[0.1] transition-all">
-                На главную
+                {t('userFollows.home')}
               </Link>
             </div>
           ) : stats && (
@@ -142,7 +144,7 @@ export default function UserFollowsPage() {
                     className="h-20 w-20 rounded-full object-cover ring-4 ring-twitch-purple/20"
                   />
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-600 mb-1">подписки пользователя</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-600 mb-1">{t('userFollows.subtitle')}</p>
                     <h2 className="text-3xl font-black text-white">{stats.displayName}</h2>
                     <p className="text-zinc-500">@{stats.username}</p>
                   </div>
@@ -153,7 +155,7 @@ export default function UserFollowsPage() {
               <div className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
                   <h3 className="text-sm font-bold uppercase tracking-widest text-zinc-500">
-                    КАНАЛЫ (FOLLOW)
+                    {t('userFollows.channelsTitle')}
                   </h3>
                   {edges && (
                     <span className="rounded-lg bg-twitch-purple/10 border border-twitch-purple/20 px-2.5 py-0.5 text-xs font-black text-twitch-purple">
@@ -168,7 +170,7 @@ export default function UserFollowsPage() {
                   </div>
                   <input
                     type="text"
-                    placeholder="Поиск по каналу..."
+                    placeholder={t('userFollows.searchPlaceholder')}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className="w-full rounded-xl border border-white/[0.05] bg-black/40 py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-zinc-700 focus:border-twitch-purple/30 focus:outline-none focus:ring-4 focus:ring-twitch-purple/5 transition-all outline-none"
@@ -177,7 +179,7 @@ export default function UserFollowsPage() {
               </div>
 
               {searchMiss ? (
-                <EmptyState message={`Канал «${search}» не найден среди подписок.`} />
+                <EmptyState message={t('userFollows.notFound', { query: search })} />
               ) : (
                 <>
                   <FollowedChannelsGrid isLoading={false} edges={paginatedEdges} />
@@ -224,7 +226,7 @@ export default function UserFollowsPage() {
         {/* Footer */}
         <footer className="mt-auto border-t border-white/[0.05] bg-[#0a0b10]/80 py-10">
           <div className="container mx-auto px-4 text-center">
-             <div className="text-xs text-zinc-700">© 2026 VibeLoot.live — Статистика Twitch</div>
+             <div className="text-xs text-zinc-700">{t('userFollows.footer')}</div>
           </div>
         </footer>
       </div>

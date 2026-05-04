@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { winnersApi } from '../api/winners.api';
 import type { Winner } from '../api/winners.api';
 import { publicApi, type FollowedChannel } from '../api/public.api';
@@ -23,6 +24,7 @@ function EmptyState({ message }: { message: string }) {
 
 
 export default function WinnerSubscriptionsPage() {
+  const { t } = useTranslation();
   const { winnerId } = useParams<{ winnerId: string }>();
   const navigate = useNavigate();
 
@@ -51,7 +53,7 @@ export default function WinnerSubscriptionsPage() {
         }
       } catch {
         if (controller.signal.aborted) return;
-        setError('Не удалось загрузить данные');
+        setError(t('winnerSubscriptions.loadError'));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -59,7 +61,7 @@ export default function WinnerSubscriptionsPage() {
 
     void load();
     return () => controller.abort();
-  }, [winnerId]);
+  }, [winnerId, t]);
 
   const filteredFollows = follows
     ? follows.filter((ch) =>
@@ -81,7 +83,7 @@ export default function WinnerSubscriptionsPage() {
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
-          Назад
+          {t('common.back')}
         </button>
 
         <div className={`${glassPanel} overflow-hidden`}>
@@ -113,7 +115,7 @@ export default function WinnerSubscriptionsPage() {
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Победитель</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">{t('winnerSubscriptions.winnerLabel')}</p>
                     <p className="mt-0.5 truncate text-lg font-semibold text-white">{winner.twitchUsername}</p>
                     <a
                       href={`https://www.twitch.tv/${winner.twitchUsername}`}
@@ -130,7 +132,7 @@ export default function WinnerSubscriptionsPage() {
               <div>
                 <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                    Подписки (Follow)
+                    {t('winnerSubscriptions.subscriptionsTitle')}
                     {follows !== null && (
                       <span className="ml-2 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-medium text-zinc-400">
                         {follows.length}
@@ -140,7 +142,7 @@ export default function WinnerSubscriptionsPage() {
                   {follows !== null && (
                     <input
                       type="text"
-                      placeholder="Поиск по каналу..."
+                      placeholder={t('winnerSubscriptions.searchPlaceholder')}
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       className="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:border-violet-500/40 focus:outline-none focus:ring-1 focus:ring-violet-500/20 sm:max-w-xs"
@@ -149,7 +151,7 @@ export default function WinnerSubscriptionsPage() {
                 </div>
 
                 {searchMiss ? (
-                  <EmptyState message={`Канал «${search}» не найден среди подписок.`} />
+                  <EmptyState message={t('winnerSubscriptions.notFound', { query: search })} />
                 ) : (
                   <FollowedChannelsGrid isLoading={false} edges={filteredFollows} />
                 )}

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { ru } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
 import { streamerBlocksApi, type StreamerBlockedUser } from '../../api/streamerBlocks.api';
 import { glassNested, glassPanel } from './dashboardUi';
+import { dateFnsLocaleForUi } from '../../utils/dateFnsLocale';
 
 interface BlockedUsersModalProps {
   open: boolean;
@@ -11,6 +12,8 @@ interface BlockedUsersModalProps {
 }
 
 export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalProps) {
+  const { t, i18n } = useTranslation();
+  const dfLocale = dateFnsLocaleForUi(i18n.language);
   const [blocked, setBlocked] = useState<StreamerBlockedUser[]>([]);
   const [loading, setLoading] = useState(false);
   const [unblocking, setUnblocking] = useState<string | null>(null);
@@ -22,9 +25,9 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
     streamerBlocksApi
       .list()
       .then(setBlocked)
-      .catch(() => toast.error('Не удалось загрузить блок-лист'))
+      .catch(() => toast.error(t('blockedUsers.loadError')))
       .finally(() => setLoading(false));
-  }, [open]);
+  }, [open, t]);
 
   if (!open) return null;
 
@@ -33,16 +36,16 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
     : blocked;
 
   const handleUnblock = async (b: StreamerBlockedUser) => {
-    if (!window.confirm(`Снять блокировку с ${b.twitchUsername}? Он снова сможет участвовать в розыгрышах.`)) {
+    if (!window.confirm(t('blockedUsers.confirmUnblock', { user: b.twitchUsername }))) {
       return;
     }
     setUnblocking(b.twitchUserId);
     try {
       await streamerBlocksApi.unblock(b.twitchUserId);
       setBlocked((prev) => prev.filter((x) => x.twitchUserId !== b.twitchUserId));
-      toast.success(`${b.twitchUsername} разблокирован`);
+      toast.success(t('blockedUsers.unblocked', { user: b.twitchUsername }));
     } catch {
-      toast.error('Не удалось снять блокировку');
+      toast.error(t('blockedUsers.unblockError'));
     } finally {
       setUnblocking(null);
     }
@@ -61,15 +64,15 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
 
         <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-4">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Управление</p>
-            <h3 className="text-base font-semibold text-rose-300">Блок-лист</h3>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">{t('blockedUsers.manage')}</p>
+            <h3 className="text-base font-semibold text-rose-300">{t('blockedUsers.title')}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:border-white/15 hover:bg-white/[0.08] hover:text-white"
           >
-            Закрыть
+            {t('common.close')}
           </button>
         </div>
 
@@ -78,17 +81,17 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Поиск по нику…"
+            placeholder={t('blockedUsers.searchPlaceholder')}
             className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-rose-500/40 focus:outline-none"
           />
         </div>
 
         <div className="max-h-[55vh] overflow-y-auto px-6 pb-6">
           {loading ? (
-            <p className="py-8 text-center text-sm text-zinc-500">Загрузка…</p>
+            <p className="py-8 text-center text-sm text-zinc-500">{t('blockedUsers.listLoading')}</p>
           ) : filtered.length === 0 ? (
             <p className="py-8 text-center text-sm text-zinc-500">
-              {blocked.length === 0 ? 'Блок-лист пуст. Никто не заблокирован.' : 'Никого не нашли.'}
+              {blocked.length === 0 ? t('blockedUsers.empty') : t('blockedUsers.noResults')}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -98,7 +101,7 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
                     <p className="truncate text-sm font-semibold text-white">{b.twitchUsername}</p>
                     {b.reason && <p className="mt-0.5 truncate text-xs text-zinc-500">{b.reason}</p>}
                     <p className="mt-0.5 text-[10px] text-zinc-600">
-                      {format(new Date(b.blockedAt), 'd MMMM yyyy, HH:mm', { locale: ru })}
+                      {format(new Date(b.blockedAt), 'd MMMM yyyy, HH:mm', { locale: dfLocale })}
                     </p>
                   </div>
                   <button
@@ -107,7 +110,7 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
                     disabled={unblocking === b.twitchUserId}
                     className="shrink-0 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-1.5 text-xs font-medium text-emerald-200 transition-colors hover:border-emerald-500/45 hover:bg-emerald-500/15 hover:text-emerald-100 disabled:opacity-50"
                   >
-                    {unblocking === b.twitchUserId ? '…' : 'Разблокировать'}
+                    {unblocking === b.twitchUserId ? t('blockedUsers.unblocking') : t('blockedUsers.unblock')}
                   </button>
                 </li>
               ))}

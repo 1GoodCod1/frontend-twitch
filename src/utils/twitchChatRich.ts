@@ -23,34 +23,3 @@ export function twitchGlobalBadgeImageUrl(badgeName: string, version: string): s
   if (!id) return null;
   return `https://static-cdn.jtvnw.net/badges/v1/${id}/${version}`;
 }
-
-/** Человекочитаемая подпись для неизвестного бейджа. */
-export function twitchBadgeLabel(name: string): string {
-  const n = name.toLowerCase();
-  const map: Record<string, string> = {
-    moderator: 'MOD',
-    broadcaster: 'Вещатель',
-    subscriber: 'SUB',
-    vip: 'VIP',
-    partner: 'Партнёр',
-    premium: 'Prime',
-    turbo: 'Turbo',
-    founder: 'Founder',
-    staff: 'Staff',
-    admin: 'Admin',
-    global_mod: 'G.Mod',
-    artist: 'Artist',
-    no_audio: 'Без звука',
-    no_video: 'Без видео',
-    shared_chat: 'Shared',
-    twitch: 'Twitch',
-    'twitch-con': 'TwitchCon',
-    'bits-leader': 'Bits',
-    'bits-charity': 'Charity',
-    clip_champ: 'Клипы',
-    hype_train: 'Hype',
-  };
-  if (map[n]) return map[n];
-  if (n.length <= 5) return n.toUpperCase();
-  return `${n.slice(0, 4).toUpperCase()}…`;
-}

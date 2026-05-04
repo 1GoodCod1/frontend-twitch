@@ -1,6 +1,7 @@
 import { format, formatDistanceToNow } from 'date-fns';
-import { ru } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
 import type { FollowedChannel } from '../api/public.api';
+import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 
 const glassCard =
   'rounded-3xl border border-white/[0.06] bg-[#16171d]/60 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.5)] backdrop-blur-2xl transition-all hover:bg-[#1c1e26] hover:border-white/10 hover:-translate-y-1 duration-300';
@@ -12,6 +13,9 @@ type Props = {
 };
 
 export function FollowedChannelsGrid({ isLoading, error, edges }: Props) {
+  const { t, i18n } = useTranslation();
+  const dfLocale = dateFnsLocaleForUi(i18n.language);
+
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -64,16 +68,20 @@ export function FollowedChannelsGrid({ isLoading, error, edges }: Props) {
 
             <div className="mt-auto space-y-2 rounded-2xl bg-black/40 border border-white/[0.03] p-3 group-hover:border-white/5 transition-colors">
               <div>
-                <div className="text-[9px] font-bold uppercase tracking-widest text-zinc-600 mb-0.5">Отслеживает</div>
+                <div className="text-[9px] font-bold uppercase tracking-widest text-zinc-600 mb-0.5">
+                  {t('followerGrid.followsSince')}
+                </div>
                 <div className="text-xs font-black text-cyan-400">
-                  {formatDistanceToNow(new Date(ch.followedAt), { locale: ru })}
+                  {formatDistanceToNow(new Date(ch.followedAt), { locale: dfLocale })}
                 </div>
               </div>
               <div className="h-px bg-white/[0.03]" />
               <div>
-                <div className="text-[9px] font-bold uppercase tracking-widest text-zinc-600 mb-0.5">С</div>
+                <div className="text-[9px] font-bold uppercase tracking-widest text-zinc-600 mb-0.5">
+                  {t('followerGrid.since')}
+                </div>
                 <div className="text-xs font-bold text-zinc-400">
-                  {format(new Date(ch.followedAt), 'dd MMM yyyy', { locale: ru })}
+                  {format(new Date(ch.followedAt), 'dd MMM yyyy', { locale: dfLocale })}
                 </div>
               </div>
             </div>
@@ -86,7 +94,7 @@ export function FollowedChannelsGrid({ isLoading, error, edges }: Props) {
   return (
     <div className={`${glassCard} py-20 text-center`}>
       <div className="opacity-40">
-        <p className="text-sm">Нет отслеживаемых каналов или данные недоступны.</p>
+        <p className="text-sm">{t('followerGrid.empty')}</p>
       </div>
     </div>
   );

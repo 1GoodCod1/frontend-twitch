@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { Giveaway } from '../../api/giveaways.api';
 import { formatParticipantCount } from '../../utils/participantCountUi';
 import { glassNested } from './dashboardUi';
@@ -15,14 +16,6 @@ interface ActiveGiveawayCardProps {
   onExtend: (minutes: number) => void;
   onEnd: () => void;
   onDelete: () => void;
-}
-
-function formatEntryMode(settings?: Record<string, unknown>): string {
-  const mode = (settings?.entryMode as string) || 'keyword';
-  if (mode === 'channel_points') return 'Баллы канала';
-  if (mode === 'any_message') return 'Любое сообщение';
-  const kw = (settings?.keyword as string) ?? '+';
-  return `Ключ: ${kw}`;
 }
 
 function resolveWinnersCount(g: Giveaway): number {
@@ -46,6 +39,17 @@ export default function ActiveGiveawayCard({
   onEnd,
   onDelete,
 }: ActiveGiveawayCardProps) {
+  const { t, i18n } = useTranslation();
+  const countLocale = i18n.language.startsWith('ru') ? 'ru' : 'en';
+
+  const formatEntryMode = (settings?: Record<string, unknown>): string => {
+    const mode = (settings?.entryMode as string) || 'keyword';
+    if (mode === 'channel_points') return t('activeGiveawayCard.channelPoints');
+    if (mode === 'any_message') return t('activeGiveawayCard.anyMessage');
+    const kw = (settings?.keyword as string) ?? '+';
+    return `${t('activeGiveawayCard.keywordPrefix')} ${kw}`;
+  };
+
   const winnersCount = resolveWinnersCount(giveaway);
   const allWinnersSelected = wonCount >= winnersCount;
   const hasDuration = (giveaway.duration ?? 0) > 0;
@@ -55,8 +59,8 @@ export default function ActiveGiveawayCard({
 
   const buttonLabel =
     winnersCount === 1
-      ? 'Выбрать победителя'
-      : `Выбрать (${wonCount + 1}/${winnersCount})`;
+      ? t('activeGiveawayCard.pickWinner')
+      : t('activeGiveawayCard.pickWinnerProgress', { current: wonCount + 1, total: winnersCount });
 
   const actionDisabled = isEnding || isDeleting;
 
@@ -66,22 +70,26 @@ export default function ActiveGiveawayCard({
     >
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-bold text-white truncate">{giveaway.title || 'Розыгрыш'}</h3>
+          <h3 className="text-sm font-bold text-white truncate">
+            {giveaway.title || t('giveawayHistory.defaultTitle')}
+          </h3>
           <div className="flex items-center gap-2 mt-1">
-             <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-               {formatEntryMode(giveaway.settings)}
-             </span>
-             {hasDuration && (
-               <span className="text-[9px] font-medium text-zinc-600">
-                 {giveaway.duration}м
-               </span>
-             )}
+            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              {formatEntryMode(giveaway.settings)}
+            </span>
+            {hasDuration && (
+              <span className="text-[9px] font-medium text-zinc-600">
+                {t('activeGiveawayCard.durationSuffix', { n: giveaway.duration })}
+              </span>
+            )}
           </div>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
           <div className="flex flex-col items-end">
-            <span className="text-lg font-black tabular-nums text-twitch-purple">{formatParticipantCount(participantCount)}</span>
+            <span className="text-lg font-black tabular-nums text-twitch-purple">
+              {formatParticipantCount(participantCount, countLocale)}
+            </span>
           </div>
 
           {canDeleteGiveaway && (
@@ -100,13 +108,14 @@ export default function ActiveGiveawayCard({
       </div>
 
       <div className="space-y-2">
-        {/* Winners mini-bar */}
         <div className="relative h-6 overflow-hidden rounded-lg bg-black/40 border border-white/[0.05]">
           <div className="absolute inset-0 flex items-center justify-between px-2 text-[9px] font-bold uppercase tracking-widest z-10">
-            <span className="text-zinc-600">Побед</span>
-            <span className="text-twitch-purple">{wonCount} / {winnersCount}</span>
+            <span className="text-zinc-600">{t('activeGiveawayCard.winsShort')}</span>
+            <span className="text-twitch-purple">
+              {wonCount} / {winnersCount}
+            </span>
           </div>
-          <div 
+          <div
             className="absolute inset-y-0 left-0 bg-twitch-purple opacity-10 transition-all duration-500"
             style={{ width: `${(wonCount / winnersCount) * 100}%` }}
           />
@@ -116,11 +125,20 @@ export default function ActiveGiveawayCard({
           <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.02] border border-white/[0.05]">
             <div className="flex items-center gap-2">
               <svg className="h-3 w-3 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
-              <span className="text-[9px] font-black uppercase text-zinc-600 tracking-[0.1em]">Осталось</span>
+              <span className="text-[9px] font-black uppercase text-zinc-600 tracking-[0.1em]">
+                {t('activeGiveawayCard.remaining')}
+              </span>
             </div>
-            <span className="font-mono text-sm font-black text-white tabular-nums tracking-wider">{timerRemaining}</span>
+            <span className="font-mono text-sm font-black text-white tabular-nums tracking-wider">
+              {timerRemaining}
+            </span>
           </div>
         )}
       </div>
@@ -136,25 +154,25 @@ export default function ActiveGiveawayCard({
                 onClick={() => onExtend(mins)}
                 className="rounded-lg border border-white/5 bg-white/[0.02] py-1.5 text-[10px] font-black text-zinc-300 hover:text-white hover:border-twitch-purple/40 hover:bg-twitch-purple/10 transition-all"
               >
-                +{mins}м
+                {t('activeGiveawayCard.extendMin', { n: mins })}
               </button>
             ))}
           </div>
         )}
 
         {canSelectMore && (
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={onSelectWinner}
-            disabled={actionDisabled}
-            className="w-fit min-w-[160px] rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-6 py-2 text-[10px] font-black uppercase tracking-widest text-emerald-400 transition-all hover:bg-emerald-500/10 active:scale-95 disabled:opacity-20"
-          >
-            {buttonLabel}
-          </button>
-        </div>
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={onSelectWinner}
+              disabled={actionDisabled}
+              className="w-fit min-w-[160px] rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-6 py-2 text-[10px] font-black uppercase tracking-widest text-emerald-400 transition-all hover:bg-emerald-500/10 active:scale-95 disabled:opacity-20"
+            >
+              {buttonLabel}
+            </button>
+          </div>
         )}
-        
+
         {allWinnersSelected && (
           <button
             type="button"
@@ -162,7 +180,7 @@ export default function ActiveGiveawayCard({
             disabled={actionDisabled}
             className="w-full rounded-xl bg-zinc-900/50 border border-white/5 py-2 text-[10px] font-black uppercase tracking-widest text-zinc-600 hover:text-white hover:border-white/10 transition-all disabled:opacity-20"
           >
-            {isEnding ? '...' : 'В архив'}
+            {isEnding ? '...' : t('activeGiveawayCard.toArchive')}
           </button>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from './store/authStore';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
@@ -18,13 +19,21 @@ const ViewerDashboardPage = lazy(() => import('./pages/ViewerDashboardPage'));
 const UserFollowsPage = lazy(() => import('./pages/UserFollowsPage'));
 
 function AuthCallback() {
+  const { t } = useTranslation();
   return (
     <div className="flex min-h-screen items-center justify-center text-panel-muted">
       <div className="text-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
-        <p>Redirecting…</p>
+        <p>{t('app.redirecting')}</p>
       </div>
     </div>
+  );
+}
+
+function AppLoadingFallback() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex min-h-screen items-center justify-center text-gray-500">{t('app.loading')}</div>
   );
 }
 
@@ -147,7 +156,7 @@ function App() {
     <ErrorBoundary>
     <BrowserRouter>
       <Toaster position="top-right" />
-      <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-gray-500">Loading...</div>}>
+      <Suspense fallback={<AppLoadingFallback />}>
         <Routes>
           {/* Публичные маршруты */}
           <Route path="/" element={<PublicPage />} />

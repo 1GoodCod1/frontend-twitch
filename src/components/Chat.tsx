@@ -1,4 +1,5 @@
 import { useSocket } from '../hooks/useSocket';
+import { useTranslation } from 'react-i18next';
 import { glassPanel } from './streamer-dashboard/dashboardUi';
 import { ChatHeader } from './chat/ChatHeader';
 import { ChatRulesHint } from './chat/ChatRulesHint';
@@ -26,6 +27,7 @@ const Chat = ({
   initialParticipantCount,
   isRestarting = false,
 }: ChatProps) => {
+  const { t } = useTranslation();
   const { messages, participantCount, isConnected, joinRoom, leaveRoom } = useSocket();
 
   useChatRoomSubscription({ unifiedChat, giveawayId, isConnected, joinRoom, leaveRoom });
@@ -55,7 +57,7 @@ const Chat = ({
 
       {!isActive && messages.length > 0 && (
         <div className="shrink-0 border-t border-zinc-700/40 bg-zinc-900/45 px-4 py-2">
-          <p className="text-xs text-zinc-500">Розыгрыш завершён. Новые сообщения не учитываются.</p>
+          <p className="text-xs text-zinc-500">{t('chat.endedBanner')}</p>
         </div>
       )}
     </div>

@@ -29,8 +29,8 @@ export function useParticipatingTracker(messages: ChatMessage[]): (message: Chat
   lastSeenLengthRef.current = messages.length;
 
   return useCallback((message: ChatMessage): ChatStatus => {
-    if (message.alreadyParticipated || message.eligible) return 'Участвует';
-    if (participatingRef.current.has(message.userId)) return 'Участвует';
-    return 'Не участвует';
+    if (message.alreadyParticipated || message.eligible) return 'participating';
+    if (participatingRef.current.has(message.userId)) return 'participating';
+    return 'not_participating';
   }, []);
 }

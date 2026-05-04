@@ -3,15 +3,19 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useViewerAuthStore } from '../store/viewerAuthStore';
 import { publicApi, type TwitchUserStats, type FollowedChannel } from '../api/public.api';
 import { format } from 'date-fns';
-import { ru } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
 import { getTwitchAvatarUrl } from '../utils/avatar';
+import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { VibeLootLogo } from '../components/VibeLootLogo';
 import { FollowedChannelsGrid } from '../components/FollowedChannelsGrid';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 
 const glassCard =
   'rounded-3xl border border-white/[0.06] bg-[#16171d]/60 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)] backdrop-blur-2xl';
 
 const ViewerDashboardPage = () => {
+  const { t, i18n } = useTranslation();
+  const dfLocale = dateFnsLocaleForUi(i18n.language);
   const navigate = useNavigate();
   const viewer = useViewerAuthStore((s) => s.viewer);
   const isAuthenticated = useViewerAuthStore((s) => s.isAuthenticated);
@@ -54,9 +58,9 @@ const ViewerDashboardPage = () => {
     publicApi
       .getTwitchUserFollows(viewer.twitchUserId)
       .then(setEdges)
-      .catch(() => setFollowsError('Не удалось загрузить отслеживаемые каналы'))
+      .catch(() => setFollowsError(t('viewerDashboard.followsLoadError')))
       .finally(() => setIsLoadingFollows(false));
-  }, [viewer]);
+  }, [viewer, t]);
 
   const handleLogout = async () => {
     await logout();
@@ -87,10 +91,11 @@ const ViewerDashboardPage = () => {
               <div className="flex items-center gap-6">
                 <VibeLootLogo to="/" size="sm" />
                 <div className="hidden h-4 w-px bg-white/10 sm:block" />
-                <Link to="/" className="hidden text-xs font-bold uppercase tracking-widest text-zinc-500 hover:text-white transition-colors sm:block">← К поиску</Link>
+                <Link to="/" className="hidden text-xs font-bold uppercase tracking-widest text-zinc-500 hover:text-white transition-colors sm:block">{t('viewerDashboard.backToSearch')}</Link>
               </div>
 
               <div className="flex items-center gap-4">
+                <LanguageSwitcher />
                 {viewer && (
                   <div className="flex items-center gap-3 rounded-2xl bg-white/[0.03] border border-white/5 pl-1.5 pr-4 py-1.5">
                     {viewer.twitchAvatar && (
@@ -110,7 +115,7 @@ const ViewerDashboardPage = () => {
                   onClick={() => void handleLogout()}
                   className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-white/10 hover:text-white active:scale-95"
                 >
-                  Выход
+                  {t('layout.logout')}
                 </button>
               </div>
             </div>
@@ -120,8 +125,8 @@ const ViewerDashboardPage = () => {
         <main className="container mx-auto max-w-6xl flex-1 px-4 py-12 lg:px-8">
           {/* Hero Section */}
           <div className="mb-12 animate-page-in">
-             <h1 className="text-4xl font-black tracking-tight text-white mb-2">Личный кабинет</h1>
-             <p className="text-lg text-zinc-500">Управляйте своими данными и следите за успехами в розыгрышах.</p>
+             <h1 className="text-4xl font-black tracking-tight text-white mb-2">{t('viewerDashboard.title')}</h1>
+             <p className="text-lg text-zinc-500">{t('viewerDashboard.subtitle')}</p>
           </div>
 
           {viewer && (
@@ -148,7 +153,7 @@ const ViewerDashboardPage = () => {
                       className="flex items-center gap-2 text-xs font-bold text-twitch-purple hover:text-white transition-colors"
                     >
                       <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z" /></svg>
-                      Открыть Twitch
+                      {t('viewerDashboard.openTwitch')}
                     </a>
                   </div>
                 </div>
@@ -157,7 +162,7 @@ const ViewerDashboardPage = () => {
                     to={`/user/${viewer.twitchUsername}`}
                     className="flex items-center gap-2 rounded-xl bg-white/[0.05] border border-white/10 px-6 py-3 text-sm font-bold text-white transition-all hover:bg-white/[0.1] active:scale-95 shadow-lg"
                   >
-                    Публичный профиль
+                    {t('viewerDashboard.publicProfile')}
                   </Link>
                 </div>
               </div>
@@ -174,18 +179,18 @@ const ViewerDashboardPage = () => {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-2xl bg-[#16171d]/60 border border-white/[0.04] p-6 transition-all hover:bg-[#1c1e26] hover:border-white/10">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">Возраст аккаунта</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">{t('viewerDashboard.accountAge')}</span>
                     <span className="text-xs">📅</span>
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-4xl font-black tabular-nums text-white">{stats.accountAgeDays}</span>
-                    <span className="text-xs font-bold uppercase tracking-widest text-zinc-700">дней</span>
+                    <span className="text-xs font-bold uppercase tracking-widest text-zinc-700">{t('common.daysWord')}</span>
                   </div>
                 </div>
                 
                 <div className="rounded-2xl bg-[#16171d]/60 border border-white/[0.04] p-6 transition-all hover:bg-[#1c1e26] hover:border-white/10">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">Участий в розыгрышах</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">{t('viewerDashboard.giveawayEntries')}</span>
                     <span className="text-xs">🎯</span>
                   </div>
                   <div className="text-4xl font-black tabular-nums text-cyan-400">{stats.participationCount ?? 0}</div>
@@ -193,7 +198,7 @@ const ViewerDashboardPage = () => {
 
                 <div className="rounded-2xl bg-[#16171d]/60 border border-white/[0.04] p-6 transition-all hover:bg-[#1c1e26] hover:border-white/10">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">Побед</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">{t('viewerDashboard.wins')}</span>
                     <span className="text-xs">🏆</span>
                   </div>
                   <div className="text-4xl font-black tabular-nums text-emerald-400">{stats.winsHistory?.length ?? 0}</div>
@@ -205,7 +210,7 @@ const ViewerDashboardPage = () => {
                 <div className={`${glassCard} overflow-hidden`}>
                   <div className="flex items-center gap-3 border-b border-white/[0.05] bg-white/[0.01] px-8 py-5">
                     <div className="h-8 w-8 flex items-center justify-center rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">🏆</div>
-                    <h2 className="text-lg font-bold text-white tracking-tight">История побед</h2>
+                    <h2 className="text-lg font-bold text-white tracking-tight">{t('viewerDashboard.winHistory')}</h2>
                   </div>
                   <div className="divide-y divide-white/[0.05]">
                     {stats.winsHistory.map((win, i) => (
@@ -213,13 +218,13 @@ const ViewerDashboardPage = () => {
                         <div className="min-w-0">
                           <p className="truncate font-bold text-white group-hover:text-twitch-purple transition-colors">{win.giveawayTitle}</p>
                           <div className="mt-1 flex items-center gap-3 text-sm text-zinc-500">
-                             <span>Стример: <span className="text-zinc-300">{win.streamerName}</span></span>
+                             <span>{t('viewerDashboard.streamerLabel')} <span className="text-zinc-300">{win.streamerName}</span></span>
                              <span className="text-zinc-700" aria-hidden>·</span>
-                             <span>{format(new Date(win.wonAt), 'dd MMM yyyy, HH:mm', { locale: ru })}</span>
+                             <span>{format(new Date(win.wonAt), 'dd MMM yyyy, HH:mm', { locale: dfLocale })}</span>
                           </div>
                         </div>
                         <span className="shrink-0 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-4 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-400">
-                          Победа
+                          {t('viewerDashboard.winBadge')}
                         </span>
                       </div>
                     ))}
@@ -230,20 +235,20 @@ const ViewerDashboardPage = () => {
               {(!stats.participationCount && (!stats.winsHistory || stats.winsHistory.length === 0)) && (
                 <div className={`${glassCard} py-20 text-center`}>
                   <div className="opacity-30 mb-4">🎮</div>
-                  <p className="text-sm font-medium text-zinc-600">Вы ещё не участвовали в розыгрышах на нашей платформе.</p>
+                  <p className="text-sm font-medium text-zinc-600">{t('viewerDashboard.noWinsYet')}</p>
                 </div>
               )}
             </div>
           ) : (
             <div className={`${glassCard} py-20 text-center`}>
-              <p className="text-zinc-600">Не удалось загрузить статистику.</p>
+              <p className="text-zinc-600">{t('viewerDashboard.statsLoadError')}</p>
             </div>
           )}
 
           {/* Follows Section */}
           <div className="mt-16 animate-page-in delay-300">
             <div className="mb-8 flex items-center gap-4">
-               <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-500">Отслеживаемые каналы (Follow)</h2>
+               <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-500">{t('viewerDashboard.followedChannels')}</h2>
                <div className="h-px flex-1 bg-white/[0.05]" />
             </div>
             <FollowedChannelsGrid isLoading={isLoadingFollows} edges={edges} error={followsError} />
@@ -253,7 +258,7 @@ const ViewerDashboardPage = () => {
         {/* Footer */}
         <footer className="mt-auto border-t border-white/[0.05] bg-[#0a0b10]/80 py-10">
           <div className="container mx-auto px-4 text-center">
-             <div className="text-xs text-zinc-700">© 2026 VibeLoot.live — Личный кабинет зрителя</div>
+             <div className="text-xs text-zinc-700">{t('viewerDashboard.footer')}</div>
           </div>
         </footer>
       </div>

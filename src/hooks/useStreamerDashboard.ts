@@ -14,8 +14,14 @@ import { buildCreateGiveawayDto } from '../utils/giveawayForm';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { getErrorMessage } from '../utils/errors';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 
 export function useStreamerDashboard() {
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language.startsWith('ru') ? 'ru-RU' : 'en-US';
+  const defaultGiveawayTitle = () =>
+    t('giveawayDefaultTitle', { date: new Date().toLocaleDateString(dateLocale) });
+
   const authUser = useAuthStore((s) => s.user);
   const authToken = useAuthStore((s) => s.token);
   const giveaways = useGiveawaysStore((s) => s.giveaways);
@@ -346,28 +352,28 @@ export function useStreamerDashboard() {
     
     // Валидация (название и длительность опциональны)
     if (formData.entryMode === 'keyword' && !formData.keyword?.trim()) {
-      toast.error('Введите ключевое слово');
+      toast.error(t('toasts.enterKeyword'));
       return;
     }
     if (formData.entryMode === 'channel_points' && !formData.channelPointsRewardId?.trim()) {
-      toast.error('Укажите ID кастомной награды (баллы канала)');
+      toast.error(t('toasts.channelPointsId'));
       return;
     }
     // Проверка лимита активных розыгрышей
     if (activeGiveaways.length >= 2) {
-      toast.error('Максимум 2 активных розыгрыша одновременно');
+      toast.error(t('toasts.maxTwoActive'));
       return;
     }
     
     setIsCreating(true);
     try {
-      const createDto = buildCreateGiveawayDto(formData);
+      const createDto = buildCreateGiveawayDto(formData, defaultGiveawayTitle());
       const newGiveaway = await createGiveaway(createDto);
       await startGiveaway(newGiveaway.id);
-      toast.success('Розыгрыш создан и запущен!');
+      toast.success(t('toasts.giveawayCreated'));
       void fetchGiveaways();
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Ошибка при создании розыгрыша'));
+      toast.error(getErrorMessage(error, t('toasts.giveawayCreateError')));
     } finally {
       setIsCreating(false);
     }
@@ -377,7 +383,7 @@ export function useStreamerDashboard() {
     if (!giveawayId) return;
     try {
       await selectWinnerGiveaway(giveawayId);
-      toast.success('Победитель выбран!');
+      toast.success(t('toasts.winnerPicked'));
       const winner = await fetchWinnersByGiveaway(giveawayId);
       if (winner) {
         lastOpenedWinnerIdRef.current = winner.id;
@@ -387,7 +393,7 @@ export function useStreamerDashboard() {
       void fetchGiveaways();
       void fetchWinners();
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Ошибка при выборе победителя'));
+      toast.error(getErrorMessage(error, t('toasts.pickWinnerError')));
     }
   };
 
@@ -421,7 +427,7 @@ export function useStreamerDashboard() {
   const closeWinnerModalAndNotify = () => {
     setShowWinnerModal(false);
     setGiveawayWinner(null);
-    toast.success('Розыгрыш завершён!');
+    toast.success(t('toasts.giveawayEnded'));
   };
 
   const handleEnd = async () => {
@@ -461,7 +467,7 @@ export function useStreamerDashboard() {
         void fetchGiveaways();
         void fetchWinners();
       } else {
-        toast.error(msg || 'Ошибка при завершении розыгрыша');
+        toast.error(msg || t('toasts.endError'));
       }
     } finally {
       setIsEnding(false);
@@ -475,13 +481,13 @@ export function useStreamerDashboard() {
     try {
       await endGiveaway(idToRestart);
       setShowWinnerModal(false);
-      const createDto = buildCreateGiveawayDto(formData);
+      const createDto = buildCreateGiveawayDto(formData, defaultGiveawayTitle());
       const newGiveaway = await createGiveaway(createDto);
       await startGiveaway(newGiveaway.id);
-      toast.success('Розыгрыш перезапущен!');
+      toast.success(t('toasts.giveawayRestarted'));
       void fetchGiveaways();
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Ошибка при перезапуске розыгрыша'));
+      toast.error(getErrorMessage(error, t('toasts.restartError')));
     } finally {
       setIsRestarting(false);
     }
@@ -492,10 +498,10 @@ export function useStreamerDashboard() {
     setIsExtending(true);
     try {
       await extendGiveaway({ id: giveawayId, additionalMinutes });
-      toast.success(`Розыгрыш продлён на ${additionalMinutes} мин`);
+      toast.success(t('toasts.giveawayExtended', { minutes: additionalMinutes }));
       void fetchGiveaway(giveawayId);
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Ошибка при продлении розыгрыша'));
+      toast.error(getErrorMessage(error, t('toasts.extendError')));
     } finally {
       setIsExtending(false);
     }
@@ -535,21 +541,16 @@ export function useStreamerDashboard() {
   const handleDeleteGiveaway = async (giveawayId: string) => {
     if (!giveawayId) return;
     if (getWonCount(giveawayId) > 0) {
-      toast.error(
-        'Нельзя удалить розыгрыш после выбора победителя. Завершите розыгрыш через «Завершить».',
-      );
+      toast.error(t('toasts.cannotDeleteHasWinner'));
       return;
     }
 
     const g = giveaways.find((x) => x.id === giveawayId);
-    const title = g?.title?.trim() || 'розыгрыш';
+    const title = g?.title?.trim() || t('giveawayHistory.defaultTitle');
     const pc = getParticipantCount(giveawayId);
-    const extra =
-      pc > 0
-        ? `\n\nВ базе уже есть записи участников (${pc}) — они будут удалены вместе с розыгрышем.`
-        : '';
+    const extra = pc > 0 ? t('confirm.deleteGiveawayExtra', { count: pc }) : '';
 
-    if (!window.confirm(`Удалить «${title}» без возможности восстановления?${extra}`)) {
+    if (!window.confirm(t('confirm.deleteGiveaway', { title, extra }))) {
       return;
     }
 
@@ -561,11 +562,11 @@ export function useStreamerDashboard() {
         setGiveawayWinner(null);
         setShowWinnerModal(false);
       }
-      toast.success('Розыгрыш удалён');
+      toast.success(t('toasts.giveawayDeleted'));
       void fetchWinners();
       void fetchGiveaways();
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Не удалось удалить розыгрыш'));
+      toast.error(getErrorMessage(error, t('toasts.deleteError')));
     } finally {
       setDeletingGiveawayId(null);
     }
@@ -574,26 +575,26 @@ export function useStreamerDashboard() {
   const handleReroll = async (id: string) => {
     try {
       await rerollWinner(id);
-      toast.success('Победитель перевыбран!');
+      toast.success(t('toasts.winnerRerolled'));
       void fetchWinners();
       const gid = giveawayWinner?.giveawayId;
       if (gid) void fetchWinnersByGiveaway(gid);
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Ошибка при перевыборе победителя'));
+      toast.error(getErrorMessage(error, t('toasts.rerollError')));
     }
   };
 
   const handleBlock = async (id: string) => {
     try {
       await blockWinner(id);
-      toast.success('Пользователь заблокирован.');
+      toast.success(t('toasts.userBlocked'));
       void fetchWinners();
       const gid = giveawayWinner?.giveawayId;
       if (gid) void fetchWinnersByGiveaway(gid);
       // Закрываем модалку — победитель снят, стример может выбрать нового на его место.
       setShowWinnerModal(false);
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Ошибка при блокировке пользователя'));
+      toast.error(getErrorMessage(error, t('toasts.blockError')));
     }
   };
 
@@ -604,9 +605,9 @@ export function useStreamerDashboard() {
     try {
       await aiAnalysisApi.analyze(userId, giveawayWinner.id);
       void fetchWinner(giveawayWinner.id);
-      toast.success('Проверка выполнена.');
+      toast.success(t('toasts.botCheckDone'));
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Ошибка проверки'));
+      toast.error(getErrorMessage(error, t('toasts.botCheckError')));
     } finally {
       setAnalyzingBot(false);
     }
@@ -639,7 +640,7 @@ export function useStreamerDashboard() {
       const list = await notesApi.getByWinner(giveawayWinner.id);
       setWinnerNotes(list);
     } catch {
-      toast.error('Не удалось добавить заметку');
+      toast.error(t('toasts.noteAddError'));
     }
   };
 

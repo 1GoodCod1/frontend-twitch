@@ -21,7 +21,7 @@ export function buildCreateGiveawayDto(formData: GiveawayFormData, defaultTitle?
   // Кламп на всякий случай — UI и так ограничивает 1..3, но оставляем guard.
   const winnersCount = Math.min(3, Math.max(1, formData.winnerCount || 1));
   return {
-    title: formData.title || defaultTitle || `Розыгрыш ${new Date().toLocaleDateString()}`,
+    title: formData.title || defaultTitle || `Giveaway ${new Date().toLocaleDateString('en-US')}`,
     description: formData.description || undefined,
     duration: formData.duration ?? 0,
     type: formData.type,

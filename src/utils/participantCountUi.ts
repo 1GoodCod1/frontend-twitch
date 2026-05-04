@@ -1,10 +1,10 @@
 /** Отображение числа участников: группировка (10 000) и размер шрифта под длину, без поломки вёрстки. */
 
-export function formatParticipantCount(n: number): string {
+export function formatParticipantCount(n: number, locale: 'en' | 'ru' = 'en'): string {
   if (!Number.isFinite(n)) return '0';
   const v = Math.max(0, Math.floor(n));
   try {
-    return new Intl.NumberFormat('ru-RU').format(v);
+    return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US').format(v);
   } catch {
     return String(v);
   }

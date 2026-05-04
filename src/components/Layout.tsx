@@ -13,8 +13,12 @@ import { getTwitchAvatarUrl } from '../utils/avatar';
 import { VibeLootLogo } from './VibeLootLogo';
 import { useStreamerLayoutLive } from '../hooks/useStreamerLayoutLive';
 import { StreamerNavLiveIndicator } from './StreamerNavLiveIndicator';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useTranslation } from 'react-i18next';
+import { LANG_STORAGE_KEY } from '../i18n';
 
 const LayoutContent = () => {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const giveaways = useGiveawaysStore((s) => s.giveaways);
@@ -32,8 +36,21 @@ const LayoutContent = () => {
     useWinnersStore.getState().reset();
     try {
       disconnect();
+      let savedLang: string | null = null;
+      try {
+        savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      } catch {
+        /* ignore */
+      }
       localStorage.clear();
       sessionStorage.clear();
+      if (savedLang === 'en' || savedLang === 'ru') {
+        try {
+          localStorage.setItem(LANG_STORAGE_KEY, savedLang);
+        } catch {
+          /* ignore */
+        }
+      }
       sessionStorage.setItem('skipSessionCheckOnce', '1');
       resetRedirectFlag();
       await authApi.logout().catch(() => {});
@@ -82,6 +99,7 @@ const LayoutContent = () => {
               <VibeLootLogo to="/streamer/dashboard" size="sm" />
             </div>
             <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
+              <LanguageSwitcher className="shrink-0" />
               {showLiveDot && <StreamerNavLiveIndicator streamerLive={streamerNavLive} />}
               {user && (
                 <div className="flex items-center gap-2">
@@ -100,7 +118,7 @@ const LayoutContent = () => {
                 onClick={handleLogout}
                 className="rounded-xl border border-zinc-600/40 bg-zinc-800/40 px-3 py-1.5 text-sm font-medium text-zinc-200 transition-colors hover:border-zinc-500/50 hover:bg-zinc-700/45 hover:text-white"
               >
-                Выход
+                {t('layout.logout')}
               </button>
             </div>
           </div>
@@ -115,13 +133,13 @@ const LayoutContent = () => {
         <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <nav
             className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs sm:text-sm"
-            aria-label="Ссылки внизу страницы"
+            aria-label={t('layout.footerNavAria')}
           >
             <Link
               to="/"
               className="text-zinc-500 transition-colors hover:text-teal-300/90 hover:underline hover:underline-offset-4"
             >
-              Поиск
+              {t('layout.navSearch')}
             </Link>
             <span className="hidden sm:inline text-zinc-600 select-none" aria-hidden>
               ·
@@ -130,7 +148,7 @@ const LayoutContent = () => {
               to="/privacy"
               className="text-zinc-500 transition-colors hover:text-teal-300/90 hover:underline hover:underline-offset-4"
             >
-              Политика конфиденциальности
+              {t('layout.privacy')}
             </Link>
             <span className="hidden sm:inline text-zinc-600 select-none" aria-hidden>
               ·
@@ -139,7 +157,7 @@ const LayoutContent = () => {
               to="/privacy#privacy-cookies-session"
               className="text-zinc-500 transition-colors hover:text-teal-300/90 hover:underline hover:underline-offset-4"
             >
-              Cookie и сессия
+              {t('layout.cookiesSession')}
             </Link>
           </nav>
         </div>
@@ -148,9 +166,9 @@ const LayoutContent = () => {
       {showLogoutConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/55 backdrop-blur-md">
           <div className="max-w-md w-full rounded-2xl border border-white/[0.12] bg-zinc-800/85 p-6 shadow-[0_28px_64px_-20px_rgba(0,0,0,0.45)] ring-1 ring-white/[0.08] backdrop-blur-2xl">
-            <h3 className="text-lg font-semibold text-amber-300/95 mb-2">Выход из аккаунта</h3>
+            <h3 className="text-lg font-semibold text-amber-300/95 mb-2">{t('layout.logoutConfirmTitle')}</h3>
             <p className="text-sm text-zinc-400 mb-6 leading-relaxed">
-              У вас запущены активные розыгрыши. Если вы покинете страницу, все они будут завершены (пулы участников очищены). Продолжить выход?
+              {t('layout.logoutConfirmBody')}
             </p>
             <div className="flex gap-3 justify-end">
               <button
@@ -159,7 +177,7 @@ const LayoutContent = () => {
                 disabled={logoutConfirmLoading}
                 className="rounded-xl px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
               >
-                Отмена
+                {t('common.cancel')}
               </button>
               <button
                 type="button"
@@ -167,7 +185,7 @@ const LayoutContent = () => {
                 disabled={logoutConfirmLoading}
                 className="rounded-xl px-4 py-2.5 text-sm font-semibold bg-amber-600 text-white transition-colors hover:bg-amber-500 disabled:opacity-50"
               >
-                {logoutConfirmLoading ? 'Завершаем…' : 'Выйти и завершить розыгрыши'}
+                {logoutConfirmLoading ? t('layout.logoutConfirmBusy') : t('layout.logoutConfirmAction')}
               </button>
             </div>
           </div>

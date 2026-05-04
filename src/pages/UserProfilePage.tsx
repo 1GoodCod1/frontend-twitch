@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { publicApi, TwitchUserStats } from '../api/public.api';
 import { format } from 'date-fns';
-import { ru } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { getErrorMessage } from '../utils/errors';
+import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { VibeLootLogo } from '../components/VibeLootLogo';
 
 interface StreamStatus {
@@ -21,6 +22,8 @@ const glassCard =
 
 export default function UserProfilePage() {
   const { username } = useParams<{ username: string }>();
+  const { t, i18n } = useTranslation();
+  const dfLocale = dateFnsLocaleForUi(i18n.language);
   const [userStats, setUserStats] = useState<TwitchUserStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [, setStreamStatus] = useState<StreamStatus | null>(null);
@@ -33,7 +36,7 @@ export default function UserProfilePage() {
       try {
         const user = await publicApi.findTwitchUser(username as string);
         if (!user || !user.id) {
-          throw new Error('Пользователь не найден на Twitch');
+          throw new Error(t('userProfile.loadError'));
         }
 
         const stats = await publicApi.getTwitchUserStats(user.id);
@@ -47,7 +50,7 @@ export default function UserProfilePage() {
           console.error('Stream status error:', e);
         }
       } catch (error) {
-        toast.error(getErrorMessage(error, 'Пользователь не найден'));
+        toast.error(getErrorMessage(error, t('userProfile.notFoundToast')));
         setUserStats(null);
       } finally {
         setLoading(false);
@@ -55,7 +58,7 @@ export default function UserProfilePage() {
     };
 
     void loadData();
-  }, [username]);
+  }, [username, t]);
 
   if (loading) {
     return (
@@ -68,19 +71,19 @@ export default function UserProfilePage() {
   if (!userStats) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#0a0b10] p-4 text-center">
-        <h1 className="text-2xl font-bold text-white">Пользователь не найден</h1>
-        <Link to="/" className="mt-4 text-twitch-purple hover:underline">Вернуться на главную</Link>
+        <h1 className="text-2xl font-bold text-white">{t('userProfile.notFoundTitle')}</h1>
+        <Link to="/" className="mt-4 text-twitch-purple hover:underline">{t('userProfile.backHome')}</Link>
       </div>
     );
   }
 
   const statCards = [
-    { label: 'Возраст', val: `${userStats.accountAgeDays} дн.`, icon: '📅' },
-    { label: 'Подписки', val: userStats.followingCount || 0, icon: '❤️', color: 'text-cyan-400' },
-    { label: 'Фолловеры', val: userStats.followersCount || 0, icon: '👥' },
-    { label: 'Участий', val: userStats.participationCount || 0, icon: '🎯' },
-    { label: 'Побед', val: userStats.winsHistory?.length || 0, icon: '🏆', color: 'text-emerald-400' },
-    { label: 'Чатик', val: userStats.messageCount || 0, icon: '💬' },
+    { label: t('userProfile.statAge'), val: `${userStats.accountAgeDays} ${t('common.daysShort')}`, icon: '📅' },
+    { label: t('userProfile.statFollowing'), val: userStats.followingCount || 0, icon: '❤️', color: 'text-cyan-400' },
+    { label: t('userProfile.statFollowers'), val: userStats.followersCount || 0, icon: '👥' },
+    { label: t('userProfile.statEntries'), val: userStats.participationCount || 0, icon: '🎯' },
+    { label: t('userProfile.statWins'), val: userStats.winsHistory?.length || 0, icon: '🏆', color: 'text-emerald-400' },
+    { label: t('userProfile.statChat'), val: userStats.messageCount || 0, icon: '💬' },
   ];
 
   return (
@@ -100,7 +103,7 @@ export default function UserProfilePage() {
               <div className="flex items-center gap-3">
                 <VibeLootLogo to="/" size="sm" />
                 <span className="text-zinc-700" aria-hidden>/</span>
-                <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">Профиль пользователя</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">{t('userProfile.badge')}</span>
               </div>
             </div>
           </div>
@@ -131,7 +134,7 @@ export default function UserProfilePage() {
                     className="flex items-center gap-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20 px-6 py-2.5 text-sm font-bold text-cyan-100 transition-all hover:bg-cyan-500/20 hover:border-cyan-500/40 active:scale-95"
                   >
                     <span className="text-xs">❤️</span>
-                    Каналы
+                    {t('userProfile.channels')}
                   </Link>
                   <a
                     href={`https://twitch.tv/${userStats.username}`}
@@ -140,7 +143,7 @@ export default function UserProfilePage() {
                     className="flex items-center gap-2 rounded-xl bg-twitch-purple/10 border border-twitch-purple/20 px-6 py-2.5 text-sm font-bold text-white transition-all hover:bg-twitch-purple/20 hover:border-twitch-purple/40 active:scale-95 shadow-lg shadow-purple-900/10"
                   >
                     <svg className="h-4 w-4 fill-white" viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z" /></svg>
-                    Открыть Twitch
+                    {t('userProfile.openTwitch')}
                   </a>
                 </div>
               </div>
@@ -168,7 +171,7 @@ export default function UserProfilePage() {
                   <div className="h-10 w-10 flex items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
                     <span className="text-lg">🏆</span>
                   </div>
-                  <h3 className="text-xl font-bold text-white tracking-tight">История побед</h3>
+                  <h3 className="text-xl font-bold text-white tracking-tight">{t('userProfile.winHistory')}</h3>
                 </div>
                 <div className="space-y-4">
                   {userStats.winsHistory.map((win, idx) => (
@@ -176,12 +179,12 @@ export default function UserProfilePage() {
                       <div>
                         <p className="font-bold text-white mb-1 group-hover:text-twitch-purple transition-colors">{win.giveawayTitle}</p>
                         <div className="flex items-center gap-3 text-sm text-zinc-500">
-                          <span>Стример: <span className="text-zinc-300 font-medium">{win.streamerName}</span></span>
+                          <span>{t('userProfile.streamerLabel')} <span className="text-zinc-300 font-medium">{win.streamerName}</span></span>
                           <span className="text-zinc-700" aria-hidden>·</span>
-                          <span>{format(new Date(win.wonAt), 'dd MMM yyyy, HH:mm', { locale: ru })}</span>
+                          <span>{format(new Date(win.wonAt), 'dd MMM yyyy, HH:mm', { locale: dfLocale })}</span>
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-4 py-1.5 text-xs font-bold text-emerald-400">Победитель</span>
+                      <span className="shrink-0 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-4 py-1.5 text-xs font-bold text-emerald-400">{t('userProfile.winBadge')}</span>
                     </div>
                   ))}
                 </div>
@@ -191,9 +194,9 @@ export default function UserProfilePage() {
                 <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-white/[0.03] border border-white/[0.05] text-zinc-600 mb-6">
                   <span className="text-2xl">🎮</span>
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-3 tracking-tight">Нет истории участия</h3>
+                <h3 className="text-2xl font-bold text-white mb-3 tracking-tight">{t('userProfile.noHistoryTitle')}</h3>
                 <p className="max-w-md mx-auto text-sm leading-relaxed text-zinc-500">
-                  Этот пользователь ещё не участвовал в розыгрышах на нашей платформе
+                  {t('userProfile.noHistoryBody')}
                 </p>
               </div>
             )}
@@ -203,7 +206,7 @@ export default function UserProfilePage() {
         {/* Footer */}
         <footer className="mt-auto border-t border-white/[0.05] bg-[#0a0b10]/80 py-10">
           <div className="container mx-auto px-4 text-center">
-            <Link to="/privacy" className="text-xs font-bold uppercase tracking-widest text-zinc-600 hover:text-zinc-400 transition-colors">Политика конфиденциальности</Link>
+            <Link to="/privacy" className="text-xs font-bold uppercase tracking-widest text-zinc-600 hover:text-zinc-400 transition-colors">{t('userProfile.footerPrivacy')}</Link>
           </div>
         </footer>
       </div>

@@ -1,37 +1,32 @@
 import { useEffect } from 'react';
 import toast from 'react-hot-toast';
-
-const SUPPORT_COPY = {
-  title: 'Поддержка сайта ✨',
-  intro:
-    'Средства идут на работу VibeLoot.live: хостинг и инфраструктура, доработки, исправления ошибок, ускорение и оптимизацию под нагрузкой. Ниже — адреса для USDT и Bitcoin, если захотите помочь проекту. Буду благодарен за поддержку 🙏',
-} as const;
+import { useTranslation } from 'react-i18next';
 
 const WALLETS: ReadonlyArray<{
   id: string;
   label: string;
-  hint: string;
+  hintKey: 'support.walletHintUsdtTron' | 'support.walletHintUsdtTon' | 'support.walletHintBtc';
   address: string;
   accent: string;
 }> = [
   {
     id: 'usdt-trc20',
     label: 'USDT (TRC‑20)',
-    hint: 'Tron · низкая комиссия',
+    hintKey: 'support.walletHintUsdtTron',
     address: 'TNxZyZ1UgDWxHp1gxYbhkvcoTZYTc6hvXz',
     accent: 'border-l-[#eb0029]/80 bg-[#eb0029]/[0.06]',
   },
   {
     id: 'usdt-ton',
     label: 'USDT (TON)',
-    hint: 'The Open Network',
+    hintKey: 'support.walletHintUsdtTon',
     address: 'UQBWZyqgrG0JayYGyW8SM5wKbWSxY_T4PbWbfe2lBO2tHsPH',
     accent: 'border-l-sky-400/70 bg-sky-500/[0.06]',
   },
   {
     id: 'btc',
     label: 'Bitcoin',
-    hint: 'BTC · mainnet',
+    hintKey: 'support.walletHintBtc',
     address: '1HyeKYnH2hrvJGHBePcDXWyEohjQv3GyYj',
     accent: 'border-l-amber-400/80 bg-amber-500/[0.05]',
   },
@@ -47,6 +42,8 @@ interface SupportModalProps {
 }
 
 export default function SupportModal({ onClose }: SupportModalProps) {
+  const { t } = useTranslation();
+
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => {
@@ -56,8 +53,8 @@ export default function SupportModal({ onClose }: SupportModalProps) {
 
   const copy = (full: string, label: string) => {
     void navigator.clipboard.writeText(full).then(
-      () => toast.success(`${label}: скопировано`),
-      () => toast.error('Не удалось скопировать'),
+      () => toast.success(t('support.copied', { label })),
+      () => toast.error(t('support.copyFailed')),
     );
   };
 
@@ -71,7 +68,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="h-1.5 w-full bg-gradient-to-r from-amber-500/50 via-cyan-400/60 to-violet-500/50" aria-hidden />
-        
+
         <button
           onClick={onClose}
           className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-400 transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
@@ -83,12 +80,8 @@ export default function SupportModal({ onClose }: SupportModalProps) {
 
         <div className="p-6 sm:p-8">
           <div className="mb-6">
-            <h2 className="text-xl font-bold tracking-tight text-white">
-              {SUPPORT_COPY.title}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-zinc-400">
-              {SUPPORT_COPY.intro}
-            </p>
+            <h2 className="text-xl font-bold tracking-tight text-white">{t('support.title')}</h2>
+            <p className="mt-3 text-sm leading-relaxed text-zinc-400">{t('support.intro')}</p>
           </div>
 
           <ul className="space-y-3">
@@ -100,7 +93,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-zinc-100">{w.label}</span>
-                    <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{w.hint}</span>
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{t(w.hintKey)}</span>
                   </div>
                   <p className="mt-2 font-mono text-xs text-zinc-400 break-all leading-relaxed">
                     <span className="sm:hidden">{truncateMiddle(w.address, 12, 10)}</span>
@@ -112,7 +105,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
                   onClick={() => copy(w.address, w.label)}
                   className="w-full rounded-xl border border-white/10 bg-white/[0.06] py-2.5 text-xs font-semibold text-white transition-all hover:border-white/20 hover:bg-white/[0.1] active:scale-95"
                 >
-                  Копировать адрес
+                  {t('support.copyAddress')}
                 </button>
               </li>
             ))}
@@ -123,7 +116,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
               onClick={onClose}
               className="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-300"
             >
-              Закрыть окно
+              {t('support.closeWindow')}
             </button>
           </div>
         </div>

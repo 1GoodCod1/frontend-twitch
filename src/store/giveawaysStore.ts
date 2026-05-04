@@ -6,6 +6,7 @@ import {
   type UpdateGiveawayDto,
 } from '../api/giveaways.api';
 import { getApiErrorMessage } from './api-error';
+import i18n from '../i18n';
 
 function replaceGiveawayInList(giveaways: Giveaway[], payload: Giveaway): Giveaway[] {
   const index = giveaways.findIndex((g) => g.id === payload.id);
@@ -190,7 +191,7 @@ export const useGiveawaysStore = create<GiveawaysStore>((set) => ({
       }));
       return giveaway;
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Ошибка продления розыгрыша'), { cause: error });
+      throw new Error(getApiErrorMessage(error, i18n.t('giveawaysStore.extendError')), { cause: error });
     }
   },
 

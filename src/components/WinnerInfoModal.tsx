@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import { ru } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
 import type { Winner } from '../api/winners.api';
 import type { StreamerNote } from '../api/notes.api';
 import { notesApi } from '../api/notes.api';
 import { getTwitchAvatarUrl } from '../utils/avatar';
+import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { glassNested, glassPanel } from './streamer-dashboard/dashboardUi';
 
 interface WinnerInfoModalProps {
@@ -13,6 +14,8 @@ interface WinnerInfoModalProps {
 }
 
 export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProps) {
+  const { t, i18n } = useTranslation();
+  const dfLocale = dateFnsLocaleForUi(i18n.language);
   const [notes, setNotes] = useState<StreamerNote[]>([]);
   const [notesLoading, setNotesLoading] = useState(true);
 
@@ -29,7 +32,9 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
   const entryMode = winner.giveaway?.settings?.entryMode;
   const keyword = winner.giveaway?.settings?.keyword;
   const participationText =
-    entryMode === 'keyword' && keyword ? `Участие по слову: «${keyword}»` : 'Любое сообщение';
+    entryMode === 'keyword' && keyword ? t('winnerInfoModal.entryKeyword', { keyword }) : t('winnerInfoModal.entryAny');
+
+  const wonWhen = format(new Date(winner.wonAt), 'd MMMM yyyy, HH:mm', { locale: dfLocale });
 
   return (
     <div
@@ -45,17 +50,15 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
           type="button"
           onClick={onClose}
           className="absolute right-3 top-3 flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:border-white/15 hover:bg-white/[0.08] hover:text-white"
-          aria-label="Закрыть"
+          aria-label={t('winnerInfoModal.closeAria')}
         >
           <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
-          <span>Закрыть</span>
+          <span>{t('winnerInfoModal.close')}</span>
         </button>
 
-        <h3 className="mb-5 pr-20 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-          Информация о победителе
-        </h3>
+        <h3 className="mb-5 pr-20 text-xs font-semibold uppercase tracking-wider text-zinc-400">{t('winnerInfoModal.title')}</h3>
 
         <div className="mb-6 flex items-center gap-3">
           {getTwitchAvatarUrl(winner.user?.twitchAvatar, 150) ? (
@@ -71,35 +74,31 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
           )}
           <div className="min-w-0">
             <p className="text-lg font-semibold tracking-tight text-white">{winner.twitchUsername}</p>
-            <p className="text-sm text-zinc-500">
-              Выиграл {format(new Date(winner.wonAt), 'd MMMM yyyy, HH:mm', { locale: ru })}
-            </p>
+            <p className="text-sm text-zinc-500">{t('winnerInfoModal.wonOn', { date: wonWhen })}</p>
           </div>
         </div>
 
         <dl className="space-y-2 text-sm">
           <div className={`${glassNested} px-3 py-2.5`}>
-            <dt className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">Стример</dt>
-            <dd className="font-medium text-white">
-              {winner.streamer?.twitchChannelName || winner.streamer?.twitchUsername || '—'}
-            </dd>
+            <dt className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">{t('winnerInfoModal.streamer')}</dt>
+            <dd className="font-medium text-white">{winner.streamer?.twitchChannelName || winner.streamer?.twitchUsername || '—'}</dd>
           </div>
           <div className={`${glassNested} px-3 py-2.5`}>
-            <dt className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">Розыгрыш</dt>
+            <dt className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">{t('winnerInfoModal.giveaway')}</dt>
             <dd className="text-white">{winner.giveaway?.title || '—'}</dd>
           </div>
           <div className={`${glassNested} px-3 py-2.5`}>
-            <dt className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">Режим участия</dt>
+            <dt className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">{t('winnerInfoModal.entryMode')}</dt>
             <dd className="leading-relaxed text-zinc-200">{participationText}</dd>
           </div>
         </dl>
 
         <div className="mt-6 border-t border-white/[0.08] pt-5">
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Заметки</p>
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">{t('winnerInfoModal.notes')}</p>
           {notesLoading ? (
-            <p className="text-sm text-zinc-500">Загрузка…</p>
+            <p className="text-sm text-zinc-500">{t('winnerInfoModal.notesLoading')}</p>
           ) : notes.length === 0 ? (
-            <p className="rounded-xl border border-white/[0.06] bg-black/20 px-3 py-3 text-sm text-zinc-500">Нет заметок</p>
+            <p className="rounded-xl border border-white/[0.06] bg-black/20 px-3 py-3 text-sm text-zinc-500">{t('winnerInfoModal.noNotes')}</p>
           ) : (
             <ul className="max-h-36 space-y-2 overflow-y-auto pr-1">
               {notes.map((n) => (

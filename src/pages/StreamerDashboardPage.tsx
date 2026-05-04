@@ -10,12 +10,14 @@ import {
   WinnerModal,
 } from '../components/streamer-dashboard';
 import { useStreamerDashboard } from '../hooks/useStreamerDashboard';
+import { useTranslation } from 'react-i18next';
 
 const OVERLAY_FADE_MS = 400;
 const CONTENT_FADE_DELAY_MS = 100;
 const CONTENT_FADE_MS = 500;
 
 const StreamerDashboardPage = () => {
+  const { t } = useTranslation();
   const d = useStreamerDashboard();
   const [showLoadingOverlay, setShowLoadingOverlay] = useState(true);
   const [overlayFadingOut, setOverlayFadingOut] = useState(false);
@@ -50,7 +52,7 @@ const StreamerDashboardPage = () => {
         >
           <div className="flex flex-col items-center gap-4">
             <div className="relative h-12 w-12 animate-spin rounded-full border-2 border-white/10 border-t-twitch-purple shadow-[0_0_32px_rgba(145,70,255,0.4)]" />
-            <span className="text-xs font-bold uppercase tracking-widest text-zinc-600">Загрузка дашборда...</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-zinc-600">{t('streamerDashboard.loading')}</span>
           </div>
         </div>
       )}
@@ -126,7 +128,7 @@ const StreamerDashboardPage = () => {
                    <svg className="h-12 w-12 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
                 </div>
                 <p className="max-w-[200px] text-center text-sm font-medium leading-relaxed text-zinc-400">
-                  Запустите розыгрыш слева, чтобы видеть чат
+                  {t('streamerDashboard.chatHint')}
                 </p>
               </div>
             </div>
@@ -138,9 +140,9 @@ const StreamerDashboardPage = () => {
       {d.showSelectWinnerConfirm && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0a0b10]/80 p-4 backdrop-blur-md">
           <div className="relative w-full max-w-md rounded-3xl border border-white/[0.1] bg-[#16171d] p-8 shadow-[0_32px_64px_-16px_rgba(0,0,0,1)] ring-1 ring-white/[0.05]">
-            <h3 className="mb-2 text-xl font-black text-amber-400 uppercase tracking-tight">Выбрать сейчас?</h3>
+            <h3 className="mb-2 text-xl font-black text-amber-400 uppercase tracking-tight">{t('streamerDashboard.selectNowTitle')}</h3>
             <p className="mb-8 text-sm leading-relaxed text-zinc-500">
-              Розыгрыш запущен с таймером. Если выбрать победителя сейчас, таймер будет прерван, а розыгрыш завершится.
+              {t('streamerDashboard.selectNowBody')}
             </p>
             <div className="flex justify-end gap-3">
               <button
@@ -148,14 +150,14 @@ const StreamerDashboardPage = () => {
                 onClick={d.dismissSelectWinnerConfirm}
                 className="rounded-xl px-5 py-2.5 text-sm font-bold text-zinc-500 transition-colors hover:text-white"
               >
-                Отмена
+                {t('streamerDashboard.selectNowCancel')}
               </button>
               <button
                 type="button"
                 onClick={d.handleConfirmSelectWinner}
                 className="rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-black uppercase tracking-wider text-white shadow-lg shadow-emerald-900/20 transition-all hover:bg-emerald-500 active:scale-95"
               >
-                Выбрать
+                {t('streamerDashboard.selectNowConfirm')}
               </button>
             </div>
           </div>
@@ -176,7 +178,7 @@ const StreamerDashboardPage = () => {
         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636" />
         </svg>
-        Блок-лист
+        {t('streamerDashboard.blocklist')}
       </button>
 
       <BlockedUsersModal open={showBlocklistModal} onClose={() => setShowBlocklistModal(false)} />

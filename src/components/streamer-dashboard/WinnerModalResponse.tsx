@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { safeHref } from '../../utils/sanitize';
 import type { Winner } from '../../api/winners.api';
@@ -40,6 +41,7 @@ function linkifyText(text: string): ReactNode {
 }
 
 export default function WinnerModalResponse({ winner }: WinnerModalResponseProps) {
+  const { t } = useTranslation();
   const hasResponse = !!winner.responseMessage || !!winner.respondedAt;
 
   if (!hasResponse) {
@@ -51,7 +53,7 @@ export default function WinnerModalResponse({ winner }: WinnerModalResponseProps
         >
           <LottieScrollingIcon size={56} />
         </div>
-        <p className="text-xs text-zinc-500">Ожидаем ответ в чате…</p>
+        <p className="text-xs text-zinc-500">{t('winnerModalResponse.waiting')}</p>
       </div>
     );
   }

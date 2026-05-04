@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { format } from 'date-fns';
-import { ru } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
 import type { Giveaway } from '../../api/giveaways.api';
+import { dateFnsLocaleForUi } from '../../utils/dateFnsLocale';
 import { glassPanel, sectionTitleMuted } from './dashboardUi';
 
 interface GiveawayHistorySectionProps {
@@ -9,6 +10,8 @@ interface GiveawayHistorySectionProps {
 }
 
 export default function GiveawayHistorySection({ endedGiveaways }: GiveawayHistorySectionProps) {
+  const { t, i18n } = useTranslation();
+  const dfLocale = dateFnsLocaleForUi(i18n.language);
   const [open, setOpen] = useState(false);
   const titleId = useId();
 
@@ -30,7 +33,7 @@ export default function GiveawayHistorySection({ endedGiveaways }: GiveawayHisto
         onClick={() => setOpen(true)}
         className={`${glassPanel} group flex w-full shrink-0 items-center justify-between gap-3 px-4 py-2 text-left transition-all hover:bg-white/[0.02] active:scale-[0.99]`}
       >
-        <span className={sectionTitleMuted}>История розыгрышей</span>
+        <span className={sectionTitleMuted}>{t('giveawayHistory.title')}</span>
         <span className="flex items-center gap-2">
           {endedGiveaways.length > 0 && (
             <span className="rounded bg-white/[0.03] border border-white/5 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-zinc-600">
@@ -63,20 +66,22 @@ export default function GiveawayHistorySection({ endedGiveaways }: GiveawayHisto
           >
             <div className="relative flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.05] px-6 py-4 bg-white/[0.01]">
               <h2 id={titleId} className="text-xs font-black uppercase tracking-widest text-zinc-400">
-                История розыгрышей
+                {t('giveawayHistory.modalTitle')}
               </h2>
               <button
                 type="button"
                 onClick={close}
                 className="text-[10px] font-bold uppercase tracking-widest text-zinc-600 hover:text-white transition-colors"
               >
-                Закрыть
+                {t('giveawayHistory.close')}
               </button>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
               {endedGiveaways.length === 0 ? (
-                <p className="py-12 text-center text-[10px] font-bold uppercase tracking-widest text-zinc-800">Нет завершённых розыгрышей</p>
+                <p className="py-12 text-center text-[10px] font-bold uppercase tracking-widest text-zinc-800">
+                  {t('giveawayHistory.empty')}
+                </p>
               ) : (
                 <ul className="space-y-1 pr-1">
                   {endedGiveaways.map((g) => (
@@ -84,10 +89,12 @@ export default function GiveawayHistorySection({ endedGiveaways }: GiveawayHisto
                       key={g.id}
                       className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.03] bg-black/20 px-4 py-2.5 text-[11px] transition-all hover:bg-white/[0.02]"
                     >
-                      <span className="min-w-0 truncate font-bold text-zinc-300">{g.title || 'Розыгрыш'}</span>
+                      <span className="min-w-0 truncate font-bold text-zinc-300">
+                        {g.title || t('giveawayHistory.defaultTitle')}
+                      </span>
                       <div className="flex items-center gap-3 shrink-0">
                         <span className="tabular-nums text-[10px] font-medium text-zinc-600">
-                          {g.endedAt ? format(new Date(g.endedAt), 'dd.MM.yy', { locale: ru }) : '—'}
+                          {g.endedAt ? format(new Date(g.endedAt), 'dd.MM.yy', { locale: dfLocale }) : '—'}
                         </span>
                         {(g._count?.winners ?? 0) > 0 && (
                           <span className="rounded bg-twitch-purple/5 border border-twitch-purple/10 px-1.5 py-0.5 text-[10px] font-black text-twitch-purple">

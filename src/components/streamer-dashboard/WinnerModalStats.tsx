@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { getDurationSegments } from '../../utils/duration';
 import type { Winner } from '../../api/winners.api';
 import type { TwitchUserStats } from '../../api/public.api';
@@ -10,21 +11,19 @@ interface WinnerModalStatsProps {
   analyzingBot?: boolean;
 }
 
-const streamerName = (w: Winner) =>
-  w?.streamer?.twitchChannelName ?? w?.streamer?.twitchUsername ?? 'канал';
-
 const iconBox = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1';
 
 function InfoTooltip({ text, trustScore }: { text?: string; trustScore?: number }) {
+  const { t } = useTranslation();
   let content = text;
-  
+
   if (trustScore !== undefined) {
     if (trustScore >= 70) {
-      content = "Высокий уровень доверия (70-100). У пользователя нормальная активность в чате, аккаунт не новый и нет аномально частых побед. Скорее всего, это реальный зритель.";
+      content = t('winnerModalStats.trustHigh');
     } else if (trustScore >= 40) {
-      content = "Средний уровень доверия (40-69). Есть подозрительные факторы: низкая активность в чате, недавняя дата регистрации или повышенная частота выигрышей. Рекомендуется ручная проверка.";
+      content = t('winnerModalStats.trustMedium');
     } else {
-      content = "Низкий уровень доверия (0-39)! Обнаружены серьезные признаки автоматизации или накрутки: крайне редкие сообщения, подозрительно быстрая отправка текста или аномальная удачливость.";
+      content = t('winnerModalStats.trustLow');
     }
   }
 
@@ -74,6 +73,18 @@ export default function WinnerModalStats({
   statsForWinnerId,
   analyzingBot = false,
 }: WinnerModalStatsProps) {
+  const { t } = useTranslation();
+  const name =
+    winner?.streamer?.twitchChannelName ?? winner?.streamer?.twitchUsername ?? t('winnerModalStats.channelFallback');
+
+  const durationLabels = {
+    y: t('duration.y'),
+    mo: t('duration.mo'),
+    d: t('duration.d'),
+    h: t('duration.h'),
+    min: t('duration.min'),
+  };
+
   const isForThisWinner = statsForWinnerId === winner?.id;
   const showStats = winnerStats && isForThisWinner;
   if (!showStats) {
@@ -81,7 +92,9 @@ export default function WinnerModalStats({
     return (
       <div className="space-y-3">
         <div className="flex items-center justify-center rounded-2xl border border-white/[0.08] bg-black/35 p-10 backdrop-blur-sm">
-          <p className="text-sm text-zinc-500">{isError ? 'Не удалось загрузить статистику' : 'Загрузка...'}</p>
+          <p className="text-sm text-zinc-500">
+            {isError ? t('winnerModalStats.loadError') : t('winnerModalStats.loading')}
+          </p>
         </div>
         <WinnerTrustCard winner={winner} analyzingBot={analyzingBot} />
       </div>
@@ -89,7 +102,6 @@ export default function WinnerModalStats({
   }
 
   const s = winnerStats;
-  const name = streamerName(winner);
 
   return (
     <div className="grid grid-cols-2 gap-3">
@@ -106,12 +118,12 @@ export default function WinnerModalStats({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-400/95">
-                      Отслеживает <span className="normal-case">{name}</span>
+                      {t('winnerModalStats.followsChannel', { channel: name })}
                     </p>
-                    <InfoTooltip text="Как давно этот пользователь подписан (зафоллован) на ваш канал в Twitch." />
+                    <InfoTooltip text={t('winnerModalStats.followsSinceTooltip')} />
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {getDurationSegments(s.followedAt).map((seg, i) => (
+                    {getDurationSegments(s.followedAt, durationLabels).map((seg, i) => (
                       <span
                         key={`f-${seg.label}-${i}`}
                         className="inline-flex items-baseline gap-0.5 rounded-md bg-rose-500/20 px-2 py-0.5 font-mono text-sm text-rose-200"
@@ -136,12 +148,12 @@ export default function WinnerModalStats({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-400/95">
-                      Отслеживает <span className="normal-case">{name}</span>
+                      {t('winnerModalStats.followsChannel', { channel: name })}
                     </p>
-                    <InfoTooltip text="Как давно этот пользователь подписан (зафоллован) на ваш канал в Twitch." />
+                    <InfoTooltip text={t('winnerModalStats.followsSinceTooltip')} />
                   </div>
                   <p className="mt-1.5 inline-flex rounded-lg bg-rose-500/20 px-2.5 py-1 font-mono text-sm font-semibold text-rose-200">
-                    {s.followage} дн.
+                    {s.followage} {t('common.daysShort')}
                   </p>
                 </div>
               </div>
@@ -158,12 +170,12 @@ export default function WinnerModalStats({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-400/95">Аккаунт создан</p>
-              <InfoTooltip text="Общий возраст аккаунта пользователя на Twitch." />
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-400/95">{t('winnerModalStats.accountCreated')}</p>
+              <InfoTooltip text={t('winnerModalStats.accountCreatedTooltip')} />
             </div>
             {s.createdAt ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {getDurationSegments(s.createdAt).map((seg, i) => (
+                {getDurationSegments(s.createdAt, durationLabels).map((seg, i) => (
                   <span
                     key={`${seg.label}-${i}`}
                     className="inline-flex items-baseline gap-0.5 rounded-md bg-sky-500/20 px-2 py-0.5 font-mono text-sm text-sky-200"
@@ -174,7 +186,9 @@ export default function WinnerModalStats({
                 ))}
               </div>
             ) : (
-              <p className="mt-1 text-sm font-semibold text-sky-200">{s.accountAgeDays} дн.</p>
+              <p className="mt-1 text-sm font-semibold text-sky-200">
+                {s.accountAgeDays} {t('common.daysShort')}
+              </p>
             )}
           </div>
         </div>
@@ -193,12 +207,12 @@ export default function WinnerModalStats({
           <div className="min-w-0 flex-1">
             <div className="flex items-center">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400/95">
-                В чате <span className="normal-case">{name}</span>
+                {t('winnerModalStats.inChatChannel', { channel: name })}
               </p>
-              <InfoTooltip text="Количество сообщений, которые этот пользователь отправил в вашем чате за всё время." />
+              <InfoTooltip text={t('winnerModalStats.inChatTooltip')} />
             </div>
             <p className="mt-1.5 inline-flex rounded-lg bg-emerald-500/20 px-2.5 py-1 font-mono text-sm font-semibold text-emerald-200">
-              {s.messageCount ?? 0} сообщ.
+              {s.messageCount ?? 0} {t('winnerModalStats.messagesSuffix')}
             </p>
           </div>
         </div>
@@ -213,8 +227,8 @@ export default function WinnerModalStats({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-400/95">Побед</p>
-                <InfoTooltip text="Общее количество побед этого пользователя в розыгрышах на нашей платформе." />
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-400/95">{t('winnerModalStats.wins')}</p>
+                <InfoTooltip text={t('winnerModalStats.winsTooltip')} />
               </div>
               <p className="mt-1.5 inline-flex rounded-lg bg-amber-500/20 px-2.5 py-1 font-mono text-sm font-semibold text-amber-200">
                 {s.winCount ?? s.winsHistory?.length ?? 0}
@@ -237,8 +251,8 @@ export default function WinnerModalStats({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-violet-400/95">Участий</p>
-                <InfoTooltip text="Сколько раз этот пользователь принимал участие в розыгрышах (нажимал кнопку участия)." />
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-violet-400/95">{t('winnerModalStats.entries')}</p>
+                <InfoTooltip text={t('winnerModalStats.entriesTooltip')} />
               </div>
               <p className="mt-1.5 inline-flex rounded-lg bg-violet-500/20 px-2.5 py-1 font-mono text-sm font-semibold text-violet-200">
                 {s.participationCount}
@@ -248,18 +262,21 @@ export default function WinnerModalStats({
         </div>
       )}
       <WinnerTrustCard winner={winner} analyzingBot={analyzingBot} />
-      
-      {/* Карточка Ролей (Бейджи) */}
+
       {s.badges && s.badges.length > 0 && (
         <div className="col-span-2 relative flex flex-col rounded-xl border border-violet-500/25 bg-black/35 p-4 backdrop-blur-sm transition-colors hover:border-violet-400/40">
           <div className="relative flex items-center gap-3">
             <div className={`${iconBox} bg-violet-500/20 ring-violet-400/25`}>
               <svg className="h-6 w-6 text-violet-400" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"
+                />
               </svg>
             </div>
             <div className="flex-1">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-violet-400/95 text-left">Роли в канале</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-violet-400/95 text-left">{t('winnerModalStats.channelRoles')}</p>
               <div className="mt-2 flex flex-wrap gap-3">
                 {s.badges.map((badge, idx) => (
                   <div key={`${badge.setID}-${badge.version}-${idx}`} className="flex items-center gap-2 rounded-lg bg-violet-500/10 px-2.5 py-1.5 ring-1 ring-violet-500/20">

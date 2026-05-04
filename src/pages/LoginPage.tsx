@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/auth.api';
 import { VibeLootLogo } from '../components/VibeLootLogo';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { useTranslation } from 'react-i18next';
 
 const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'true';
 
@@ -19,6 +21,7 @@ function AlertIcon({ className }: { className?: string }) {
 }
 
 const LoginPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -57,6 +60,8 @@ const LoginPage = () => {
         }}
       />
 
+      <LanguageSwitcher className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6" size="md" />
+
       <div className="relative z-10 w-full max-w-md animate-page-in">
         <div className="rounded-2xl border border-white/[0.08] bg-zinc-900/55 p-8 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.04] backdrop-blur-xl sm:p-10">
           <div className="text-center">
@@ -66,10 +71,10 @@ const LoginPage = () => {
               </div>
             </div>
             <h1 className="mb-3 text-[1.65rem] font-semibold tracking-tight text-white sm:text-3xl">
-              Вход для стримера
+              {t('login.title')}
             </h1>
             <p className="mx-auto max-w-[22rem] text-sm leading-relaxed text-zinc-400">
-              Войдите через Twitch для продолжения
+              {t('login.subtitle')}
             </p>
             <div className="mx-auto mt-6 h-px max-w-[12rem] bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent" />
           </div>
@@ -79,14 +84,14 @@ const LoginPage = () => {
               <div className="flex flex-col gap-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] p-4 text-left text-sm leading-relaxed text-rose-100/95 backdrop-blur-sm">
                 <div className="flex gap-3">
                   <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-rose-400/90" />
-                  <p className="font-medium">Не удалось завершить вход. Обратитесь к администратору.</p>
+                  <p className="font-medium">{t('login.authFailedTitle')}</p>
                 </div>
                 <p className="pl-8 text-[0.8125rem] leading-relaxed text-rose-200/85">
-                  Обычный зритель? Войдите с{' '}
+                  {t('login.authFailedViewerHint')}{' '}
                   <Link className="text-cyan-300 underline underline-offset-2 hover:text-cyan-200" to="/">
-                    главной страницы
+                    {t('login.authFailedViewerHintHome')}
                   </Link>
-                  {' — там отдельный вход для зрителя.'}
+                  {t('login.authFailedViewerSuffix')}
                 </p>
                 {DEV_MODE && detailParam && (
                   <p className="rounded-lg border border-rose-500/15 bg-black/25 p-2.5 font-mono text-xs text-rose-200/90 break-words">
@@ -100,12 +105,12 @@ const LoginPage = () => {
               <div className="flex flex-col gap-2 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] p-4 text-left text-sm leading-relaxed text-rose-100/95 backdrop-blur-sm">
                 <div className="flex gap-3">
                   <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-rose-400/90" />
-                  <p className="font-medium">
-                    Не удалось войти через Twitch. Попробуйте ещё раз или обратитесь к администратору.
-                  </p>
+                  <p className="font-medium">{t('login.oauthFailedTitle')}</p>
                 </div>
                 {DEV_MODE && hint && (
-                  <p className="pl-8 text-xs text-amber-200/90 break-words">Ответ Twitch: {decodeURIComponent(hint)}</p>
+                  <p className="pl-8 text-xs text-amber-200/90 break-words">
+                    {t('login.oauthHintDev')} {decodeURIComponent(hint)}
+                  </p>
                 )}
               </div>
             )}
@@ -122,18 +127,18 @@ const LoginPage = () => {
                 <svg className="h-5 w-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
                   <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
                 </svg>
-                Войти через Twitch
+                {t('login.signInTwitch')}
               </span>
             </button>
 
             {DEV_MODE && (
               <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
-                <p className="mb-3 text-sm text-emerald-200/90">Режим разработки активен</p>
+                <p className="mb-3 text-sm text-emerald-200/90">{t('login.devModeActive')}</p>
                 <Link
                   to="/streamer/dashboard"
                   className="inline-flex rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
                 >
-                  Перейти в панель стримера (без авторизации)
+                  {t('login.devSkipAuth')}
                 </Link>
               </div>
             )}
@@ -143,7 +148,7 @@ const LoginPage = () => {
                 to="/privacy"
                 className="text-zinc-400 transition-colors hover:text-cyan-300/90 hover:underline hover:underline-offset-4"
               >
-                Политика конфиденциальности
+                {t('login.privacyLink')}
               </Link>
             </p>
           </div>
