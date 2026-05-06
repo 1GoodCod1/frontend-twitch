@@ -13,6 +13,7 @@ const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
 const StreamerDashboardPage = lazy(() => import('./pages/StreamerDashboardPage'));
 const WinnerResponsePage = lazy(() => import('./pages/WinnerResponsePage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const WinnerSubscriptionsPage = lazy(() => import('./pages/WinnerSubscriptionsPage'));
 const ViewerDashboardPage = lazy(() => import('./pages/ViewerDashboardPage'));
@@ -161,6 +162,7 @@ function App() {
           {/* Публичные маршруты */}
           <Route path="/" element={<PublicPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/streamer/login" element={<LoginPage />} />
           <Route path="/winner/:token" element={<WinnerResponsePage />} />

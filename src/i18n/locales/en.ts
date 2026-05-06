@@ -484,4 +484,59 @@ export const en = {
 
     homeLink: '← Back to home',
   },
+  terms: {
+    updated: 'Last updated: May 5, 2026',
+    title: 'Terms of Service',
+    intro:
+      'These Terms of Service ("Terms") govern your use of VibeLoot — the website at vibeloot.live and the VibeLoot Twitch Extension (collectively, the "Service"). By using the Service you agree to these Terms. If you do not agree, do not use the Service.',
+
+    s1Title: '1. Who can use the Service',
+    s1Body:
+      'You must be at least 13 years old, or the age of digital consent in your country, whichever is higher. By using the Service you confirm that you meet this requirement and that you comply with the Twitch Terms of Service and Community Guidelines. Streamers must own the Twitch channel they connect to VibeLoot.',
+
+    s2Title: '2. What VibeLoot does',
+    s2Body:
+      'VibeLoot helps Twitch streamers run giveaways and helps viewers participate in them. Streamers configure giveaway rules (entry method, eligibility, duration, number of winners) on vibeloot.live or in the Extension live config panel. Viewers join either by typing a configured keyword in chat or by clicking Join in the Extension panel. Winners are picked randomly from the eligible pool by the Service.',
+
+    s3Title: '3. Your responsibilities as a streamer',
+    s3li1: 'You are solely responsible for any prize you offer in your giveaway, for fulfilling it, and for any taxes, fees, or legal obligations that arise from it;',
+    s3li2: 'You must comply with all applicable laws and Twitch policies — including those covering giveaways, sweepstakes, gambling, alcohol, and prohibited goods;',
+    s3li3: 'You must not use VibeLoot to run paid-entry, lottery-like, or gambling-style promotions where local law forbids them;',
+    s3li4: 'Your giveaway rules and prize must be clearly described to viewers before they enter;',
+    s3li5: 'You authorize VibeLoot to use your Twitch OAuth tokens solely to call the Twitch API on your behalf for the features you enable.',
+
+    s4Title: '4. Your responsibilities as a viewer',
+    s4Body:
+      'Use of the Service is free for viewers. You must not attempt to manipulate giveaway outcomes — through automation, bots, multiple accounts, identity spoofing, or any other means. We may exclude entries we determine to be abusive, and we cooperate with Twitch on enforcement. Winning a giveaway does not create an obligation between VibeLoot and you; the prize obligation is solely between the streamer and the winner.',
+
+    s5Title: '5. No guarantee of winners or prizes',
+    s5Body:
+      'VibeLoot is a tool that helps streamers select winners. We do not provide prizes, do not hold prize funds, and do not guarantee that a streamer will deliver any promised prize. Disputes about prizes must be resolved between the streamer and the winner. We are not a party to that relationship.',
+
+    s6Title: '6. Acceptable use',
+    s6Body:
+      'You must not abuse the Service: do not attempt to gain unauthorized access, do not interfere with infrastructure, do not scrape data en masse, do not impersonate other users, and do not use the Service to harass, defraud, or distribute illegal content. We may suspend or terminate access at any time for breach of these Terms or applicable law.',
+
+    s7Title: '7. Intellectual property',
+    s7Body:
+      'The VibeLoot name, logo, source code, design, and content are owned by us. We grant you a limited, non-exclusive, non-transferable license to use the Service as provided, for personal or streaming-channel use. You retain ownership of content you submit (chat messages, prize descriptions, winner notes), and you grant us a non-exclusive license to host and display that content as needed to operate the Service.',
+
+    s8Title: '8. Service availability and changes',
+    s8Body:
+      'We aim to keep the Service available and reliable, but we do not guarantee uninterrupted operation. We may add, modify, or remove features at any time, including features that depend on Twitch APIs that change outside our control. We will give reasonable notice of significant changes when practical.',
+
+    s9Title: '9. Disclaimer and limitation of liability',
+    s9Body:
+      'The Service is provided "as is" without warranties of any kind, express or implied. To the maximum extent permitted by law, VibeLoot is not liable for indirect, incidental, special, or consequential damages, lost profits, or lost data arising from your use of the Service. Our total liability to you for any claim is limited to the amount you paid us in the twelve (12) months before the claim — which, for free use of the Service, is zero.',
+
+    s10Title: '10. Privacy',
+    s10Body: 'Your use of the Service is also governed by our Privacy Policy at',
+    s10BodyAfter: '. Please read it to understand how we process personal data.',
+
+    s11Title: '11. Termination, governing law, and changes',
+    s11Body:
+      'You may stop using the Service at any time. We may suspend or terminate your access for breach of these Terms or applicable law. These Terms are governed by the laws of the operator\'s jurisdiction; disputes that cannot be resolved informally will be handled by the competent courts of that jurisdiction. We may update these Terms; the current version is always at vibeloot.live/terms. Continued use after changes means you accept the updated version unless the law requires otherwise. Contact: support@vibeloot.live.',
+
+    homeLink: '← Back to home',
+  },
 } as const;
