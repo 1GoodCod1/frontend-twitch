@@ -167,6 +167,9 @@ export const en = {
     extendMin: '+{{n}}m',
     toArchive: 'To archive',
     durationSuffix: '{{n}}m',
+    joinedHeading: 'Joined',
+    poolCaption: '{{eligible}} eligible for draw',
+    participantCountsTitle: 'Joined: {{joined}} — eligible for draw: {{eligible}}',
   },
   winnersHistory: {
     title: 'Winner history',
@@ -425,72 +428,60 @@ export const en = {
     hype_train: 'Hype',
   },
   privacy: {
-    updated: 'Last updated: April 19, 2026',
+    updated: 'Last updated: May 5, 2026',
     title: 'Privacy policy',
     intro:
-      'This policy describes what personal data may be processed when using the web service for running giveaways and displaying statistics related to Twitch channels (the “Service”). By using the Service you acknowledge that you have read this document.',
-    s1Title: '1. Who processes data',
+      'VibeLoot is a giveaway platform for Twitch streamers and viewers. It consists of the website at vibeloot.live (streamer dashboard) and the VibeLoot Twitch Extension (viewer panel installed on a streamer\'s channel). This policy explains what data we process, why, and your rights. By using VibeLoot you acknowledge that you have read this document.',
+
+    s1Title: '1. Who we are',
     s1Body:
-      'The personal data controller for the Service is the person or organization responsible for operating this deployed instance (site owner / administrator). Contact the administrator for privacy-related questions.',
-    s2Title: '2. Cookies, session, and sign-in',
+      'The data controller is the operator of VibeLoot. For privacy questions, data access requests, or to exercise your rights, contact: privacy@vibeloot.live.',
+
+    s2Title: '2. Data we collect',
+    s2p1Strong: 'Streamer account data.',
     s2p1:
-      'When you sign in as a streamer with Twitch, the site needs to remember you so the panel and giveaways work without signing in on every page. This is not for advertising — only authentication and security.',
-    s2p2Strong: 'How you are recognized after sign-in.',
+      'When a streamer signs in with Twitch on vibeloot.live, we receive Twitch user ID, login, display name, avatar, and email (if granted), plus OAuth access/refresh tokens. Tokens are encrypted at rest and used only to call the Twitch Helix API on behalf of the streamer.',
+    s2p2Strong: 'Viewer data (Twitch Extension).',
     s2p2:
-      'A small service file may be stored in your browser (often called a “cookie”). It holds a protected key so the server knows it is you. Page scripts cannot read this key — by design, to reduce impersonation risk.',
-    s2p3Strong: 'Where else the session lives.',
+      'When you open the VibeLoot Extension on a channel, Twitch provides an opaque user identifier and channel context. Your real Twitch user ID is shared with the Extension only if you explicitly tap "Share Identity" inside the panel. Without that consent, we cannot link your participation across sessions.',
+    s2p3Strong: 'Giveaway participation.',
     s2p3:
-      'A copy of session data is kept on the server to verify sign-in and revoke access if activity looks suspicious. Sessions expire after inactivity depending on site settings.',
-    s2p4Strong: 'Sessions may refresh.',
+      'When you join a giveaway (via chat keyword or panel), we store: your Twitch user ID, username, the giveaway you joined, eligibility checks performed (follower duration, subscription status, etc.), and the timestamp. Winners are stored together with their response messages sent through the personal winner link.',
+    s2p4Strong: 'Technical data.',
     s2p4:
-      'While you use the Service, sign-in may be quietly extended so you are not logged out too early. If you click “log out”, both the browser file and server-side session are usually cleared.',
-    s2p5Strong: 'Other browser storage.',
-    s2p5:
-      'The site may store tiny service markers in browser memory (for example to skip an extra check once while navigating). This does not replace normal sign-in — protected sign-in still uses the method above.',
-    s2p6Strong: 'How to sign out properly.',
-    s2p6:
-      'Prefer clicking log out inside the Service. If you only erase site data in browser settings, local service data is removed, but logging out in the Service still best ensures the server ends the session.',
-    s3Title: '3. Data we may collect',
-    s3i1Strong: 'Twitch account data (streamers).',
-    s3i1:
-      'Sign-in with Twitch may process Twitch user id, display name, login, avatar, and other data Twitch provides when you authorize access.',
-    s3i2Strong: 'Session and technical data.',
-    s3i2Intro: 'How sign-in and “remembering” you works is described in',
-    s3i2Rest:
-      '. Additionally, when the site runs, ordinary technical information may be recorded (for example IP address and browser details) — reasonably, to protect the Service and fix outages.',
-    s3i3Strong: 'Giveaway and chat data.',
-    s3i3: 'Information about active and ended giveaways, participants, winners, messages, and actions on the platform.',
-    s3i4Strong: 'Public statistics.',
-    s3i4:
-      'Public pages may show Twitch profile data (username, avatar, etc.) and aggregated giveaway participation stats from open sections of the Service.',
-    s3i5Strong: 'Winner messages.',
-    s3i5:
-      'Text you send the streamer via a personal link after winning is stored to deliver it to the recipient (streamer).',
-    s4Title: '4. Processing purposes',
-    s4li1: 'Providing Service features (authentication, streamer panel, giveaways, notifications);',
-    s4li2: 'Displaying public profiles and statistics;',
-    s4li3: 'Security and abuse prevention;',
-    s4li4: 'Legal compliance.',
-    s5Title: '5. Legal bases',
+      'Standard server logs (IP address, user agent, request timestamps) are kept for security and abuse prevention. Extension iframe traffic is proxied by Twitch — we do not see your IP from the Extension itself.',
+
+    s3Title: '3. How we use data',
+    s3li1: 'Run giveaways: validate entries against streamer-defined rules, draw winners, deliver winner notifications;',
+    s3li2: 'Operate the streamer dashboard (authentication, statistics, history);',
+    s3li3: 'Display public channel pages and aggregated giveaway stats;',
+    s3li4: 'Detect and prevent abuse (spam, duplicate entries, fraud);',
+    s3li5: 'Comply with legal obligations.',
+
+    s4Title: '4. Sharing with third parties',
+    s4Body:
+      'We share data only as required to operate the Service: with Twitch Interactive, Inc. (sign-in, Helix API calls, Extension PubSub) under Twitch\'s privacy policy, and with our infrastructure providers (hosting, database, monitoring) acting as processors under contract. We do not sell personal data and do not use it for advertising.',
+
+    s5Title: '5. Cookies and browser storage',
     s5Body:
-      'Processing may rely on your consent (including Twitch sign-in and forms), performance of terms, and legitimate interests of the operator (security, anonymized service analytics where applicable).',
-    s6Title: '6. Sharing with third parties',
+      'On vibeloot.live we use a single HTTP-only session cookie for authentication and a server-side session record. The Extension uses Twitch\'s built-in JWT helper — no first-party cookies are set by VibeLoot inside the Extension. We do not use advertising or tracking cookies.',
+
+    s6Title: '6. Retention',
     s6Body:
-      'Data may be shared with Twitch Interactive, Inc. and processed under Twitch’s privacy policy when using Twitch sign-in and API integrations. Other providers (hosting, analytics) may act as processors for the administrator.',
-    s7Title: '7. Retention',
+      'Streamer accounts and giveaway records are kept while your account is active. You can request deletion at any time via privacy@vibeloot.live. Security logs are retained up to 90 days. Backups are rotated within 30 days.',
+
+    s7Title: '7. Your rights',
     s7Body:
-      'Personal data is kept no longer than necessary for the purposes above unless a longer period is required by law. Exact periods may depend on administrator settings and data type (security logs, giveaway archives).',
-    s8Title: '8. Your rights',
+      'Depending on your jurisdiction (GDPR, CCPA, and similar laws) you may request access to, correction, deletion, export, or restriction of processing of your personal data, and object to processing. Contact privacy@vibeloot.live — we respond within 30 days.',
+
+    s8Title: '8. Children',
     s8Body:
-      'Depending on applicable law you may have rights to access, rectify, erase, restrict, object, and port data. Contact the Service administrator to exercise these rights.',
-    s9Title: '9. Children',
-    s9Body:
-      'The Service is not intended for children below the age of valid consent in your jurisdiction. If you believe we obtained a child’s data without proper consent, contact the administrator.',
-    s10Title: '10. Changes',
-    s10Body:
-      'We may update this policy. The current version is always available at',
-    s10BodyAfter: 'Continued use after changes means you accept the updated version unless law requires otherwise.',
+      'VibeLoot is not directed at children under 13 (or the age of digital consent in your country). If you believe a child has provided us data without proper consent, contact privacy@vibeloot.live and we will delete it promptly.',
+
+    s9Title: '9. Changes',
+    s9Body: 'We may update this policy. The current version is always available at',
+    s9BodyAfter: '. Continued use after changes means you accept the updated version unless the law requires otherwise.',
+
     homeLink: '← Back to home',
-    section2Link: 'section 2',
   },
 } as const;

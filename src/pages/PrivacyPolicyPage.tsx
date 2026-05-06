@@ -1,30 +1,17 @@
-import { useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { VibeLootLogo } from '../components/VibeLootLogo';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 
-const Section = ({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) => (
-  <section className="mb-10 scroll-mt-24" id={id}>
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <section className="mb-10">
     <h2 className="text-lg font-semibold text-white mb-3">{title}</h2>
     <div className="text-gray-400 text-sm leading-relaxed space-y-3">{children}</div>
   </section>
 );
 
 const PrivacyPolicyPage = () => {
-  const { hash, pathname } = useLocation();
   const { t } = useTranslation();
-
-  useEffect(() => {
-    if (pathname !== '/privacy' || !hash) return;
-    const id = hash.replace(/^#/, '');
-    if (!id) return;
-    const idFrame = requestAnimationFrame(() => {
-      const el = document.getElementById(id);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    return () => cancelAnimationFrame(idFrame);
-  }, [hash, pathname]);
 
   return (
     <div className="min-h-screen bg-twitch-dark">
@@ -46,8 +33,10 @@ const PrivacyPolicyPage = () => {
           <p>{t('privacy.s1Body')}</p>
         </Section>
 
-        <Section title={t('privacy.s2Title')} id="privacy-cookies-session">
-          <p>{t('privacy.s2p1')}</p>
+        <Section title={t('privacy.s2Title')}>
+          <p>
+            <strong className="text-gray-300">{t('privacy.s2p1Strong')}</strong> {t('privacy.s2p1')}
+          </p>
           <p>
             <strong className="text-gray-300">{t('privacy.s2p2Strong')}</strong> {t('privacy.s2p2')}
           </p>
@@ -57,46 +46,20 @@ const PrivacyPolicyPage = () => {
           <p>
             <strong className="text-gray-300">{t('privacy.s2p4Strong')}</strong> {t('privacy.s2p4')}
           </p>
-          <p>
-            <strong className="text-gray-300">{t('privacy.s2p5Strong')}</strong> {t('privacy.s2p5')}
-          </p>
-          <p>
-            <strong className="text-gray-300">{t('privacy.s2p6Strong')}</strong> {t('privacy.s2p6')}
-          </p>
         </Section>
 
         <Section title={t('privacy.s3Title')}>
           <ul className="list-disc pl-5 space-y-2">
-            <li>
-              <strong className="text-gray-300">{t('privacy.s3i1Strong')}</strong> {t('privacy.s3i1')}
-            </li>
-            <li>
-              <strong className="text-gray-300">{t('privacy.s3i2Strong')}</strong>{' '}
-              {t('privacy.s3i2Intro')}{' '}
-              <Link to="/privacy#privacy-cookies-session" className="text-twitch-purple hover:text-purple-400">
-                {t('privacy.section2Link')}
-              </Link>
-              {t('privacy.s3i2Rest')}
-            </li>
-            <li>
-              <strong className="text-gray-300">{t('privacy.s3i3Strong')}</strong> {t('privacy.s3i3')}
-            </li>
-            <li>
-              <strong className="text-gray-300">{t('privacy.s3i4Strong')}</strong> {t('privacy.s3i4')}
-            </li>
-            <li>
-              <strong className="text-gray-300">{t('privacy.s3i5Strong')}</strong> {t('privacy.s3i5')}
-            </li>
+            <li>{t('privacy.s3li1')}</li>
+            <li>{t('privacy.s3li2')}</li>
+            <li>{t('privacy.s3li3')}</li>
+            <li>{t('privacy.s3li4')}</li>
+            <li>{t('privacy.s3li5')}</li>
           </ul>
         </Section>
 
         <Section title={t('privacy.s4Title')}>
-          <ul className="list-disc pl-5 space-y-2">
-            <li>{t('privacy.s4li1')}</li>
-            <li>{t('privacy.s4li2')}</li>
-            <li>{t('privacy.s4li3')}</li>
-            <li>{t('privacy.s4li4')}</li>
-          </ul>
+          <p>{t('privacy.s4Body')}</p>
         </Section>
 
         <Section title={t('privacy.s5Title')}>
@@ -116,16 +79,12 @@ const PrivacyPolicyPage = () => {
         </Section>
 
         <Section title={t('privacy.s9Title')}>
-          <p>{t('privacy.s9Body')}</p>
-        </Section>
-
-        <Section title={t('privacy.s10Title')}>
           <p>
-            {t('privacy.s10Body')}{' '}
+            {t('privacy.s9Body')}{' '}
             <Link to="/privacy" className="text-twitch-purple hover:text-purple-400">
-              /privacy
+              vibeloot.live/privacy
             </Link>
-            {t('privacy.s10BodyAfter')}
+            {t('privacy.s9BodyAfter')}
           </p>
         </Section>
 

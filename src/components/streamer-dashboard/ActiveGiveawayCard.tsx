@@ -5,7 +5,10 @@ import { glassNested } from './dashboardUi';
 
 interface ActiveGiveawayCardProps {
   giveaway: Giveaway;
-  participantCount: number;
+  /** Все, кто зашёл в розыгрыш (Redis SET / БД) */
+  participantJoined: number;
+  /** Пул для жеребьёвки после правил */
+  participantEligible: number;
   timerRemaining: string;
   wonCount: number;
   isExtending: boolean;
@@ -27,7 +30,8 @@ function resolveWinnersCount(g: Giveaway): number {
 
 export default function ActiveGiveawayCard({
   giveaway,
-  participantCount,
+  participantJoined,
+  participantEligible,
   timerRemaining,
   wonCount,
   isExtending,
@@ -55,7 +59,7 @@ export default function ActiveGiveawayCard({
   const hasDuration = (giveaway.duration ?? 0) > 0;
   const endedAt = giveaway.endedAt ? new Date(giveaway.endedAt).getTime() : 0;
   const hasTimerNotExpired = hasDuration && endedAt > Date.now();
-  const canSelectMore = !allWinnersSelected && (participantCount > 0 || hasTimerNotExpired);
+  const canSelectMore = !allWinnersSelected && (participantEligible > 0 || hasTimerNotExpired);
 
   const buttonLabel =
     winnersCount === 1
@@ -86,9 +90,25 @@ export default function ActiveGiveawayCard({
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <div className="flex flex-col items-end">
-            <span className="text-lg font-black tabular-nums text-twitch-purple">
-              {formatParticipantCount(participantCount, countLocale)}
+          <div className="flex flex-col items-end gap-0.5 shrink-0">
+            <div
+              className="flex flex-col items-end"
+              title={t('activeGiveawayCard.participantCountsTitle', {
+                joined: formatParticipantCount(participantJoined, countLocale),
+                eligible: formatParticipantCount(participantEligible, countLocale),
+              })}
+            >
+              <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-500 leading-none">
+                {t('activeGiveawayCard.joinedHeading')}
+              </span>
+              <span className="text-lg font-black tabular-nums text-twitch-purple leading-tight mt-1">
+                {formatParticipantCount(participantJoined, countLocale)}
+              </span>
+            </div>
+            <span className="text-[9px] font-medium text-zinc-600 tabular-nums text-right max-w-[9.5rem] leading-tight">
+              {t('activeGiveawayCard.poolCaption', {
+                eligible: formatParticipantCount(participantEligible, countLocale),
+              })}
             </span>
           </div>
 

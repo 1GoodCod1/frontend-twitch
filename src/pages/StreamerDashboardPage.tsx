@@ -82,7 +82,7 @@ const StreamerDashboardPage = () => {
         >
           <ActiveGiveawaysSection
             activeGiveaways={d.activeGiveaways}
-            getParticipantCount={d.getParticipantCount}
+            getParticipantLobby={d.getParticipantLobby}
             getTimerRemaining={d.getTimerRemaining}
             getWonCount={d.getWonCount}
             isExtending={d.isExtending}

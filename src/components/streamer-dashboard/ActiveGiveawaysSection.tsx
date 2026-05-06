@@ -5,7 +5,7 @@ import { glassPanel, sectionTitleMuted } from './dashboardUi';
 
 interface ActiveGiveawaysSectionProps {
   activeGiveaways: Giveaway[];
-  getParticipantCount: (giveawayId: string) => number;
+  getParticipantLobby: (giveawayId: string) => { joined: number; eligible: number };
   getTimerRemaining: (giveawayId: string) => string;
   getWonCount: (giveawayId: string) => number;
   isExtending: boolean;
@@ -21,7 +21,7 @@ interface ActiveGiveawaysSectionProps {
 
 export default function ActiveGiveawaysSection({
   activeGiveaways,
-  getParticipantCount,
+  getParticipantLobby,
   getTimerRemaining,
   getWonCount,
   isExtending,
@@ -55,23 +55,27 @@ export default function ActiveGiveawaysSection({
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          {activeGiveaways.map((g) => (
-            <ActiveGiveawayCard
-              key={g.id}
-              giveaway={g}
-              participantCount={getParticipantCount(g.id)}
-              timerRemaining={getTimerRemaining(g.id)}
-              wonCount={getWonCount(g.id)}
-              isExtending={isExtending}
-              isEnding={isEnding}
-              isDeleting={deletingGiveawayId === g.id}
-              canDeleteGiveaway={getWonCount(g.id) === 0}
-              onSelectWinner={() => onSelectWinner(g.id)}
-              onExtend={(mins) => onExtend(g.id, mins)}
-              onEnd={() => onEndGiveaway(g.id)}
-              onDelete={() => onDeleteGiveaway(g.id)}
-            />
-          ))}
+          {activeGiveaways.map((g) => {
+            const lobby = getParticipantLobby(g.id);
+            return (
+              <ActiveGiveawayCard
+                key={g.id}
+                giveaway={g}
+                participantJoined={lobby.joined}
+                participantEligible={lobby.eligible}
+                timerRemaining={getTimerRemaining(g.id)}
+                wonCount={getWonCount(g.id)}
+                isExtending={isExtending}
+                isEnding={isEnding}
+                isDeleting={deletingGiveawayId === g.id}
+                canDeleteGiveaway={getWonCount(g.id) === 0}
+                onSelectWinner={() => onSelectWinner(g.id)}
+                onExtend={(mins) => onExtend(g.id, mins)}
+                onEnd={() => onEndGiveaway(g.id)}
+                onDelete={() => onDeleteGiveaway(g.id)}
+              />
+            );
+          })}
         </div>
       )}
     </section>

@@ -15,7 +15,7 @@ import { useMessageBatcher } from './socket/useMessageBatcher';
 import type { ChatMessage, SocketContextValue } from './socket/types';
 
 // Реэкспорт типов и контекста для обратной совместимости с потребителями.
-export type { ChatMessage, ChatMessagePart, SocketContextValue } from './socket/types';
+export type { ChatMessage, ChatMessagePart, SocketContextValue, GiveawayParticipantStats } from './socket/types';
 
 export const SocketContext = createContext<SocketContextValue | null>(null);
 
@@ -38,6 +38,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   // === Счётчики участников ===
   const [participantCount, setParticipantCount] = useState(0);
   const [participantCountByGiveaway, setParticipantCountByGiveaway] = useState<Record<string, number>>({});
+  const [participantStatsByGiveaway, setParticipantStatsByGiveaway] = useState<
+    Record<string, { joined: number; eligible: number }>
+  >({});
 
   // === Сообщения чата (батчинг + дедупликация + sliding window) ===
   const batcher = useMessageBatcher();
@@ -102,13 +105,28 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       // --- Участники ---
       s.on('participant-joined', () => {});
       s.on('participants-joined-batch', () => {});
-      s.on('participant-count', (data: { count: number; giveawayId?: string }) => {
-        if (data.giveawayId != null) {
-          setParticipantCountByGiveaway((prev) => ({ ...prev, [data.giveawayId!]: data.count }));
-        } else {
-          setParticipantCount(data.count);
-        }
-      });
+      s.on(
+        'participant-count',
+        (data: { count?: number; eligible?: number; joined?: number; giveawayId?: string }) => {
+          const eligibleVal =
+            typeof data.eligible === 'number'
+              ? data.eligible
+              : typeof data.count === 'number'
+                ? data.count
+                : 0;
+          const joinedVal = typeof data.joined === 'number' ? data.joined : eligibleVal;
+          if (data.giveawayId != null) {
+            const gid = String(data.giveawayId);
+            setParticipantCountByGiveaway((prev) => ({ ...prev, [gid]: eligibleVal }));
+            setParticipantStatsByGiveaway((prev) => ({
+              ...prev,
+              [gid]: { eligible: eligibleVal, joined: Math.max(joinedVal, eligibleVal) },
+            }));
+          } else {
+            setParticipantCount(eligibleVal);
+          }
+        },
+      );
 
       // --- Жизненный цикл розыгрыша ---
       s.on('giveaway-started', () => {
@@ -117,9 +135,14 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       s.on('giveaway-ended', (data: { giveawayId?: string }) => {
         // Очищаем счётчик завершённого розыгрыша
         if (data?.giveawayId) {
+          const gid = data.giveawayId;
           setParticipantCountByGiveaway((prev) => {
-            const { [data.giveawayId!]: _, ...rest } = prev;
+            const { [gid]: _, ...rest } = prev;
             return rest;
+          });
+          setParticipantStatsByGiveaway((prev) => {
+            const { [gid]: __, ...statsRest } = prev;
+            return statsRest;
           });
         }
         onGiveawayEndedRef.current?.({ giveawayId: data?.giveawayId ?? '' });
@@ -180,6 +203,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     if (!sock) return;
     resetBatcher();
     setParticipantCountByGiveaway({});
+    setParticipantStatsByGiveaway({});
     clearBatcherMessages();
     if (sock.connected) {
       sock.emit('join-streamer-chat');
@@ -208,6 +232,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     clearBatcherMessages();
     setParticipantCount(0);
     setParticipantCountByGiveaway({});
+    setParticipantStatsByGiveaway({});
   }, [clearBatcherMessages]);
 
   // === Контекст-значение ===
@@ -219,6 +244,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       messages,
       participantCount,
       participantCountByGiveaway,
+      participantStatsByGiveaway,
       joinRoom,
       leaveRoom,
       joinStreamerChat,
@@ -235,6 +261,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       messages,
       participantCount,
       participantCountByGiveaway,
+      participantStatsByGiveaway,
       joinRoom,
       leaveRoom,
       joinStreamerChat,

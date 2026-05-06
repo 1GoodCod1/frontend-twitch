@@ -9,6 +9,7 @@ export interface UseSocketReturn {
   messages: ReturnType<typeof useSocketContext>['messages'];
   participantCount: number;
   participantCountByGiveaway: Record<string, number>;
+  participantStatsByGiveaway: Record<string, { joined: number; eligible: number }>;
   joinRoom: (giveawayId: string) => void;
   leaveRoom: (giveawayId: string) => void;
   joinStreamerChat: () => void;
@@ -74,6 +75,7 @@ export function useSocket(options?: UseSocketOptions): UseSocketReturn {
     messages: ctx.messages,
     participantCount: ctx.participantCount,
     participantCountByGiveaway: ctx.participantCountByGiveaway,
+    participantStatsByGiveaway: ctx.participantStatsByGiveaway,
     joinRoom: ctx.joinRoom,
     leaveRoom: ctx.leaveRoom,
     joinStreamerChat: ctx.joinStreamerChat,

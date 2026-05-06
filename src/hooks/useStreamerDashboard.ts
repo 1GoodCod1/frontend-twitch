@@ -94,7 +94,7 @@ export function useStreamerDashboard() {
     };
   }, []);
 
-  const { joinStreamerChat, leaveStreamerChat, participantCountByGiveaway, isConnected } = useSocket({
+  const { joinStreamerChat, leaveStreamerChat, participantStatsByGiveaway, isConnected } = useSocket({
     onWinnerResponded: (data) => void fetchWinner(data.winnerId),
     onGiveawayEnded: (data) => {
       if (!data.giveawayId) return;
@@ -280,11 +280,17 @@ export function useStreamerDashboard() {
   const keyword = (firstActive?.settings?.keyword as string) ?? formData.keyword ?? '+';
   const hasActiveGiveaway = activeGiveaways.length > 0;
 
-  function getParticipantCount(giveawayId: string): number {
+  function getParticipantLobby(giveawayId: string): { joined: number; eligible: number } {
     const g = giveaways.find((x) => x.id === giveawayId);
-    const apiCount = g?._count?.participants ?? 0;
-    const fromSocket = participantCountByGiveaway[giveawayId];
-    return Math.max(fromSocket ?? 0, apiCount);
+    const apiJoined = g?._count?.participants ?? 0;
+    const s = participantStatsByGiveaway[giveawayId];
+    const joined = Math.max(s?.joined ?? 0, apiJoined);
+    const eligible = s !== undefined ? s.eligible : joined;
+    return { joined, eligible };
+  }
+
+  function getParticipantCount(giveawayId: string): number {
+    return getParticipantLobby(giveawayId).joined;
   }
 
   function getTimerRemaining(giveawayId: string): string {
@@ -681,6 +687,7 @@ export function useStreamerDashboard() {
     endedWinners,
     endedGiveaways,
     getParticipantCount,
+    getParticipantLobby,
     getTimerRemaining,
     hasWinnerForGiveaway,
     getWonCount,

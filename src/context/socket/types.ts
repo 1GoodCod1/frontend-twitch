@@ -24,13 +24,17 @@ export interface ChatMessage {
   messageParts?: ChatMessagePart[];
 }
 
+export type GiveawayParticipantStats = { joined: number; eligible: number };
+
 export interface SocketContextValue {
   socket: Socket | null;
   isConnected: boolean;
   messages: ChatMessage[];
   participantCount: number;
-  /** При едином чате (join-streamer-chat) — счётчики по розыгрышам */
+  /** Eligible count по giveawayId — для обратной совместимости; источник тот же, что participantStatsByGiveaway[].eligible */
   participantCountByGiveaway: Record<string, number>;
+  /** joined vs eligible после варианта A (синхронные правила на draw). */
+  participantStatsByGiveaway: Record<string, GiveawayParticipantStats>;
   joinRoom: (giveawayId: string) => void;
   leaveRoom: (giveawayId: string) => void;
   joinStreamerChat: () => void;
