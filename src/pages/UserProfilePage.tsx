@@ -79,7 +79,7 @@ export default function UserProfilePage() {
 
   const statCards = [
     { label: t('userProfile.statAge'), val: `${userStats.accountAgeDays} ${t('common.daysShort')}`, icon: '📅' },
-    { label: t('userProfile.statFollowing'), val: userStats.followingCount || 0, icon: '❤️', color: 'text-cyan-400' },
+    { label: t('userProfile.statFollowing'), val: userStats.followingCount ?? '—', icon: '❤️', color: 'text-cyan-400' },
     { label: t('userProfile.statFollowers'), val: userStats.followersCount || 0, icon: '👥' },
     { label: t('userProfile.statEntries'), val: userStats.participationCount || 0, icon: '🎯' },
     { label: t('userProfile.statWins'), val: userStats.winsHistory?.length || 0, icon: '🏆', color: 'text-emerald-400' },
