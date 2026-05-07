@@ -26,7 +26,8 @@ const SKIP_REFRESH_URLS = [REFRESH_URL, '/auth/logout', '/auth/twitch', '/auth/v
 
 type RetriableConfig = AxiosRequestConfig & { _retried?: boolean };
 
-/** На этих маршрутах нет обязательной streamer-сессии — 401 с /auth/me не должен триггерить /auth/refresh и редирект на streamer/login. */
+/** На этих маршрутах нет обязательной streamer-сессии — 401 не должен редиректить на /streamer/login,
+ *  но мы всё равно пробуем тихий refresh чтобы обновить сессию если пользователь залогинен. */
 function isRouteWithoutStreamerRecovery(pathname: string): boolean {
   return (
     pathname.startsWith('/viewer') ||
@@ -90,20 +91,18 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    if (isRouteWithoutStreamerRecovery(currentPath)) {
-      return Promise.reject(error);
-    }
+    const silentRoute = isRouteWithoutStreamerRecovery(currentPath);
 
     // Не пытаемся рефрешить сам refresh или отказывающие эндпоинты
     if (originalConfig._retried || shouldSkipRefresh(originalConfig.url)) {
-      if (!isPublicPath) redirectToLogin();
+      if (!isPublicPath && !silentRoute) redirectToLogin();
       return Promise.reject(error);
     }
 
     try {
       await performRefresh();
     } catch (refreshError) {
-      if (!isPublicPath) redirectToLogin();
+      if (!isPublicPath && !silentRoute) redirectToLogin();
       return Promise.reject(refreshError);
     }
 
