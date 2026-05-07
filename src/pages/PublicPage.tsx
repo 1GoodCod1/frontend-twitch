@@ -237,19 +237,11 @@ const PublicPage = () => {
           {/* Login nudge — shown only to unauthenticated users */}
           {navAuthResolved && !hasViewerSession && !hasStreamerSession && (
             <div className="max-w-2xl mx-auto mb-6 animate-page-in delay-250">
-              <div className="flex items-center justify-between gap-4 rounded-2xl border border-twitch-purple/20 bg-twitch-purple/5 px-5 py-3">
-                <div className="flex items-center gap-3 text-left">
-                  <svg className="h-5 w-5 shrink-0 fill-twitch-purple" viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z" /></svg>
-                  <p className="text-sm text-zinc-400">
-                    {t('public.loginNudge')}
-                  </p>
-                </div>
-                <button
-                  onClick={() => viewerAuthApi.login()}
-                  className="shrink-0 rounded-xl bg-[#9146ff] px-4 py-2 text-xs font-bold text-white hover:bg-[#7c3aed] transition-colors"
-                >
-                  {t('public.loginTwitch')}
-                </button>
+              <div className="flex items-center gap-3 rounded-2xl border border-twitch-purple/20 bg-twitch-purple/5 px-5 py-3">
+                <svg className="h-5 w-5 shrink-0 fill-twitch-purple" viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z" /></svg>
+                <p className="text-sm text-zinc-400">
+                  {t('public.loginNudge')}
+                </p>
               </div>
             </div>
           )}
