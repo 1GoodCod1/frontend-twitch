@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { publicApi } from '../api/public.api';
 import toast from 'react-hot-toast';
@@ -30,7 +30,7 @@ const WinnerResponsePage = () => {
       .finally(() => setLoading(false));
   }, [token, t]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!token || !message.trim()) return;
     setSubmitting(true);

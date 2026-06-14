@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GiveawayType, type GiveawayRulesDto } from '../../api/giveaways.api';
 import type { GiveawayFormData } from '../../types/streamer-dashboard';
@@ -14,7 +14,7 @@ interface GiveawayParamsFormProps {
   setFormData: React.Dispatch<React.SetStateAction<GiveawayFormData>>;
   /** Количество активных розыгрышей (0, 1 или 2). Кнопка «Запустить» только при 0. */
   activeGiveawaysCount: number;
-  onHandleCreate: (e: React.FormEvent) => void;
+  onHandleCreate: (e: SubmitEvent<HTMLFormElement>) => void;
 }
 
 export default function GiveawayParamsForm({

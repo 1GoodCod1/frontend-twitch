@@ -1,0 +1,99 @@
+const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
+export interface HttpErrorWithResponse extends Error {
+  response: { data: { message?: string }; status: number };
+}
+
+function createHttpError(message: string, status: number): HttpErrorWithResponse {
+  const err = new Error(message) as HttpErrorWithResponse;
+  err.response = { data: { message }, status };
+  return err;
+}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${baseUrl}${url}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...init,
+  });
+  if (!response.ok) {
+    let message = `HTTP error! status: ${response.status}`;
+    try {
+      const data = (await response.json()) as { message?: string | string[] };
+      if (data?.message) message = Array.isArray(data.message) ? data.message.join(', ') : data.message;
+    } catch {
+      /* ignore */
+    }
+    throw createHttpError(message, response.status);
+  }
+  return response.json() as Promise<T>;
+}
+
+export type PublicGiveawayStatus = 'active' | 'ended';
+
+export interface PublicGiveawayWinner {
+  twitchUserId: string;
+  username: string;
+}
+
+export interface PublicGiveawayDrawState {
+  winners: PublicGiveawayWinner[];
+  wonAt: number;
+  responseMessage: string | null;
+  respondedAt: number | null;
+}
+
+export interface CreatePublicGiveawayPayload {
+  channel: string;
+  keyword?: string;
+  anyMessage?: boolean;
+  durationSec?: number;
+  winnersCount?: number;
+}
+
+export interface CreatePublicGiveawayResult {
+  id: string;
+  ownerToken: string;
+  channelId: string;
+  channelLogin: string;
+  keywords: string[];
+  anyMessage: boolean;
+  winnersCount: number;
+  endsAt?: number;
+}
+
+export interface PublicGiveawayView {
+  id: string;
+  channelId: string;
+  channelLogin: string;
+  keywords: string[];
+  anyMessage: boolean;
+  winnersCount: number;
+  status: PublicGiveawayStatus;
+  createdAt: number;
+  endsAt?: number;
+  count: number;
+}
+
+export const publicGiveawayApi = {
+  create(payload: CreatePublicGiveawayPayload): Promise<CreatePublicGiveawayResult> {
+    return request('/public/quick', { method: 'POST', body: JSON.stringify(payload) });
+  },
+  get(id: string): Promise<PublicGiveawayView> {
+    return request(`/public/quick/${id}`);
+  },
+  draw(id: string, ownerToken: string, count?: number): Promise<PublicGiveawayDrawState> {
+    return request(`/public/quick/${id}/draw`, {
+      method: 'POST',
+      body: JSON.stringify({ ownerToken, ...(count ? { count } : {}) }),
+    });
+  },
+  getDrawState(id: string): Promise<PublicGiveawayDrawState | null> {
+    return request(`/public/quick/${id}/draw`);
+  },
+  stop(id: string, ownerToken: string): Promise<{ ok: true }> {
+    return request(`/public/quick/${id}/stop`, {
+      method: 'POST',
+      body: JSON.stringify({ ownerToken }),
+    });
+  },
+};

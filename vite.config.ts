@@ -6,7 +6,6 @@ import react from '@vitejs/plugin-react'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-/** После сборки подставляет канонический домен в robots.txt и sitemap.xml */
 function siteSeoPlugin(): Plugin {
   const siteUrl = (process.env.VITE_PUBLIC_SITE_URL ?? 'https://vibeloot.live').replace(/\/$/, '')
   return {
@@ -34,7 +33,6 @@ function siteSeoPlugin(): Plugin {
   }
 }
 
-/** В dev подавляет логи Vite "ws proxy error" / "ws proxy socket error" при закрытии сокета */
 function suppressWsProxyErrors() {
   return {
     name: 'suppress-ws-proxy-errors',
@@ -49,10 +47,8 @@ function suppressWsProxyErrors() {
   }
 }
 
-/** В Docker dev укажите DEV_PROXY_TARGET=http://api:3000 или http://host.docker.internal:3000 */
 const devProxyTarget = process.env.DEV_PROXY_TARGET ?? 'http://localhost:3000'
 
-// https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), suppressWsProxyErrors(), siteSeoPlugin()],
   build: {
@@ -79,7 +75,6 @@ export default defineConfig({
   },
   server: {
     port: 3001,
-    // Явный polling, если задано (дублирует CHOKIDAR_* для надёжности в Docker Desktop / OneDrive)
     watch:
       process.env.CHOKIDAR_USEPOLLING === 'true'
         ? { usePolling: true, interval: Number(process.env.CHOKIDAR_INTERVAL) || 300 }
@@ -89,12 +84,11 @@ export default defineConfig({
         target: devProxyTarget,
         changeOrigin: true,
         secure: false,
-        // НЕ проксировать /auth/callback — это фронтовый роут для React Router
         bypass(req) {
           if (req.url === '/auth/callback' || req.url?.startsWith('/auth/callback?')) {
-            return '/index.html'; // Отдаём SPA для обработки React Router
+            return '/index.html';
           }
-          return undefined; // Остальные /auth/* идут на бэкенд
+          return undefined;
         },
       },
       '/api': {
@@ -106,8 +100,6 @@ export default defineConfig({
         target: devProxyTarget,
         changeOrigin: true,
         secure: false,
-        // Навигация браузера на /admin, /admin/users и т.д. должна отдавать SPA.
-        // XHR react-admin на /admin/users?filter=... — Accept: application/json → прокси на API.
         bypass(req) {
           const accept = req.headers.accept ?? '';
           if (accept.includes('text/html')) {
@@ -121,7 +113,6 @@ export default defineConfig({
         changeOrigin: true,
         ws: true,
         configure: (proxy) => {
-          // Не логируем ошибки закрытия WS (logout/disconnect) — они ожидаемы
           proxy.on('error', () => {});
         },
       },

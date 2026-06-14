@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, type SubmitEvent } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { useGiveawaysStore } from '../store/giveawaysStore';
 import { useWinnersStore } from '../store/winnersStore';
@@ -350,7 +350,7 @@ export function useStreamerDashboard() {
     return () => clearTimeout(fallback);
   }, [giveawaysLoading]);
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleCreate = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     
     // Защита от двойного клика

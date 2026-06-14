@@ -1,4 +1,4 @@
-import { useState, useEffect, type SyntheticEvent } from 'react';
+import { useState, useEffect, type SubmitEvent } from 'react';
 import Chat from '../components/Chat';
 import WinnerInfoModal from '../components/WinnerInfoModal';
 import BlockedUsersModal from '../components/streamer-dashboard/BlockedUsersModal';
@@ -93,7 +93,7 @@ const StreamerDashboardPage = () => {
             onExtend={d.handleExtend}
             onEndGiveaway={d.handleEndGiveaway}
             onDeleteGiveaway={d.handleDeleteGiveaway}
-            onCreateAnother={() => d.handleCreate({ preventDefault: () => {} } as SyntheticEvent)}
+            onCreateAnother={() => d.handleCreate({ preventDefault: () => {} } as SubmitEvent<HTMLFormElement>)}
           />
           <div className="mt-2 flex min-h-0 flex-1 flex-col gap-4">
             <GiveawayHistorySection endedGiveaways={d.endedGiveaways} />

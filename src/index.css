@@ -102,3 +102,41 @@ select option {
 .animate-page-in-delay-1 { animation-delay: 0.05s; }
 .animate-page-in-delay-2 { animation-delay: 0.1s; }
 .animate-page-in-delay-3 { animation-delay: 0.15s; }
+
+@keyframes pubg-aurora {
+  0%   { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1.1); }
+  50%  { transform: translate3d(3%, 2%, 0) rotate(7deg) scale(1.18); }
+  100% { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1.1); }
+}
+.pubg-aurora { animation: pubg-aurora 24s ease-in-out infinite; will-change: transform; }
+
+@keyframes pubg-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.75; } }
+.pubg-glow { animation: pubg-glow 3s ease-in-out infinite; }
+
+@keyframes pubg-eq { 0%, 100% { transform: scaleY(0.28); } 50% { transform: scaleY(1); } }
+.pubg-eq-bar { transform-origin: bottom; animation: pubg-eq 0.9s ease-in-out infinite; }
+
+@keyframes pubg-row-in {
+  0%   { opacity: 0; transform: translateX(-10px); background-color: rgba(145, 70, 255, 0.30); }
+  100% { opacity: 1; transform: translateX(0);     background-color: rgba(255, 255, 255, 0.04); }
+}
+.pubg-row-in { animation: pubg-row-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+@keyframes pubg-pop {
+  0%   { opacity: 0; transform: scale(0.55); }
+  60%  { opacity: 1; transform: scale(1.07); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.pubg-pop { animation: pubg-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+@keyframes pubg-ring {
+  0%   { opacity: 0.7; transform: scale(0.4); }
+  100% { opacity: 0;   transform: scale(2.4); }
+}
+.pubg-ring { animation: pubg-ring 0.9s ease-out forwards; }
+
+@keyframes pubg-confetti {
+  0%   { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--cx), var(--cy)) scale(0.3) rotate(360deg); }
+}
+.pubg-confetti { animation: pubg-confetti 1.1s ease-out forwards; }

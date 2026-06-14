@@ -33,6 +33,8 @@ function isRouteWithoutStreamerRecovery(pathname: string): boolean {
     pathname.startsWith('/viewer') ||
     pathname.startsWith('/user/') ||
     pathname === '/' ||
+    pathname.startsWith('/quick') ||
+    pathname.startsWith('/welcome') ||
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/winner')
   );

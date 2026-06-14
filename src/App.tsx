@@ -9,6 +9,7 @@ import Layout from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 const PublicPage = lazy(() => import('./pages/PublicPage'));
+const PublicGiveawayPage = lazy(() => import('./pages/PublicGiveawayPage'));
 const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
 const StreamerDashboardPage = lazy(() => import('./pages/StreamerDashboardPage'));
 const WinnerResponsePage = lazy(() => import('./pages/WinnerResponsePage'));
@@ -160,7 +161,11 @@ function App() {
       <Suspense fallback={<AppLoadingFallback />}>
         <Routes>
           {/* Публичные маршруты */}
-          <Route path="/" element={<PublicPage />} />
+          {/* Дефолтная страница при открытии сайта — публичный быстрый розыгрыш. */}
+          <Route path="/" element={<PublicGiveawayPage />} />
+          <Route path="/quick" element={<PublicGiveawayPage />} />
+          {/* Прежний лендинг сохранён здесь. */}
+          <Route path="/welcome" element={<PublicPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/login" element={<LoginPage />} />
