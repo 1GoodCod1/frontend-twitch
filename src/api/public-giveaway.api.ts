@@ -48,6 +48,8 @@ export interface CreatePublicGiveawayPayload {
   anyMessage?: boolean;
   durationSec?: number;
   winnersCount?: number;
+  /** Honeypot — должно оставаться пустым. */
+  _hp?: string;
 }
 
 export interface CreatePublicGiveawayResult {

@@ -42,6 +42,7 @@ export default function PublicGiveawayPage() {
               onStopAll={page.handleStopAll}
               activeGiveaways={page.giveaways}
               entryClosed={page.entryClosed}
+              honeypotRef={page.honeypotRef}
             />
 
             <ParticipantsSection

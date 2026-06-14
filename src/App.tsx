@@ -8,7 +8,8 @@ import LoginPage from './pages/LoginPage';
 import Layout from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
-const PublicPage = lazy(() => import('./pages/PublicPage'));
+const WelcomePage = lazy(() => import('./pages/WelcomePage'));
+const StatsPage = lazy(() => import('./pages/StatsPage'));
 const PublicGiveawayPage = lazy(() => import('./pages/PublicGiveawayPage'));
 const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
 const StreamerDashboardPage = lazy(() => import('./pages/StreamerDashboardPage'));
@@ -160,12 +161,10 @@ function App() {
       <Toaster position="top-right" />
       <Suspense fallback={<AppLoadingFallback />}>
         <Routes>
-          {/* Публичные маршруты */}
-          {/* Дефолтная страница при открытии сайта — публичный быстрый розыгрыш. */}
           <Route path="/" element={<PublicGiveawayPage />} />
           <Route path="/quick" element={<PublicGiveawayPage />} />
-          {/* Прежний лендинг сохранён здесь. */}
-          <Route path="/welcome" element={<PublicPage />} />
+          <Route path="/welcome" element={<WelcomePage />} />
+          <Route path="/stats" element={<StatsPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -176,8 +175,6 @@ function App() {
           <Route path="/viewer/callback" element={<ViewerCallback />} />
           <Route path="/viewer/dashboard" element={<ViewerDashboardPage />} />
           <Route path="/user/:username/follows" element={<UserFollowsPage />} />
-
-          {/* Стримерские маршруты (требуют авторизации) - единая страница */}
           <Route
             path="/streamer"
             element={
@@ -194,13 +191,11 @@ function App() {
             <Route path="winners" element={<Navigate to="/streamer/dashboard?tab=winners" replace />} />
           </Route>
 
-          {/* Редирект старых маршрутов для обратной совместимости */}
           <Route path="/dashboard" element={<Navigate to="/streamer/dashboard" replace />} />
           <Route path="/giveaways" element={<Navigate to="/streamer/giveaways" replace />} />
           <Route path="/giveaways/:id" element={<Navigate to="/streamer/giveaways/:id" replace />} />
           <Route path="/winners" element={<Navigate to="/streamer/winners" replace />} />
 
-          {/* 404 - всё остальное, включая /admin (админка вынесена в отдельный SSH-туннель сервис) */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>

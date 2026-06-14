@@ -1,41 +1,7 @@
 import { useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
-
-const WALLETS: ReadonlyArray<{
-  id: string;
-  label: string;
-  hintKey: 'support.walletHintUsdtTron' | 'support.walletHintUsdtTon' | 'support.walletHintBtc';
-  address: string;
-  accent: string;
-}> = [
-  {
-    id: 'usdt-trc20',
-    label: 'USDT (TRC‑20)',
-    hintKey: 'support.walletHintUsdtTron',
-    address: 'TNxZyZ1UgDWxHp1gxYbhkvcoTZYTc6hvXz',
-    accent: 'border-l-[#eb0029]/80 bg-[#eb0029]/[0.06]',
-  },
-  {
-    id: 'usdt-ton',
-    label: 'USDT (TON)',
-    hintKey: 'support.walletHintUsdtTon',
-    address: 'UQBWZyqgrG0JayYGyW8SM5wKbWSxY_T4PbWbfe2lBO2tHsPH',
-    accent: 'border-l-sky-400/70 bg-sky-500/[0.06]',
-  },
-  {
-    id: 'btc',
-    label: 'Bitcoin',
-    hintKey: 'support.walletHintBtc',
-    address: '1HyeKYnH2hrvJGHBePcDXWyEohjQv3GyYj',
-    accent: 'border-l-amber-400/80 bg-amber-500/[0.05]',
-  },
-];
-
-function truncateMiddle(s: string, left = 8, right = 6) {
-  if (s.length <= left + right + 3) return s;
-  return `${s.slice(0, left)}…${s.slice(-right)}`;
-}
+import { SUPPORT_WALLETS, truncateWalletAddress } from './supportWallets';
 
 interface SupportModalProps {
   onClose: () => void;
@@ -85,7 +51,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
           </div>
 
           <ul className="space-y-3">
-            {WALLETS.map((w) => (
+            {SUPPORT_WALLETS.map((w) => (
               <li
                 key={w.id}
                 className={`flex flex-col gap-3 rounded-2xl border border-white/[0.06] border-l-4 p-4 transition-all hover:border-white/10 ${w.accent}`}
@@ -96,7 +62,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
                     <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{t(w.hintKey)}</span>
                   </div>
                   <p className="mt-2 font-mono text-xs text-zinc-400 break-all leading-relaxed">
-                    <span className="sm:hidden">{truncateMiddle(w.address, 12, 10)}</span>
+                    <span className="sm:hidden">{truncateWalletAddress(w.address, 12, 10)}</span>
                     <span className="hidden sm:inline">{w.address}</span>
                   </p>
                 </div>

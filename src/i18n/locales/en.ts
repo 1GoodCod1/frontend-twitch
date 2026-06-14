@@ -541,6 +541,46 @@ export const en = {
     homeLink: '← Back to home',
   },
 
+  welcome: {
+    badge: 'About',
+    heroTitle: 'VibeLoot.live',
+    heroSubtitle: 'Fair Twitch chat giveaways and participant selection',
+    heroDesc:
+      'A platform for streamers and viewers: instant public selection without sign-up, a full dashboard with rules and chat, and transparent participation and win stats — built for live streams and high concurrency.',
+    ctaQuick: 'Quick selection',
+    ctaQuickHint: 'No Twitch login — enter the channel, keyword, and start in under a minute.',
+    sectionWhatTitle: 'What is this project',
+    sectionWhatBody:
+      'VibeLoot.live runs giveaways during your stream. Viewers join by chatting on Twitch — our bot reads keywords, deduplicates participants, and picks a random winner. Streamers get a dashboard with rules (sub-only, account age, VIP/mod exclusions, and more), history, and live chat. Everyone can use quick public mode when you need something simple, right now.',
+    featuresTitle: 'Features',
+    featureQuickTitle: 'Quick public selection',
+    featureQuickDesc:
+      'Open the home page, enter the channel and keyword. The bot joins chat; viewers type on Twitch — you see the live list and draw a winner with one click.',
+    featureStreamerTitle: 'Streamer dashboard',
+    featureStreamerDesc:
+      'Advanced giveaways with rules, limits, dashboard chat, winner history, and block list. Twitch OAuth sign-in for channel owners.',
+    featureStatsTitle: 'Stats & profiles',
+    featureStatsDesc:
+      'Public participant profiles: account age, entries and wins on the platform, follows. Handy for vetting winners or checking viewer activity.',
+    featureFairTitle: 'Fairness & scale',
+    featureFairDesc:
+      'Random draw from the pool, Redis deduplication, EventSub chat for reliable delivery on large channels. One viewer — one entry.',
+    howTitle: 'How it works',
+    step1Title: 'Start selection',
+    step1Desc: 'Set the channel and entry rule (keyword or any message). The system resolves the channel via the Twitch API.',
+    step2Title: 'Chat participation',
+    step2Desc: 'Viewers message on Twitch. The bot listens to the stream; matches register instantly — count and list update on the page.',
+    step3Title: 'Draw',
+    step3Desc: 'Click Draw for a random winner from the pool. Optionally wait for the winner’s chat reply, then stop the selection.',
+    statsBadge: 'Statistics',
+    statsCardTitle: 'Search by Twitch username',
+    statsCardDesc:
+      'A dedicated page with platform-wide stats and user lookup: entries, wins, follows. Twitch login unlocks the viewer dashboard.',
+    statsCardLink: 'Open statistics',
+    donationBadge: 'Support',
+    footerCopyright: '© 2026 VibeLoot.live — All rights reserved',
+  },
+
   publicGiveaway: {
     badge: 'Public mode',
     title: 'Giveaway control',
@@ -597,6 +637,7 @@ export const en = {
     responseHeading: 'Winner response',
     responseWaiting: 'Waiting for the winner to message in Twitch chat…',
     errChannel: 'Enter the streamer nickname',
+    errChannelFormat: 'Nickname: 4–25 chars, letters, numbers and _ only',
     errKeyword: 'Enter a keyword',
     errKeyword2: 'Enter the second keyword',
   },

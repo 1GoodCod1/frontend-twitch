@@ -45,6 +45,7 @@ export function usePublicGiveawayPage() {
   const [giveaways, setGiveaways] = useState<ActivePublicGiveaway[]>([]);
   const restoredRef = useRef(false);
   const skipFormPersistRef = useRef(true);
+  const honeypotRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (skipFormPersistRef.current) {
@@ -159,6 +160,9 @@ export function usePublicGiveawayPage() {
 
     const ch = channel.trim().replace(/^@/, '');
     if (!ch) return void toast.error(t('publicGiveaway.errChannel'));
+    if (ch.length < 4 || !/^[a-zA-Z0-9_]+$/.test(ch)) {
+      return void toast.error(t('publicGiveaway.errChannelFormat'));
+    }
 
     const anyMode = entryMode === 'any';
     if (!anyMode) {
@@ -171,18 +175,23 @@ export function usePublicGiveawayPage() {
     const withDuration = durationSec > 0 ? { durationSec } : {};
     const winners = clampPublicWinnersCount(winnersCount);
 
+    const honeypot = honeypotRef.current?.value ?? '';
     const payloads = anyMode
-      ? [{ channel: ch, anyMessage: true, winnersCount: winners, ...withDuration }]
+      ? [{ channel: ch, anyMessage: true, winnersCount: winners, _hp: honeypot, ...withDuration }]
       : (doubleMode ? [keyword.trim(), keyword2.trim()] : [keyword.trim()]).map((kw) => ({
           channel: ch,
           keyword: kw,
           winnersCount: winners,
+          _hp: honeypot,
           ...withDuration,
         }));
 
     setIsStarting(true);
     try {
-      const created = await Promise.all(payloads.map((p) => publicGiveawayApi.create(p)));
+      const created = [];
+      for (const p of payloads) {
+        created.push(await publicGiveawayApi.create(p));
+      }
       const next: ActivePublicGiveaway[] = created.map((r) => ({
         id: r.id,
         ownerToken: r.ownerToken,
@@ -242,5 +251,6 @@ export function usePublicGiveawayPage() {
     handleStopAll,
     handleStopOne,
     handleEntryEnded,
+    honeypotRef,
   };
 }

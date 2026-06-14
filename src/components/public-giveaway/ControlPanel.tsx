@@ -1,4 +1,4 @@
-import type { SubmitEvent } from 'react';
+import type { SubmitEvent, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ActivePublicGiveaway, EntryMode } from '../../types/public-giveaway';
 import { useGiveawayCountdown } from '../../hooks/useGiveawayCountdown';
@@ -30,6 +30,7 @@ interface ControlPanelProps {
   onStopAll: () => void;
   activeGiveaways?: ActivePublicGiveaway[];
   entryClosed?: boolean;
+  honeypotRef?: RefObject<HTMLInputElement | null>;
 }
 
 export function ControlPanel({
@@ -53,6 +54,7 @@ export function ControlPanel({
   onStopAll,
   activeGiveaways = [],
   entryClosed = false,
+  honeypotRef,
 }: ControlPanelProps) {
   const { t } = useTranslation();
   const activeEndsAt = activeGiveaways.find((g) => g.endsAt)?.endsAt;
@@ -76,7 +78,17 @@ export function ControlPanel({
         <span className={sectionHeadingText}>{t('publicGiveaway.title')}</span>
       </h2>
 
-      <form onSubmit={onSubmit} className="space-y-5">
+      <form onSubmit={onSubmit} className="relative space-y-5">
+        <input
+          ref={honeypotRef}
+          type="text"
+          name="_hp"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          defaultValue=""
+          className="pointer-events-none absolute -left-[9999px] top-0 h-0 w-0 opacity-0"
+        />
         <div>
           <label className={labelCls}>{t('publicGiveaway.channelLabel')}</label>
           <div className="relative">
