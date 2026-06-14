@@ -10,9 +10,10 @@ interface ParticipantsSectionProps {
   hasActive: boolean;
   onStopOne: (g: ActivePublicGiveaway) => void;
   onEntryEnded: (id: string) => void;
+  isStopping?: boolean;
 }
 
-export function ParticipantsSection({ giveaways, hasActive, onStopOne, onEntryEnded }: ParticipantsSectionProps) {
+export function ParticipantsSection({ giveaways, hasActive, onStopOne, onEntryEnded, isStopping = false }: ParticipantsSectionProps) {
   const { t } = useTranslation();
 
   return (
@@ -29,7 +30,7 @@ export function ParticipantsSection({ giveaways, hasActive, onStopOne, onEntryEn
       ) : (
         <div className={`grid flex-1 gap-5 lg:min-h-0 ${giveaways.length > 1 ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
           {giveaways.map((g) => (
-            <GiveawayColumn key={g.id} giveaway={g} onStop={() => onStopOne(g)} onEntryEnded={onEntryEnded} />
+            <GiveawayColumn key={g.id} giveaway={g} onStop={() => onStopOne(g)} onEntryEnded={onEntryEnded} isStopping={isStopping} />
           ))}
         </div>
       )}

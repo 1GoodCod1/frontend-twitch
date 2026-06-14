@@ -39,7 +39,6 @@ export default function PublicGiveawayPage() {
               hasActive={page.hasActive}
               isStarting={page.isStarting}
               onSubmit={page.handleStart}
-              onStopAll={page.handleStopAll}
               activeGiveaways={page.giveaways}
               entryClosed={page.entryClosed}
               honeypotRef={page.honeypotRef}
@@ -50,6 +49,7 @@ export default function PublicGiveawayPage() {
               hasActive={page.hasActive}
               onStopOne={page.handleStopOne}
               onEntryEnded={page.handleEntryEnded}
+              isStopping={page.isStopping}
             />
           </div>
 

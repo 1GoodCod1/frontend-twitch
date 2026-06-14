@@ -27,7 +27,6 @@ interface ControlPanelProps {
   hasActive: boolean;
   isStarting: boolean;
   onSubmit: (e: SubmitEvent<HTMLFormElement>) => void;
-  onStopAll: () => void;
   activeGiveaways?: ActivePublicGiveaway[];
   entryClosed?: boolean;
   honeypotRef?: RefObject<HTMLInputElement | null>;
@@ -51,7 +50,6 @@ export function ControlPanel({
   hasActive,
   isStarting,
   onSubmit,
-  onStopAll,
   activeGiveaways = [],
   entryClosed = false,
   honeypotRef,
@@ -231,7 +229,7 @@ export function ControlPanel({
           </div>
         </div>
 
-        {!hasActive ? (
+        {!hasActive && (
           <button type="submit" disabled={isStarting} className={`${btnPrimary} w-full px-6 py-3.5`}>
             <span className={btnPrimaryShine} />
             {isStarting ? '…' : (
@@ -240,14 +238,6 @@ export function ControlPanel({
                 {t('publicGiveaway.startButton')}
               </>
             )}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onStopAll}
-            className="w-full rounded-md border border-red-500/30 bg-red-500/10 px-6 py-3.5 text-sm font-black uppercase tracking-widest text-red-300 transition-all hover:bg-red-500/20 active:scale-[0.98]"
-          >
-            {t('publicGiveaway.stopButton')}
           </button>
         )}
       </form>

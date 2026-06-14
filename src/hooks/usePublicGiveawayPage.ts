@@ -42,6 +42,7 @@ export function usePublicGiveawayPage() {
   const [durationMin, setDurationMin] = useState(() => readSavedPrefs().durationMin);
   const [winnersCount, setWinnersCount] = useState(() => readSavedPrefs().winnersCount);
   const [isStarting, setIsStarting] = useState(false);
+  const [isStopping, setIsStopping] = useState(false);
   const [giveaways, setGiveaways] = useState<ActivePublicGiveaway[]>([]);
   const restoredRef = useRef(false);
   const skipFormPersistRef = useRef(true);
@@ -211,17 +212,17 @@ export function usePublicGiveawayPage() {
     }
   };
 
-  const handleStopAll = async () => {
-    const list = giveaways;
-    updateGiveaways([]);
-    await Promise.all(list.map((g) => publicGiveawayApi.stop(g.id, g.ownerToken).catch(() => undefined)));
-    toast.success(t('publicGiveaway.stopped'));
-  };
-
   const handleStopOne = async (g: ActivePublicGiveaway) => {
-    const next = giveaways.filter((x) => x.id !== g.id);
-    updateGiveaways(next);
-    await publicGiveawayApi.stop(g.id, g.ownerToken).catch(() => undefined);
+    if (isStopping) return;
+    setIsStopping(true);
+    try {
+      await publicGiveawayApi.stop(g.id, g.ownerToken).catch(() => undefined);
+      const next = giveaways.filter((x) => x.id !== g.id);
+      updateGiveaways(next);
+      if (next.length === 0) toast.success(t('publicGiveaway.stopped'));
+    } finally {
+      setIsStopping(false);
+    }
   };
 
   const hasActive = giveaways.length > 0;
@@ -244,11 +245,11 @@ export function usePublicGiveawayPage() {
     winnersCount,
     setWinnersCount,
     isStarting,
+    isStopping,
     giveaways,
     hasActive,
     entryClosed,
     handleStart,
-    handleStopAll,
     handleStopOne,
     handleEntryEnded,
     honeypotRef,

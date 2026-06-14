@@ -17,9 +17,10 @@ interface GiveawayColumnProps {
   giveaway: ActivePublicGiveaway;
   onStop: () => void;
   onEntryEnded: (id: string) => void;
+  isStopping?: boolean;
 }
 
-export function GiveawayColumn({ giveaway, onStop, onEntryEnded }: GiveawayColumnProps) {
+export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = false }: GiveawayColumnProps) {
   const { t, i18n } = useTranslation();
   const { participants, count, drawState: socketDrawState, setDrawState, ended: socketEnded } = usePublicGiveawaySocket(giveaway.id);
   const entryClosed = useGiveawayEntryClosed(giveaway, socketEnded, onEntryEnded);
@@ -88,10 +89,12 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded }: GiveawayColum
           {t('publicGiveaway.drawButton')}
         </button>
         <button
+          type="button"
           onClick={onStop}
-          className="rounded-md bg-white/[0.06] px-4 py-3 text-xs font-bold text-zinc-400 transition-all hover:bg-white/[0.1] hover:text-white"
+          disabled={isStopping}
+          className="shrink-0 rounded-md border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-black uppercase tracking-widest text-red-300 transition-all hover:bg-red-500/20 active:scale-[0.98] disabled:opacity-40"
         >
-          {t('publicGiveaway.stopButton')}
+          {isStopping ? '…' : t('publicGiveaway.stopButton')}
         </button>
       </div>
 
