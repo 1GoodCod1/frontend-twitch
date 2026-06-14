@@ -25,7 +25,8 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     }
     throw createHttpError(message, response.status);
   }
-  return response.json() as Promise<T>;
+  const text = await response.text();
+  return (text ? JSON.parse(text) : null) as T;
 }
 
 export type PublicGiveawayStatus = 'active' | 'ended';
