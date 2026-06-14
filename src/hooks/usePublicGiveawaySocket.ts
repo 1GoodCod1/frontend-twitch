@@ -12,16 +12,9 @@ export interface PublicParticipant {
   username: string;
 }
 
-/** Сколько ников держим в DOM (живая лента). Полный пул хранится в Redis на бэке. */
-const DISPLAY_CAP = 400;
-/** Период страховочного снапшота: список догоняет Redis, даже если live-событие потерялось. */
+const DISPLAY_CAP = 150;
 const SNAPSHOT_POLL_MS = 2000;
 
-/**
- * Один сокет к namespace `/public-giveaways`, подписанный на комнату конкретного
- * розыгрыша. Live-события дают мгновенность, периодический снапшот гарантирует, что
- * список и счётчик сходятся с Redis. Без авторизации — комната по неугадываемому id.
- */
 export function usePublicGiveawaySocket(id: string | null) {
   const [participants, setParticipants] = useState<PublicParticipant[]>([]);
   const [count, setCount] = useState(0);

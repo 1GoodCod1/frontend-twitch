@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { avatarStyle, initialOf } from '../../utils/deterministicAvatar';
 import type { PublicParticipant } from '../../hooks/usePublicGiveawaySocket';
 
@@ -5,7 +6,13 @@ interface ParticipantRowProps {
   participant: PublicParticipant;
 }
 
-export function ParticipantRow({ participant }: ParticipantRowProps) {
+/**
+ * memo: объект participant стабилен по ссылке (addParticipants пушит тот же объект),
+ * поэтому при батч-апдейтах существующие строки НЕ перерисовываются — рендерятся
+ * только новые. Иначе на каждый батч пересчитывались все ≤400 строк + avatarStyle,
+ * что забивало main-thread и делало счётчик «рваным».
+ */
+export const ParticipantRow = memo(function ParticipantRow({ participant }: ParticipantRowProps) {
   return (
     <div className="pubg-row-in flex items-center gap-2.5 rounded-md bg-white/[0.04] px-2 py-1.5">
       <span
@@ -17,4 +24,4 @@ export function ParticipantRow({ participant }: ParticipantRowProps) {
       <span className="truncate text-sm font-medium text-zinc-100">{participant.username}</span>
     </div>
   );
-}
+});
