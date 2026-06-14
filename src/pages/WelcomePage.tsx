@@ -1,11 +1,12 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { VibeLootLogo } from '../components/VibeLootLogo';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
-import { SupportDonationSection } from '../components/SupportDonationSection';
+import SupportModal from '../components/SupportModal';
 
 const glassCard =
-  'rounded-3xl border border-white/[0.06] bg-[#16171d]/60 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] backdrop-blur-2xl';
+  'rounded-xl border border-white/[0.06] bg-[#16171d]/60 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] backdrop-blur-2xl';
 
 const FEATURE_ICONS = [
   (
@@ -32,6 +33,7 @@ const FEATURE_ICONS = [
 
 export default function WelcomePage() {
   const { t } = useTranslation();
+  const [showSupportModal, setShowSupportModal] = useState(false);
 
   const features = [
     { titleKey: 'welcome.featureQuickTitle', descKey: 'welcome.featureQuickDesc', accent: 'from-twitch-purple/20 to-violet-600/5 text-twitch-purple' },
@@ -61,7 +63,7 @@ export default function WelcomePage() {
             <div className="flex items-center gap-4">
               <Link
                 to="/"
-                className="hidden rounded-xl border border-twitch-purple/30 bg-twitch-purple/10 px-4 py-2 text-sm font-bold text-twitch-purple transition-all hover:bg-twitch-purple/20 sm:inline"
+                className="hidden rounded-lg border border-twitch-purple/30 bg-twitch-purple/10 px-4 py-2 text-sm font-bold text-twitch-purple transition-all hover:bg-twitch-purple/20 sm:inline"
               >
                 {t('welcome.ctaQuick')}
               </Link>
@@ -86,7 +88,7 @@ export default function WelcomePage() {
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Link
                 to="/"
-                className="inline-flex items-center gap-2 rounded-2xl bg-[#9146ff] px-8 py-4 text-sm font-black uppercase tracking-widest text-white shadow-[0_16px_40px_-12px_rgba(145,70,255,0.55)] transition-all hover:bg-[#7c3aed] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#9146ff] px-8 py-4 text-sm font-black uppercase tracking-widest text-white shadow-[0_16px_40px_-12px_rgba(145,70,255,0.55)] transition-all hover:bg-[#7c3aed] active:scale-[0.98]"
               >
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -110,7 +112,7 @@ export default function WelcomePage() {
                   key={f.titleKey}
                   className={`${glassCard} group relative overflow-hidden p-6 transition-all hover:border-white/10`}
                 >
-                  <div className={`mb-4 inline-flex rounded-xl bg-gradient-to-br p-3 ${f.accent}`}>{FEATURE_ICONS[i]}</div>
+                  <div className={`mb-4 inline-flex rounded-lg bg-gradient-to-br p-3 ${f.accent}`}>{FEATURE_ICONS[i]}</div>
                   <h3 className="mb-2 text-lg font-bold text-white">{t(f.titleKey)}</h3>
                   <p className="text-sm leading-relaxed text-zinc-500">{t(f.descKey)}</p>
                 </article>
@@ -142,7 +144,7 @@ export default function WelcomePage() {
                   <h2 className="mb-3 text-2xl font-black text-white">{t('welcome.statsCardTitle')}</h2>
                   <p className="max-w-xl text-sm leading-relaxed text-zinc-500">{t('welcome.statsCardDesc')}</p>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-6 py-3 text-sm font-bold text-cyan-300 transition-all group-hover:bg-cyan-500/20">
+                <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-6 py-3 text-sm font-bold text-cyan-300 transition-all group-hover:bg-cyan-500/20">
                   {t('welcome.statsCardLink')}
                   <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -152,10 +154,21 @@ export default function WelcomePage() {
             </Link>
           </section>
 
-          <section className="mb-16">
-            <SupportDonationSection />
+          <section className="mb-16 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowSupportModal(true)}
+              className="group flex items-center gap-3 rounded-full border border-amber-500/20 bg-amber-500/[0.02] px-8 py-4 text-sm font-bold text-amber-500/80 transition-all hover:border-amber-500/40 hover:bg-amber-500/[0.05] hover:text-amber-400 active:scale-95"
+            >
+              <svg className="h-5 w-5 animate-pulse fill-amber-500" viewBox="0 0 24 24" aria-hidden>
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+              </svg>
+              <span>{t('public.supportProject')}</span>
+            </button>
           </section>
         </main>
+
+        {showSupportModal && <SupportModal onClose={() => setShowSupportModal(false)} />}
 
         <footer className="border-t border-white/[0.05] bg-[#0a0b10]/80 py-10">
           <div className="container mx-auto flex flex-col items-center justify-between gap-6 px-4 text-xs text-zinc-600 md:flex-row">

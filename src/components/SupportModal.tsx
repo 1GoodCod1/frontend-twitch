@@ -30,7 +30,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-white/[0.08] bg-zinc-950 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)] ring-1 ring-white/[0.05] animate-in zoom-in-95 duration-300"
+        className="relative w-full max-w-lg overflow-hidden rounded-xl border border-white/[0.08] bg-zinc-950 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)] ring-1 ring-white/[0.05] animate-in zoom-in-95 duration-300"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="h-1.5 w-full bg-gradient-to-r from-amber-500/50 via-cyan-400/60 to-violet-500/50" aria-hidden />
@@ -54,7 +54,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
             {SUPPORT_WALLETS.map((w) => (
               <li
                 key={w.id}
-                className={`flex flex-col gap-3 rounded-2xl border border-white/[0.06] border-l-4 p-4 transition-all hover:border-white/10 ${w.accent}`}
+                className={`flex flex-col gap-3 rounded-lg border border-white/[0.06] border-l-4 p-4 transition-all hover:border-white/10 ${w.accent}`}
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
@@ -69,7 +69,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
                 <button
                   type="button"
                   onClick={() => copy(w.address, w.label)}
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.06] py-2.5 text-xs font-semibold text-white transition-all hover:border-white/20 hover:bg-white/[0.1] active:scale-95"
+                  className="w-full rounded-lg border border-white/10 bg-white/[0.06] py-2.5 text-xs font-semibold text-white transition-all hover:border-white/20 hover:bg-white/[0.1] active:scale-95"
                 >
                   {t('support.copyAddress')}
                 </button>
