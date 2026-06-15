@@ -4,13 +4,11 @@ import { Link } from 'react-router-dom';
 const ICON_SIZES = { sm: 24, md: 32, lg: 40 } as const;
 
 /** 
- * Логотип VibeLoot: стилизованная "V" с эффектом неонового свечения и "каплей" лута.
- * Цвета: Фиолетовый (Twitch) и Белый.
+ * Логотип VibeLoot: парящий открытый Loot Box (сундук) с кристаллом внутри.
  */
 function LogoMark({ size }: { size: number }) {
   const uid = useId().replace(/:/g, '');
   const grad = `vl-grad-${uid}`;
-  const glow = `vl-glow-${uid}`;
 
   return (
     <svg
@@ -23,38 +21,44 @@ function LogoMark({ size }: { size: number }) {
       aria-hidden
     >
       <defs>
-        <linearGradient id={grad} x1="10" y1="10" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+        <linearGradient id={grad} x1="8" y1="4" x2="32" y2="35" gradientUnits="userSpaceOnUse">
           <stop stopColor="#9146FF" />
           <stop offset="1" stopColor="#D926FF" />
         </linearGradient>
-        <filter id={glow} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="1.5" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
       </defs>
 
-      {/* Основная форма V */}
+      {/* Крышка коробки (парящая) */}
       <path
-        d="M10 12L20 32L30 12"
+        d="M20 4 L32 10 L20 16 L8 10 Z"
         stroke={`url(#${grad})`}
-        strokeWidth="4"
+        strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        filter={`url(#${glow})`}
       />
       
-      {/* Точка лута/дропа */}
-      <circle cx="20" cy="20" r="3" fill="white" filter={`url(#${glow})`}>
-        <animate
-          attributeName="opacity"
-          values="0.4;1;0.4"
-          dur="2s"
-          repeatCount="indefinite"
-        />
-      </circle>
+      {/* Кристалл (лут) внутри */}
+      <path
+        d="M20 17 L22.5 19.5 L20 22 L17.5 19.5 Z"
+        fill={`url(#${grad})`}
+      />
+
+      {/* Основание коробки */}
+      <path
+        d="M8 17 L8 29 L20 35 L32 29 L32 17 L20 23 Z"
+        stroke={`url(#${grad})`}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      
+      {/* Центральная линия коробки */}
+      <path
+        d="M20 23 L20 35"
+        stroke={`url(#${grad})`}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -81,10 +85,9 @@ export function VibeLootLogo({ className = '', showText = true, size = 'md', to 
     <>
       <LogoMark size={px} />
       {showText && (
-        <span className={`font-black tracking-tight ${textSizes[size]} leading-none select-none flex items-center`}>
+        <span className={`font-bold tracking-tight ${textSizes[size]} leading-none select-none flex items-center`}>
           <span className="bg-gradient-to-br from-[#9146FF] to-[#D926FF] bg-clip-text text-transparent">Vibe</span>
           <span className="text-white ml-0.5">Loot</span>
-          <span className="text-twitch-purple ml-0.5 opacity-50">.live</span>
         </span>
       )}
     </>
