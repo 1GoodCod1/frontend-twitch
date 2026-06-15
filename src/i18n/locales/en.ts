@@ -627,5 +627,7 @@ export const en = {
     errChannelFormat: 'Nickname: 4–25 chars, letters, numbers and _ only',
     errKeyword: 'Enter a keyword',
     errKeyword2: 'Enter the second keyword',
+    messagesTotal: 'Total messages',
+    duplicatesTotal: 'Duplicates',
   },
 } as const;

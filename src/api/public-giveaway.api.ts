@@ -41,6 +41,10 @@ export interface PublicGiveawayDrawState {
   wonAt: number;
   responseMessage: string | null;
   respondedAt: number | null;
+  stats?: {
+    messages: number;
+    duplicates: number;
+  };
 }
 
 export interface CreatePublicGiveawayPayload {
@@ -49,7 +53,6 @@ export interface CreatePublicGiveawayPayload {
   anyMessage?: boolean;
   durationSec?: number;
   winnersCount?: number;
-  /** Honeypot — должно оставаться пустым. */
   _hp?: string;
 }
 
@@ -75,6 +78,10 @@ export interface PublicGiveawayView {
   createdAt: number;
   endsAt?: number;
   count: number;
+  stats?: {
+    messages: number;
+    duplicates: number;
+  };
 }
 
 export const publicGiveawayApi = {

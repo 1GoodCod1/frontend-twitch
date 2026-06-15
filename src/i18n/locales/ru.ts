@@ -628,5 +628,7 @@ export const ru = {
     errChannelFormat: 'Ник: 4–25 символов, только буквы, цифры и _',
     errKeyword: 'Укажите ключевое слово',
     errKeyword2: 'Укажите второе ключевое слово',
+    messagesTotal: 'Всего сообщений',
+    duplicatesTotal: 'Дубликатов',
   },
 } as const;
