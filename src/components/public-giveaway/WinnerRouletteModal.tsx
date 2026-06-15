@@ -129,19 +129,6 @@ export function WinnerRouletteModal({ winners, drawState, onReroll, onClose }: W
               <PublicWinnerResponsePanel drawState={drawState} active={revealed} />
             </div>
           )}
-
-          {revealed && drawState?.stats && (
-            <div className="mt-4 flex flex-wrap gap-3">
-              <div className="flex-1 rounded-md bg-white/[0.03] p-3 text-center border border-white/5">
-                <div className="text-[10px] uppercase text-zinc-500 font-bold tracking-wider mb-1">{t('publicGiveaway.messagesTotal')}</div>
-                <div className="text-xl font-black text-zinc-300">{drawState.stats.messages}</div>
-              </div>
-              <div className="flex-1 rounded-md bg-white/[0.03] p-3 text-center border border-white/5">
-                <div className="text-[10px] uppercase text-zinc-500 font-bold tracking-wider mb-1">{t('publicGiveaway.duplicatesTotal')}</div>
-                <div className="text-xl font-black text-amber-300">{drawState.stats.duplicates}</div>
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="relative flex shrink-0 gap-2 border-t border-white/[0.06] px-6 py-4 sm:gap-3 sm:px-8">
