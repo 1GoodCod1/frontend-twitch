@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCountUp } from '../../hooks/useCountUp';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -28,7 +28,7 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
     (state: Parameters<typeof setDrawState>[0]) => setDrawState(state),
     [setDrawState],
   );
-  const animatedCount = useCountUp(count);
+  const { countNodeRef, initialValue } = useCountUp(count);
   const { modalOpen, drawNonce, drawWinners, drawState, runDraw, reopenLastWinners, closeModal } = useGiveawayDraw(
     giveaway,
     socketDrawState,
@@ -46,7 +46,9 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
     <div className="flex min-h-0 flex-col overflow-hidden rounded-md bg-[#16171f] shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)]">
       <GiveawayColumnHeader
         giveaway={giveaway}
-        animatedCount={animatedCount}
+        countNodeRef={countNodeRef}
+        initialValue={initialValue}
+        count={count}
         language={i18n.language}
         query={query}
         onQueryChange={setQuery}
@@ -113,14 +115,18 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
 
 function GiveawayColumnHeader({
   giveaway,
-  animatedCount,
+  countNodeRef,
+  initialValue,
+  count,
   language,
   query,
   onQueryChange,
   entryClosed,
 }: {
   giveaway: ActivePublicGiveaway;
-  animatedCount: number;
+  countNodeRef: RefObject<HTMLSpanElement | null>;
+  initialValue: number;
+  count: number;
   language: string;
   query: string;
   onQueryChange: (value: string) => void;
@@ -152,8 +158,8 @@ function GiveawayColumnHeader({
       <div className="flex items-end gap-4">
         <div className="relative">
           <span className="pubg-glow pointer-events-none absolute -inset-3 -z-10 rounded-full bg-twitch-purple/40 blur-2xl" />
-          <span className="block bg-gradient-to-b from-white to-twitch-purple/70 bg-clip-text font-black leading-none tracking-tighter text-transparent tabular-nums [font-size:clamp(3rem,7vw,4.5rem)]">
-            {animatedCount}
+          <span ref={countNodeRef} className="block bg-gradient-to-b from-white to-twitch-purple/70 bg-clip-text font-black leading-none tracking-tighter text-transparent tabular-nums [font-size:clamp(3rem,7vw,4.5rem)]">
+            {initialValue}
           </span>
         </div>
         <div className="mb-2 flex h-7 items-end gap-1" aria-hidden>
@@ -166,7 +172,7 @@ function GiveawayColumnHeader({
           ))}
         </div>
         <span className="mb-2.5 text-xs font-bold uppercase tracking-widest text-zinc-500">
-          {participantsWord(animatedCount, t, language)}
+          {participantsWord(count, t, language)}
         </span>
 
         <div className="relative mb-1 ml-auto w-32 sm:w-44">
