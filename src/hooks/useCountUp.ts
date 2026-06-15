@@ -16,14 +16,14 @@ export function useCountUp(target: number, durationMs = 650) {
       const eased = 1 - Math.pow(1 - p, 3);
       const current = Math.round(from + (target - from) * eased);
       
+      valueRef.current = current;
+      
       if (nodeRef.current) {
         nodeRef.current.innerText = current.toString();
       }
       
       if (p < 1) {
         raf = requestAnimationFrame(tick);
-      } else {
-        valueRef.current = target;
       }
     };
     
