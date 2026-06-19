@@ -84,6 +84,7 @@ export function usePublicGiveawayPage() {
         ...stored,
         winnersCount: view.winnersCount,
         endsAt: view.endsAt,
+        createdAt: view.createdAt ?? stored.createdAt,
         status: view.status,
       }));
       setGiveaways(giveaways);
@@ -193,6 +194,7 @@ export function usePublicGiveawayPage() {
       for (const p of payloads) {
         created.push(await publicGiveawayApi.create(p));
       }
+      const startedAt = Date.now();
       const next: ActivePublicGiveaway[] = created.map((r) => ({
         id: r.id,
         ownerToken: r.ownerToken,
@@ -201,6 +203,7 @@ export function usePublicGiveawayPage() {
         channelLogin: r.channelLogin,
         winnersCount: r.winnersCount,
         endsAt: r.endsAt,
+        createdAt: startedAt,
         status: 'active',
       }));
       updateGiveaways(next);

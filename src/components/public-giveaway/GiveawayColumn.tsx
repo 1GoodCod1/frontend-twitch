@@ -5,9 +5,11 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { useGiveawayDraw } from '../../hooks/useGiveawayDraw';
 import { useGiveawayEntryClosed } from '../../hooks/useGiveawayEntryClosed';
 import { usePublicGiveawaySocket } from '../../hooks/usePublicGiveawaySocket';
+import { useGiveawayLiveStats } from '../../hooks/useGiveawayLiveStats';
 import type { ActivePublicGiveaway } from '../../types/public-giveaway';
 import { participantsWord } from '../../utils/participantsWord';
 import { GiveawayCountdown } from './GiveawayCountdown';
+import { GiveawayStatsBar } from './GiveawayStatsBar';
 import { ParticipantRow } from './ParticipantRow';
 import { SparkIcon, TrophyIcon } from './PublicGiveawayIcons';
 import { WinnerRouletteModal } from './WinnerRouletteModal';
@@ -24,6 +26,7 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
   const { t, i18n } = useTranslation();
   const { participants, count, drawState: socketDrawState, setDrawState, ended: socketEnded } = usePublicGiveawaySocket(giveaway.id);
   const entryClosed = useGiveawayEntryClosed(giveaway, socketEnded, onEntryEnded);
+  const stats = useGiveawayLiveStats(count, giveaway.createdAt, entryClosed, giveaway.endsAt);
   const onSocketDrawState = useCallback(
     (state: Parameters<typeof setDrawState>[0]) => setDrawState(state),
     [setDrawState],
@@ -55,7 +58,13 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
         entryClosed={entryClosed}
       />
 
-      <div className="shrink-0 px-5 pb-3">
+      <div className="shrink-0 space-y-2 px-5 pb-3">
+        <GiveawayStatsBar
+          elapsed={stats.elapsed}
+          perSec={stats.perSec}
+          perMin={stats.perMin}
+          dimmed={entryClosed}
+        />
         <GiveawayCountdown endsAt={giveaway.endsAt} entryClosed={entryClosed} />
       </div>
 
