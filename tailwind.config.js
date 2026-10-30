@@ -7,27 +7,34 @@ export default {
   theme: {
     extend: {
       colors: {
-        twitch: {
-          purple: '#9146FF',
-          dark: '#18181B',
-          'dark-hover': '#1F1F23',
+        ink: {
+          DEFAULT: '#ececef',
+          muted: '#a3a3ad',
+          faint: '#6e6e7a',
         },
-        panel: {
-          DEFAULT: '#0F0F12',
-          elevated: '#16161A',
-          border: '#27272A',
-          muted: '#3F3F46',
+        canvas: '#101012',
+        elevated: '#17171c',
+        raised: '#1e1e24',
+        line: {
+          DEFAULT: '#2a2a32',
+          soft: '#222228',
         },
-        accent: {
-          DEFAULT: '#8B5CF6',
-          hover: '#7C3AED',
-          muted: 'rgba(139, 92, 246, 0.15)',
+        kick: {
+          DEFAULT: '#53fc18',
+          hover: '#45e010',
+          soft: 'rgba(83, 252, 24, 0.1)',
+          glow: 'rgba(83, 252, 24, 0.22)',
+        },
+        danger: {
+          DEFAULT: '#ef6b6b',
+          soft: 'rgba(239, 107, 107, 0.12)',
         },
       },
       fontFamily: {
-        sans: ['Nunito', 'Poppins', 'Montserrat', 'Comic Relief', 'system-ui', 'sans-serif'],
-        mono: ['Roboto Mono', 'Iosevka Charon Mono', 'ui-monospace', 'monospace'],
-        comic: ['Comic Relief', 'cursive'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+        ui: ['Inter', 'system-ui', 'sans-serif'],
+        num: ['Inter', 'system-ui', 'sans-serif'],
       },
     },
   },

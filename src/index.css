@@ -1,7 +1,44 @@
-@import url('https://fonts.googleapis.com/css2?family=Comic+Relief:wght@400;700&family=Iosevka+Charon+Mono:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Nunito:ital,wght@0,200..1000;1,200..1000&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap');
-
-/* Tailwind v4: одна директива вместо @tailwind base/components/utilities */
 @import "tailwindcss";
+
+/* ==========================================================================
+   Палитра как у Kick: графитовый фон + неоновый акцент (#53fc18).
+   Имена dusk/peach/… — исторические алиасы для разметки; канонические токены
+   ink/canvas/kick совпадают с kick/web/src/index.css.
+   ========================================================================== */
+@theme {
+  --color-ink: #ececef;
+  --color-ink-muted: #a3a3ad;
+  --color-ink-faint: #6e6e7a;
+  --color-canvas: #101012;
+  --color-elevated: #17171c;
+  --color-raised: #1e1e24;
+  --color-line: #2a2a32;
+  --color-line-soft: #222228;
+  --color-kick: #53fc18;
+  --color-kick-hover: #45e010;
+  --color-kick-soft: rgba(83, 252, 24, 0.1);
+  --color-kick-glow: rgba(83, 252, 24, 0.22);
+  --color-danger: #ef6b6b;
+  --color-danger-soft: rgba(239, 107, 107, 0.12);
+
+  --color-dusk: #101012;
+  --color-plum: #17171c;
+  --color-veil: #1e1e24;
+  --color-mist: #ececef;
+  --color-haze: #a3a3ad;
+  --color-shade: #6e6e7a;
+  --color-peach: #53fc18;
+  --color-mint: #45e010;
+  --color-lilac: #53fc18;
+  --color-rose: #ef6b6b;
+
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: var(--font-sans);
+  --font-ui: var(--font-sans);
+  /* Цифры и подписи — тот же Inter с табular nums (читаемая кириллица на мелком кегле) */
+  --font-num: var(--font-sans);
+}
 
 html,
 body,
@@ -11,11 +48,20 @@ body,
 
 body {
   margin: 0;
-  font-family: 'Nunito', 'Poppins', 'Montserrat', 'Comic Relief', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #0F0F12;
-  color: #FAFAFA;
+  text-rendering: optimizeLegibility;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+.font-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1, 'kern' 1;
 }
 
 /* Глобально: курсор «рука» над кликабельными элементами */
@@ -49,38 +95,33 @@ textarea:disabled,
 }
 
 code {
-  font-family: 'Roboto Mono', 'Iosevka Charon Mono', ui-monospace, monospace;
+  font-family: var(--font-mono);
 }
 
-/* Scrollbar в стиле темы: приглушённый тёмно-зелёный */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #16161A;
+  background: var(--color-canvas);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #27272A;
+  background: #3a3a44;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
-}
-::-webkit-scrollbar-thumb:active {
-  background: #52525b;
+  background: #4a4a54;
 }
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #27272A #16161A;
+  scrollbar-color: #3a3a44 var(--color-canvas);
 }
 
-/* Выпадающий список: тёмный фон и белый текст для опций */
 select option {
-  background: #0F0F12;
-  color: #FAFAFA;
+  background: var(--color-canvas);
+  color: var(--color-ink);
 }
 
 /* Плавное появление контента при загрузке/refresh */
@@ -103,34 +144,160 @@ select option {
 .animate-page-in-delay-2 { animation-delay: 0.1s; }
 .animate-page-in-delay-3 { animation-delay: 0.15s; }
 
-@keyframes pubg-aurora {
-  0%   { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1.1); }
-  50%  { transform: translate3d(3%, 2%, 0) rotate(7deg) scale(1.18); }
-  100% { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1.1); }
+/* ==========================================================================
+   Публичная тема: фактуры и служебные классы .vl-* (Kick gamma)
+   ========================================================================== */
+
+.vl {
+  font-family: var(--font-ui);
+  font-optical-sizing: auto;
+  color: var(--color-ink-muted);
+  background-color: var(--color-canvas);
 }
-.pubg-aurora { animation: pubg-aurora 24s ease-in-out infinite; will-change: transform; }
 
-@keyframes pubg-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.75; } }
-.pubg-glow { animation: pubg-glow 3s ease-in-out infinite; }
+/* Две дуги за краем экрана. Левая идёт сверху вниз, нижняя — поперёк страницы. */
+.vl-aurora {
+  background-color: #101012;
+  background-image:
+    radial-gradient(
+      circle at -24% 22%,
+      transparent 46%,
+      rgba(83, 252, 24, 0.05) 50%,
+      rgba(83, 252, 24, 0.28) 51.5%,
+      rgba(83, 252, 24, 0.05) 53%,
+      transparent 57%
+    ),
+    radial-gradient(
+      circle at 62% 128%,
+      transparent 48%,
+      rgba(83, 252, 24, 0.04) 52%,
+      rgba(83, 252, 24, 0.16) 53.3%,
+      rgba(83, 252, 24, 0.04) 54.6%,
+      transparent 58%
+    );
+  background-repeat: no-repeat;
+}
 
-@keyframes pubg-eq { 0%, 100% { transform: scaleY(0.28); } 50% { transform: scaleY(1); } }
-.pubg-eq-bar { transform-origin: bottom; animation: pubg-eq 0.9s ease-in-out infinite; }
+.vl ::selection {
+  background: var(--color-kick);
+  color: var(--color-canvas);
+}
+
+.vl input::placeholder,
+.vl textarea::placeholder {
+  color: var(--color-shade);
+}
+
+/* Заголовки: Inter с optical size (variable opsz).
+   Цвет НЕ задаём: иначе класс перебивал бы утилиты text-* из разметки. */
+.vl-display {
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 32;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  font-weight: 600;
+}
+
+/* Подъём карточки: коротко и мягко, без «прыжка». */
+.vl-hover {
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1), border-color 0.22s ease, background-color 0.22s ease,
+    box-shadow 0.22s ease, color 0.22s ease;
+}
+.vl-hover:hover {
+  transform: translateY(-3px);
+}
+.vl-hover:active {
+  transform: translateY(-1px);
+}
+.vl-hover:disabled:hover,
+.vl-hover[aria-disabled='true']:hover {
+  transform: none;
+}
+
+.vl-mark {
+  background: var(--color-kick);
+  color: var(--color-canvas);
+  border-radius: 0.32em;
+  padding: 0 0.14em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Линованное поле для ответа победителя. */
+.vl-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    rgba(236, 236, 239, 0.1) 27px,
+    rgba(236, 236, 239, 0.1) 28px
+  );
+  line-height: 28px;
+}
+
+/* Вырубка по краям «билета». */
+.vl-notch {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--color-dusk);
+  top: 50%;
+  margin-top: -11px;
+}
+
+@keyframes vl-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.vl-rise { animation: vl-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vl-d1 { animation-delay: 0.06s; }
+.vl-d2 { animation-delay: 0.12s; }
+.vl-d3 { animation-delay: 0.18s; }
+.vl-d4 { animation-delay: 0.24s; }
+.vl-d5 { animation-delay: 0.3s; }
+
+/* Живой индикатор: мягкое дыхание вместо мигания. */
+@keyframes vl-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.86); } }
+.vl-pulse { animation: vl-pulse 1.8s ease-in-out infinite; }
+
+/* Скроллбар внутри панелей. custom-scrollbar — исторический псевдоним из
+   панели стримера: раньше класс нигде не был объявлен и просто ничего не делал. */
+.vl-scroll,
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a44 transparent;
+}
+.vl-scroll::-webkit-scrollbar,
+.custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+.vl-scroll::-webkit-scrollbar-track,
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.vl-scroll::-webkit-scrollbar-thumb,
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #3a3a44; border-radius: 999px; }
+.vl-scroll::-webkit-scrollbar-thumb:hover,
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #4a4a54; }
+
+@keyframes pubg-glow { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.85; } }
+.pubg-glow { animation: pubg-glow 3.2s ease-in-out infinite; }
+
+@keyframes pubg-eq { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+.pubg-eq-bar { transform-origin: bottom; animation: pubg-eq 1s ease-in-out infinite; }
 
 @keyframes pubg-row-in {
-  0%   { opacity: 0; transform: translateX(-10px); background-color: rgba(145, 70, 255, 0.30); }
-  100% { opacity: 1; transform: translateX(0);     background-color: rgba(255, 255, 255, 0.04); }
+  0%   { opacity: 0; transform: translateX(-8px); box-shadow: inset 0 0 0 999px rgba(83, 252, 24, 0.18); }
+  100% { opacity: 1; transform: translateX(0);    box-shadow: inset 0 0 0 999px rgba(83, 252, 24, 0); }
 }
-.pubg-row-in { animation: pubg-row-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.pubg-row-in { animation: pubg-row-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
 @keyframes pubg-pop {
-  0%   { opacity: 0; transform: scale(0.55); }
-  60%  { opacity: 1; transform: scale(1.07); }
+  0%   { opacity: 0; transform: scale(0.6); }
+  60%  { opacity: 1; transform: scale(1.05); }
   100% { opacity: 1; transform: scale(1); }
 }
 .pubg-pop { animation: pubg-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
 @keyframes pubg-ring {
-  0%   { opacity: 0.7; transform: scale(0.4); }
+  0%   { opacity: 0.6; transform: scale(0.4); }
   100% { opacity: 0;   transform: scale(2.4); }
 }
 .pubg-ring { animation: pubg-ring 0.9s ease-out forwards; }
@@ -139,4 +306,15 @@ select option {
   0%   { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
   100% { opacity: 0; transform: translate(var(--cx), var(--cy)) scale(0.3) rotate(360deg); }
 }
-.pubg-confetti { animation: pubg-confetti 1.1s ease-out forwards; }
+.pubg-confetti { animation: pubg-confetti 1.15s ease-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pubg-glow,
+  .pubg-eq-bar,
+  .vl-pulse,
+  .vl-aurora__blob {
+    animation: none !important;
+  }
+  .vl-rise { animation-duration: 0.01ms; }
+  .vl-hover:hover { transform: none; }
+}

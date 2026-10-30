@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from './store/authStore';
@@ -9,8 +9,8 @@ import Layout from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 const WelcomePage = lazy(() => import('./pages/WelcomePage'));
-const StatsPage = lazy(() => import('./pages/StatsPage'));
 const PublicGiveawayPage = lazy(() => import('./pages/PublicGiveawayPage'));
+const AuctionPage = lazy(() => import('./pages/AuctionPage'));
 const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
 const StreamerDashboardPage = lazy(() => import('./pages/StreamerDashboardPage'));
 const WinnerResponsePage = lazy(() => import('./pages/WinnerResponsePage'));
@@ -19,24 +19,67 @@ const TermsPage = lazy(() => import('./pages/TermsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const WinnerSubscriptionsPage = lazy(() => import('./pages/WinnerSubscriptionsPage'));
 const ViewerDashboardPage = lazy(() => import('./pages/ViewerDashboardPage'));
-const UserFollowsPage = lazy(() => import('./pages/UserFollowsPage'));
+const UserWinHistoryPage = lazy(() => import('./pages/UserWinHistoryPage'));
+const DepositStatsPage = lazy(() => import('./pages/DepositStatsPage'));
+
+function UserFollowsLegacyRedirect() {
+  const { username } = useParams<{ username: string }>();
+  if (!username) return <Navigate to="/" replace />;
+  return <Navigate to={`/user/${username}#channels`} replace />;
+}
 
 function AuthCallback() {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-screen items-center justify-center text-panel-muted">
+    <div className="vl flex min-h-screen items-center justify-center">
       <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
-        <p>{t('app.redirecting')}</p>
+        <div className="mx-auto mb-5 h-12 w-12 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
+        <p className="font-num text-[11px] uppercase tracking-[0.16em] text-shade">{t('app.redirecting')}</p>
       </div>
     </div>
   );
 }
 
+function DocumentTitle() {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const user = useAuthStore((s) => s.user);
+
+  useEffect(() => {
+    const streamerName = user?.displayName || user?.twitchChannelName || user?.twitchUsername || '';
+    document.title = documentTitleFor(pathname, streamerName, t);
+  }, [pathname, t, user]);
+
+  return null;
+}
+
+function documentTitleFor(pathname: string, streamerName: string, t: (key: string) => string): string {
+  if (pathname === '/streamer/dashboard' || pathname === '/dashboard') return streamerName;
+  if (pathname === '/streamer/deposits') return t('depositStats.title');
+  if (pathname === '/' || pathname === '/search' || pathname === '/welcome' || pathname === '/stats') {
+    return t('layout.navSearch');
+  }
+  if (pathname === '/draw' || pathname === '/quick') return t('publicGiveaway.title');
+  if (pathname === '/auction') return t('auction.navAuction');
+  if (pathname === '/privacy') return t('privacy.title');
+  if (pathname === '/terms') return t('terms.title');
+  if (pathname === '/login' || pathname === '/streamer/login') return t('login.title');
+  if (pathname.startsWith('/winner/')) return t('winnerResponse.title');
+  if (/^\/user\/[^/]+\/history\/?$/.test(pathname)) return t('viewerDashboard.winHistory');
+  const profile = pathname.match(/^\/user\/([^/]+)\/?$/);
+  if (profile) return decodeURIComponent(profile[1]);
+  if (pathname === '/viewer/dashboard') return t('viewerDashboard.title');
+  if (pathname.includes('/subscriptions')) return t('winnerModal.subscriptions');
+  if (pathname === '/auth/callback' || pathname === '/viewer/callback') return t('app.redirecting');
+  return t('notFound.title');
+}
+
 function AppLoadingFallback() {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-screen items-center justify-center text-gray-500">{t('app.loading')}</div>
+    <div className="vl flex min-h-screen items-center justify-center">
+      <p className="font-num text-[11px] uppercase tracking-[0.16em] text-shade">{t('app.loading')}</p>
+    </div>
   );
 }
 
@@ -46,8 +89,8 @@ function ViewerCallback() {
     window.location.replace('/viewer/dashboard');
   }, []);
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#101118]">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-twitch-purple" />
+    <div className="vl flex min-h-screen items-center justify-center">
+      <div className="h-12 w-12 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
     </div>
   );
 }
@@ -158,13 +201,20 @@ function App() {
   return (
     <ErrorBoundary>
     <BrowserRouter>
+      <DocumentTitle />
       <Toaster position="top-right" />
       <Suspense fallback={<AppLoadingFallback />}>
         <Routes>
-          <Route path="/" element={<PublicGiveawayPage />} />
-          <Route path="/quick" element={<PublicGiveawayPage />} />
-          <Route path="/welcome" element={<WelcomePage />} />
-          <Route path="/stats" element={<StatsPage />} />
+          {/* Главная — поиск и быстрый доступ к отбору и панели */}
+          <Route path="/" element={<WelcomePage />} />
+          <Route path="/draw" element={<PublicGiveawayPage />} />
+          <Route path="/auction" element={<AuctionPage />} />
+          <Route path="/search" element={<Navigate to="/" replace />} />
+
+          {/* Старые адреса ведут на новые, чтобы сохранённые ссылки не ломались. */}
+          <Route path="/welcome" element={<Navigate to="/" replace />} />
+          <Route path="/quick" element={<Navigate to="/draw" replace />} />
+          <Route path="/stats" element={<Navigate to="/" replace />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -174,7 +224,8 @@ function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/viewer/callback" element={<ViewerCallback />} />
           <Route path="/viewer/dashboard" element={<ViewerDashboardPage />} />
-          <Route path="/user/:username/follows" element={<UserFollowsPage />} />
+          <Route path="/user/:username/follows" element={<UserFollowsLegacyRedirect />} />
+          <Route path="/user/:username/history" element={<UserWinHistoryPage />} />
           <Route
             path="/streamer"
             element={
@@ -185,6 +236,7 @@ function App() {
           >
             <Route index element={<Navigate to="/streamer/dashboard" replace />} />
             <Route path="dashboard" element={<StreamerDashboardPage />} />
+            <Route path="deposits" element={<DepositStatsPage />} />
             <Route path="winner/:winnerId/subscriptions" element={<WinnerSubscriptionsPage />} />
             <Route path="giveaways" element={<Navigate to="/streamer/dashboard?tab=giveaways" replace />} />
             <Route path="giveaways/:id" element={<Navigate to="/streamer/dashboard?tab=giveaways" replace />} />

@@ -1,39 +1,57 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { VibeLootLogo } from '../components/VibeLootLogo';
+import { PublicBackdrop } from '../components/public/PublicChrome';
+import { btnGhost, btnPrimary } from '../theme/publicUi';
 
+/** 404 без карточки по центру: цифра уходит за край, текст прижат к низу. */
 const NotFoundPage = () => {
   const { t } = useTranslation();
+
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#101118] flex items-center justify-center p-4 sm:p-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_-5%,rgba(124,58,237,0.11),transparent_58%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_42%_at_0%_100%,rgba(45,212,191,0.08),transparent_52%)]" />
+    <div className="vl relative flex min-h-screen flex-col overflow-hidden">
+      <PublicBackdrop />
 
-      <div className="relative z-10 w-full max-w-md text-center">
-        <div className="mb-8 flex justify-center">
-          <VibeLootLogo showText size="md" />
-        </div>
+      <div className="relative z-10 flex min-h-screen flex-col px-6 py-8 sm:px-10 lg:py-12">
+        <VibeLootLogo to="/" size="md" tone="soft" />
 
-        <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-8 backdrop-blur-sm shadow-[0_24px_80px_-24px_rgba(0,0,0,0.6)]">
-          <div className="mb-6 inline-flex items-center justify-center">
-            <div className="text-[120px] font-bold leading-none bg-gradient-to-br from-twitch-purple via-purple-400 to-teal-400 bg-clip-text text-transparent">
+        <div className="vl-rise flex flex-1 flex-col justify-center">
+          <div className="relative">
+            {/* Цифра как графика: обрезана правым краем экрана */}
+            <span
+              className="vl-display pointer-events-none block select-none text-[clamp(7rem,26vw,20rem)] font-semibold leading-[0.8] text-lilac/20"
+              aria-hidden
+            >
               404
+            </span>
+
+            <div className="mt-8 max-w-lg border-l-2 border-peach/60 pl-6 sm:pl-8">
+              <h1 className="vl-display text-[clamp(1.6rem,4vw,2.4rem)] font-semibold text-mist">
+                {t('notFound.title')}
+              </h1>
+              <p className="mt-4 text-[15px] leading-[1.8] text-haze">{t('notFound.description')}</p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link to="/" className={`${btnPrimary} px-7 py-3.5`}>
+                  {t('notFound.home')}
+                </Link>
+                <Link to="/draw" className={`${btnGhost} px-6 py-3.5`}>
+                  {t('welcome.navQuick')}
+                </Link>
+              </div>
             </div>
           </div>
+        </div>
 
-          <h1 className="mb-3 text-2xl font-semibold text-white">
-            {t('notFound.title')}
-          </h1>
-
-          <p className="mb-8 text-sm text-panel-muted leading-relaxed">
-            {t('notFound.description')}
-          </p>
-
-          <Link
-            to="/"
-            className="group relative inline-flex w-full items-center justify-center overflow-hidden rounded-xl bg-twitch-purple px-4 py-3.5 text-sm font-semibold text-white shadow-[0_12px_40px_-8px_rgba(145,70,255,0.55)] transition-all duration-200 hover:bg-[#7c3aed] hover:shadow-[0_16px_48px_-8px_rgba(145,70,255,0.65)]"
-          >
-            {t('notFound.home')}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] text-shade">
+          <Link to="/draw" className="transition-colors hover:text-peach">
+            {t('welcome.navQuick')}
+          </Link>
+          <Link to="/privacy" className="transition-colors hover:text-peach">
+            {t('public.footerPrivacy')}
+          </Link>
+          <Link to="/terms" className="transition-colors hover:text-peach">
+            {t('public.footerTerms')}
           </Link>
         </div>
       </div>

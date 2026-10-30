@@ -1,21 +1,27 @@
 import { useTranslation } from 'react-i18next';
 import type { Giveaway } from '../../api/giveaways.api';
 import ActiveGiveawayCard from './ActiveGiveawayCard';
-import { glassPanel, sectionTitleMuted } from './dashboardUi';
+import { glassPanel } from './dashboardUi';
+import { PanelHeading } from './PanelHeading';
+import { SparkIcon } from '../public-giveaway/PublicGiveawayIcons';
 
 interface ActiveGiveawaysSectionProps {
   activeGiveaways: Giveaway[];
   getParticipantLobby: (giveawayId: string) => { joined: number; eligible: number };
   getTimerRemaining: (giveawayId: string) => string;
   getWonCount: (giveawayId: string) => number;
+  getWonWinners: (giveawayId: string) => { id: string; nick: string }[];
+  hiddenStatsWinnerId: string | null;
   isExtending: boolean;
   isEnding: boolean;
   deletingGiveawayId: string | null;
   canCreateAnother: boolean;
   onSelectWinner: (giveawayId: string) => void;
+  pickStyleById: Record<string, 'instant' | 'grid'>;
+  onPickStyle: (giveawayId: string, style: 'instant' | 'grid') => void;
+  onOpenGrid: (giveawayId: string, count: number) => void;
   onExtend: (giveawayId: string, minutes: number) => void;
   onEndGiveaway: (giveawayId: string) => void;
-  onDeleteGiveaway: (giveawayId: string) => void;
   onCreateAnother: () => void;
 }
 
@@ -24,37 +30,49 @@ export default function ActiveGiveawaysSection({
   getParticipantLobby,
   getTimerRemaining,
   getWonCount,
+  getWonWinners,
+  hiddenStatsWinnerId,
   isExtending,
   isEnding,
   deletingGiveawayId,
   canCreateAnother,
   onSelectWinner,
+  pickStyleById,
+  onPickStyle,
+  onOpenGrid,
   onExtend,
   onEndGiveaway,
-  onDeleteGiveaway,
   onCreateAnother,
 }: ActiveGiveawaysSectionProps) {
   const { t } = useTranslation();
   return (
-    <section className={`${glassPanel} flex flex-col gap-3 p-4`}>
-      <div className="flex items-center justify-between gap-4">
-        <h2 className={sectionTitleMuted}>{t('activeGiveaways.title')}</h2>
+    <section className={`${glassPanel} flex h-full min-h-[28rem] flex-1 flex-col gap-4 p-4 xl:min-h-0`}>
+      <PanelHeading
+        icon={<SparkIcon className="h-4 w-4" />}
+        tone="mint"
+        title={t('activeGiveaways.title')}
+        count={activeGiveaways.length}
+      >
         {canCreateAnother && (
           <button
             type="button"
             onClick={onCreateAnother}
-            className="rounded-lg bg-twitch-purple/10 border border-twitch-purple/20 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-twitch-purple transition-all hover:bg-twitch-purple/20 active:scale-95"
+            className="rounded-full bg-peach/12 px-3.5 py-1.5 text-[12px] font-medium text-peach transition-colors hover:bg-peach/20"
           >
             {t('activeGiveaways.createAnother')}
           </button>
         )}
-      </div>
+      </PanelHeading>
       {activeGiveaways.length === 0 ? (
-        <div className="py-8 text-center">
-          <p className="text-[11px] font-medium text-zinc-600 uppercase tracking-widest">{t('activeGiveaways.empty')}</p>
+        <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-mist/10 px-6 text-center">
+          <p className="text-sm text-shade">{t('activeGiveaways.empty')}</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div
+          className={`grid min-h-0 flex-1 gap-3 ${
+            activeGiveaways.length > 1 ? 'xl:grid-rows-2' : 'grid-rows-1'
+          }`}
+        >
           {activeGiveaways.map((g) => {
             const lobby = getParticipantLobby(g.id);
             return (
@@ -68,11 +86,14 @@ export default function ActiveGiveawaysSection({
                 isExtending={isExtending}
                 isEnding={isEnding}
                 isDeleting={deletingGiveawayId === g.id}
-                canDeleteGiveaway={getWonCount(g.id) === 0}
                 onSelectWinner={() => onSelectWinner(g.id)}
+                pickStyle={pickStyleById[g.id] ?? 'instant'}
+                onPickStyle={(style) => onPickStyle(g.id, style)}
+                onOpenGrid={() => onOpenGrid(g.id, lobby.joined)}
                 onExtend={(mins) => onExtend(g.id, mins)}
                 onEnd={() => onEndGiveaway(g.id)}
-                onDelete={() => onDeleteGiveaway(g.id)}
+                wonWinners={getWonWinners(g.id)}
+                hiddenStatsWinnerId={hiddenStatsWinnerId}
               />
             );
           })}

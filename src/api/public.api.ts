@@ -69,6 +69,14 @@ export interface TwitchUserStats {
     streamerName: string;
     wonAt: Date | string;
   }>;
+  giveawayEvents?: Array<{
+    giveawayId: string;
+    giveawayTitle: string;
+    streamerName: string;
+    wonAt: Date | string;
+    status: 'WON' | 'REROLLED' | 'BLOCKED';
+    rerollReason: 'COOLDOWN' | 'TWINK' | 'NO_RESPONSE' | 'SUSPICIOUS' | null;
+  }>;
   winFrequency?: number;
   participationCount?: number;
   winCount?: number;

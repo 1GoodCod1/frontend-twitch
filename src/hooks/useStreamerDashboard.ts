@@ -4,7 +4,7 @@ import { useGiveawaysStore } from '../store/giveawaysStore';
 import { useWinnersStore } from '../store/winnersStore';
 import { GiveawayStatus } from '../api/giveaways.api';
 import { publicApi, TwitchUserStats } from '../api/public.api';
-import { aiAnalysisApi, WinnerStatus } from '../api/winners.api';
+import { WinnerStatus } from '../api/winners.api';
 import { notesApi, StreamerNote } from '../api/notes.api';
 import { useSocket } from './useSocket';
 import type { Winner } from '../api/winners.api';
@@ -24,7 +24,8 @@ export function useStreamerDashboard() {
 
   const authUser = useAuthStore((s) => s.user);
   const authToken = useAuthStore((s) => s.token);
-  const giveaways = useGiveawaysStore((s) => s.giveaways);
+  const giveawaysRaw = useGiveawaysStore((s) => s.giveaways);
+  const giveaways = Array.isArray(giveawaysRaw) ? giveawaysRaw : [];
   const currentGiveaway = useGiveawaysStore((s) => s.currentGiveaway);
   const lastFetchedAt = useGiveawaysStore((s) => s.lastFetchedAt);
   const giveawaysLoading = useGiveawaysStore((s) => s.isLoading);
@@ -54,6 +55,7 @@ export function useStreamerDashboard() {
   const [showWinnerModal, setShowWinnerModal] = useState(false);
   const [showSelectWinnerConfirm, setShowSelectWinnerConfirm] = useState(false);
   const [confirmGiveawayId, setConfirmGiveawayId] = useState<string | null>(null);
+  const [deletePrompt, setDeletePrompt] = useState<{ id: string; message: string } | null>(null);
   const [timerTick, setTimerTick] = useState(0);
   const lastOpenedWinnerIdRef = useRef<string | null>(null);
   const endingGiveawayIdRef = useRef<string | null>(null);
@@ -64,7 +66,6 @@ export function useStreamerDashboard() {
   const [infoModalWinner, setInfoModalWinner] = useState<Winner | null>(null);
   const [winnerStats, setWinnerStats] = useState<TwitchUserStats | null>(null);
   const [statsForWinnerId, setStatsForWinnerId] = useState<string | null>(null);
-  const [analyzingBot, setAnalyzingBot] = useState(false);
   const [winnerNotes, setWinnerNotes] = useState<StreamerNote[]>([]);
   const [newNoteText, setNewNoteText] = useState('');
   const [notesLoading, setNotesLoading] = useState(false);
@@ -243,6 +244,7 @@ export function useStreamerDashboard() {
           console.warn('[twitch-stats] refresh failed', err);
         });
     };
+    refresh();
     const interval = setInterval(refresh, STATS_REFRESH_MS);
     return () => {
       clearInterval(interval);
@@ -385,8 +387,22 @@ export function useStreamerDashboard() {
     }
   };
 
+  const openExistingWinner = (giveawayId: string) => {
+    const existing = winners
+      .filter((w) => w.giveawayId === giveawayId && w.status === WinnerStatus.WON)
+      .sort((a, b) => new Date(b.wonAt).getTime() - new Date(a.wonAt).getTime())[0];
+    if (!existing) return false;
+    lastOpenedWinnerIdRef.current = existing.id;
+    setGiveawayWinner(existing);
+    setShowWinnerModal(true);
+    return true;
+  };
+
   const handleSelectWinner = async (giveawayId: string) => {
-    if (!giveawayId) return;
+    if (!giveawayId) return false;
+    if (getWonCount(giveawayId) >= getWinnersCount(giveawayId)) {
+      return openExistingWinner(giveawayId);
+    }
     try {
       await selectWinnerGiveaway(giveawayId);
       toast.success(t('toasts.winnerPicked'));
@@ -398,13 +414,19 @@ export function useStreamerDashboard() {
       }
       void fetchGiveaways();
       void fetchWinners();
+      return true;
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, t('toasts.pickWinnerError')));
+      return false;
     }
   };
 
   const requestSelectWinner = (giveawayId: string) => {
     if (!giveawayId) return;
+    if (getWonCount(giveawayId) >= getWinnersCount(giveawayId)) {
+      openExistingWinner(giveawayId);
+      return;
+    }
     const g = giveaways.find((x) => x.id === giveawayId);
     const hasTimerNotExpired =
       !!g?.endedAt && new Date(g.endedAt).getTime() > Date.now();
@@ -417,12 +439,12 @@ export function useStreamerDashboard() {
     }
   };
 
-  const handleConfirmSelectWinner = () => {
-    if (confirmGiveawayId) {
-      handleSelectWinner(confirmGiveawayId);
-      setConfirmGiveawayId(null);
-    }
+  const handleConfirmSelectWinner = async () => {
+    const id = confirmGiveawayId;
     setShowSelectWinnerConfirm(false);
+    setConfirmGiveawayId(null);
+    if (!id) return false;
+    return handleSelectWinner(id);
   };
 
   const dismissSelectWinnerConfirm = () => {
@@ -527,6 +549,26 @@ export function useStreamerDashboard() {
     ).length;
   };
 
+  const getPriorWin = (current: Winner | null) => {
+    if (!current) return null;
+    return (
+      winners
+        .filter(
+          (row) =>
+            row.id !== current.id &&
+            row.twitchUserId === current.twitchUserId &&
+            (row.status === WinnerStatus.WON || row.status === WinnerStatus.REROLLED),
+        )
+        .sort((a, b) => new Date(b.wonAt).getTime() - new Date(a.wonAt).getTime())[0] ?? null
+    );
+  };
+
+  const getWonWinners = (giveawayId: string) =>
+    winners
+      .filter((w) => w.giveawayId === giveawayId && w.status === WinnerStatus.WON)
+      .sort((a, b) => new Date(b.wonAt).getTime() - new Date(a.wonAt).getTime())
+      .map((w) => ({ id: w.id, nick: w.twitchUsername }));
+
   /**
    * Запланированное количество победителей у розыгрыша.
    * Источник правды — поле winnersCount; на старых розыгрышах падаем на settings.winnerCount.
@@ -541,25 +583,25 @@ export function useStreamerDashboard() {
     return 1;
   };
 
-  const endedGiveaways = giveaways.filter((g) => g.status === GiveawayStatus.ENDED);
   const canCreateAnother = activeGiveaways.length === 1;
 
-  const handleDeleteGiveaway = async (giveawayId: string) => {
+  const requestDeleteGiveaway = (giveawayId: string) => {
     if (!giveawayId) return;
     if (getWonCount(giveawayId) > 0) {
       toast.error(t('toasts.cannotDeleteHasWinner'));
       return;
     }
 
-    const g = giveaways.find((x) => x.id === giveawayId);
-    const title = g?.title?.trim() || t('giveawayHistory.defaultTitle');
     const pc = getParticipantCount(giveawayId);
     const extra = pc > 0 ? t('confirm.deleteGiveawayExtra', { count: pc }) : '';
+    setDeletePrompt({ id: giveawayId, message: t('confirm.deleteGiveaway', { extra }) });
+  };
 
-    if (!window.confirm(t('confirm.deleteGiveaway', { title, extra }))) {
-      return;
-    }
+  const dismissDeleteGiveaway = () => setDeletePrompt(null);
 
+  const handleDeleteGiveaway = async (giveawayId: string) => {
+    if (!giveawayId) return;
+    setDeletePrompt(null);
     setDeletingGiveawayId(giveawayId);
     try {
       await deleteGiveaway(giveawayId);
@@ -578,9 +620,9 @@ export function useStreamerDashboard() {
     }
   };
 
-  const handleReroll = async (id: string) => {
+  const handleReroll = async (id: string, reason: NonNullable<Winner['rerollReason']>) => {
     try {
-      await rerollWinner(id);
+      await rerollWinner(id, reason);
       toast.success(t('toasts.winnerRerolled'));
       void fetchWinners();
       const gid = giveawayWinner?.giveawayId;
@@ -601,21 +643,6 @@ export function useStreamerDashboard() {
       setShowWinnerModal(false);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, t('toasts.blockError')));
-    }
-  };
-
-  const handleCheckBot = async () => {
-    const userId = giveawayWinner?.userId ?? giveawayWinner?.user?.id;
-    if (!userId || !giveawayWinner?.id) return;
-    setAnalyzingBot(true);
-    try {
-      await aiAnalysisApi.analyze(userId, giveawayWinner.id);
-      void fetchWinner(giveawayWinner.id);
-      toast.success(t('toasts.botCheckDone'));
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error, t('toasts.botCheckError')));
-    } finally {
-      setAnalyzingBot(false);
     }
   };
 
@@ -665,7 +692,6 @@ export function useStreamerDashboard() {
     closeWinnerInfo,
     winnerStats,
     statsForWinnerId,
-    analyzingBot,
     winnerNotes,
     newNoteText,
     setNewNoteText,
@@ -685,16 +711,18 @@ export function useStreamerDashboard() {
     hasActiveGiveaway,
     recentWinners,
     endedWinners,
-    endedGiveaways,
     getParticipantCount,
     getParticipantLobby,
     getTimerRemaining,
     hasWinnerForGiveaway,
     getWonCount,
+    getWonWinners,
+    getPriorWin,
     getWinnersCount,
     canCreateAnother,
     handleCreate,
     requestSelectWinner,
+    selectWinner: handleSelectWinner,
     showSelectWinnerConfirm,
     handleConfirmSelectWinner,
     dismissSelectWinnerConfirm,
@@ -702,11 +730,13 @@ export function useStreamerDashboard() {
     handleEndGiveaway,
     handleRestart,
     handleExtend,
+    requestDeleteGiveaway,
+    deletePrompt,
+    dismissDeleteGiveaway,
     handleDeleteGiveaway,
     deletingGiveawayId,
     handleReroll,
     handleBlock,
-    handleCheckBot,
     addNote,
   };
 }

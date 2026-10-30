@@ -18,30 +18,43 @@ const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'tru
 let hasRedirectedTo401 = false;
 
 // Публичные пути, которые не требуют редиректа при 401
-const PUBLIC_PATHS = ['/login', '/streamer/login', '/winner', '/admin', '/auth/callback'];
+const PUBLIC_PATHS = [
+  '/login',
+  '/streamer/login',
+  '/winner',
+  '/admin',
+  '/auth/callback',
+  '/auction',
+  '/draw',
+  '/terms',
+  '/privacy',
+  '/user',
+  '/viewer',
+  '/search',
+  '/stats',
+  '/welcome',
+];
 
-// Пути, для которых НЕ пытаемся делать refresh (сам refresh, логин, публичные эндпоинты)
 const REFRESH_URL = '/auth/refresh';
 const SKIP_REFRESH_URLS = [REFRESH_URL, '/auth/logout', '/auth/twitch', '/auth/viewer', '/public/'];
 
 type RetriableConfig = AxiosRequestConfig & { _retried?: boolean };
-
-/** На этих маршрутах нет обязательной streamer-сессии — 401 не должен редиректить на /streamer/login,
- *  но мы всё равно пробуем тихий refresh чтобы обновить сессию если пользователь залогинен. */
 function isRouteWithoutStreamerRecovery(pathname: string): boolean {
   return (
+    pathname.startsWith('/auction') ||
     pathname.startsWith('/viewer') ||
     pathname.startsWith('/user/') ||
     pathname === '/' ||
+    pathname.startsWith('/draw') ||
+    pathname.startsWith('/search') ||
     pathname.startsWith('/quick') ||
     pathname.startsWith('/welcome') ||
     pathname.startsWith('/stats') ||
     pathname.startsWith('/privacy') ||
+    pathname.startsWith('/terms') ||
     pathname.startsWith('/winner')
   );
 }
-
-// Однократный промис текущей попытки refresh — чтобы параллельные 401-ы ждали один refresh
 let refreshPromise: Promise<void> | null = null;
 
 function shouldSkipRefresh(url: string | undefined): boolean {

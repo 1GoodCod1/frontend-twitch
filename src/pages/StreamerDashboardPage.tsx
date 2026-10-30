@@ -1,14 +1,18 @@
-import { useState, useEffect, type SubmitEvent } from 'react';
+import { useState, useEffect, useContext, type SubmitEvent } from 'react';
+import { createPortal } from 'react-dom';
 import Chat from '../components/Chat';
 import WinnerInfoModal from '../components/WinnerInfoModal';
 import BlockedUsersModal from '../components/streamer-dashboard/BlockedUsersModal';
+import { ConfirmDialog } from '../components/streamer-dashboard/ConfirmDialog';
+import { btnLaunch, btnQuiet } from '../components/streamer-dashboard/dashboardUi';
+import { StreamerGridModal } from '../components/streamer-dashboard/StreamerGridModal';
 import {
   GiveawayParamsForm,
   ActiveGiveawaysSection,
-  GiveawayHistorySection,
   WinnersHistoryPanel,
   WinnerModal,
 } from '../components/streamer-dashboard';
+import { DashboardNavSlotContext } from '../components/DashboardNavSlot';
 import { useStreamerDashboard } from '../hooks/useStreamerDashboard';
 import { useTranslation } from 'react-i18next';
 
@@ -19,9 +23,15 @@ const CONTENT_FADE_MS = 500;
 const StreamerDashboardPage = () => {
   const { t } = useTranslation();
   const d = useStreamerDashboard();
+  const navSlot = useContext(DashboardNavSlotContext);
   const [showLoadingOverlay, setShowLoadingOverlay] = useState(true);
   const [overlayFadingOut, setOverlayFadingOut] = useState(false);
   const [showBlocklistModal, setShowBlocklistModal] = useState(false);
+  const [pickStyleById, setPickStyleById] = useState<Record<string, 'instant' | 'grid'>>({});
+  const [grid, setGrid] = useState<{ id: string; count: number } | null>(null);
+  const [gridPick, setGridPick] = useState<number | null>(null);
+  const [gridBusy, setGridBusy] = useState(false);
+  const [gridNonce, setGridNonce] = useState(0);
 
   useEffect(() => {
     if (!d.pageReady || overlayFadingOut) return;
@@ -31,28 +41,18 @@ const StreamerDashboardPage = () => {
   }, [d.pageReady, overlayFadingOut]);
 
   return (
-    <div className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#0a0b10] p-[clamp(0.75rem,0.4rem+1vw,1.25rem)] text-zinc-400">
-      {/* Background decoration */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-10%,rgba(124,58,237,0.08),transparent_70%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_100%_100%,rgba(45,212,191,0.02),transparent_60%)]" />
-        <div 
-          className="absolute inset-0 opacity-[0.02]" 
-          style={{ backgroundImage: 'url("https://www.transparenttextures.com/patterns/carbon-fibre.png")' }}
-        />
-      </div>
-
+    <div className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-[clamp(0.75rem,0.4rem+1vw,1.25rem)] text-haze">
       {showLoadingOverlay && (
         <div
-          className={`absolute inset-0 z-50 flex items-center justify-center bg-[#0a0b10] backdrop-blur-sm ease-out ${
+          className={`absolute inset-0 z-50 flex items-center justify-center bg-dusk ease-out ${
             overlayFadingOut ? 'pointer-events-none opacity-0' : 'opacity-100'
           }`}
           style={{ transition: `opacity ${OVERLAY_FADE_MS}ms` }}
           aria-hidden
         >
           <div className="flex flex-col items-center gap-4">
-            <div className="relative h-12 w-12 animate-spin rounded-full border-2 border-white/10 border-t-twitch-purple shadow-[0_0_32px_rgba(145,70,255,0.4)]" />
-            <span className="text-xs font-bold uppercase tracking-widest text-zinc-600">{t('streamerDashboard.loading')}</span>
+            <div className="h-12 w-12 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
+            <span className="font-num text-[11px] uppercase tracking-[0.18em] text-shade">{t('streamerDashboard.loading')}</span>
           </div>
         </div>
       )}
@@ -76,36 +76,32 @@ const StreamerDashboardPage = () => {
           />
         </div>
 
-        {/* Центр: активные и история */}
+        {/* Центр целиком под активные розыгрыши */}
         <div
-          className={`col-span-full flex min-h-[22rem] min-w-0 flex-col gap-4 overflow-y-auto xl:col-span-5 xl:min-h-0 xl:h-full ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
+          className={`col-span-full flex min-h-[28rem] min-w-0 flex-col xl:col-span-5 xl:h-full xl:min-h-0 ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
         >
           <ActiveGiveawaysSection
             activeGiveaways={d.activeGiveaways}
             getParticipantLobby={d.getParticipantLobby}
             getTimerRemaining={d.getTimerRemaining}
             getWonCount={d.getWonCount}
+            getWonWinners={d.getWonWinners}
+            hiddenStatsWinnerId={d.showWinnerModal ? d.giveawayWinner?.id ?? null : null}
             isExtending={d.isExtending}
             isEnding={d.isEnding}
             deletingGiveawayId={d.deletingGiveawayId}
             canCreateAnother={d.canCreateAnother}
             onSelectWinner={d.requestSelectWinner}
+            pickStyleById={pickStyleById}
+            onPickStyle={(id, style) => setPickStyleById((prev) => ({ ...prev, [id]: style }))}
+            onOpenGrid={(id, count) => {
+              setGridPick(null);
+              setGrid({ id, count: Math.max(1, count) });
+            }}
             onExtend={d.handleExtend}
             onEndGiveaway={d.handleEndGiveaway}
-            onDeleteGiveaway={d.handleDeleteGiveaway}
             onCreateAnother={() => d.handleCreate({ preventDefault: () => {} } as SubmitEvent<HTMLFormElement>)}
           />
-          <div className="mt-2 flex min-h-0 flex-1 flex-col gap-4">
-            <GiveawayHistorySection endedGiveaways={d.endedGiveaways} />
-            <div className="flex min-h-0 flex-1 flex-col">
-              <WinnersHistoryPanel
-                winnersLoading={d.winnersLoading}
-                recentWinners={d.recentWinners}
-                endedWinners={d.endedWinners}
-                onSelectWinner={d.openWinnerInfo}
-              />
-            </div>
-          </div>
         </div>
 
         {/* Правая панель: чат */}
@@ -121,13 +117,14 @@ const StreamerDashboardPage = () => {
               isRestarting={d.isRestarting}
             />
           ) : (
-            <div className="relative flex h-full items-center justify-center overflow-hidden rounded-[2rem] border border-white/[0.05] bg-[#16171d]/40 p-12 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)] backdrop-blur-2xl">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(145,70,255,0.05),transparent_70%)]" />
-              <div className="relative flex flex-col items-center gap-6 opacity-30">
-                <div className="rounded-3xl bg-white/[0.02] p-8 border border-white/5">
-                   <svg className="h-12 w-12 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
-                </div>
-                <p className="max-w-[200px] text-center text-sm font-medium leading-relaxed text-zinc-400">
+            <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-mist/10 bg-plum/40 p-12">
+              <div className="flex flex-col items-center gap-6">
+                <span className="grid h-16 w-16 place-items-center rounded-full bg-lilac/12 text-lilac">
+                  <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                  </svg>
+                </span>
+                <p className="max-w-[220px] text-center text-sm leading-relaxed text-shade">
                   {t('streamerDashboard.chatHint')}
                 </p>
               </div>
@@ -136,26 +133,55 @@ const StreamerDashboardPage = () => {
         </div>
       </div>
 
+      {d.deletePrompt && (
+        <ConfirmDialog
+          message={d.deletePrompt.message}
+          confirmLabel={t('common.confirm')}
+          cancelLabel={t('common.cancel')}
+          onConfirm={() => void d.handleDeleteGiveaway(d.deletePrompt!.id)}
+          onCancel={d.dismissDeleteGiveaway}
+        />
+      )}
+
       {/* Подтверждение досрочного выбора победителя */}
       {d.showSelectWinnerConfirm && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0a0b10]/80 p-4 backdrop-blur-md">
-          <div className="relative w-full max-w-md rounded-3xl border border-white/[0.1] bg-[#16171d] p-8 shadow-[0_32px_64px_-16px_rgba(0,0,0,1)] ring-1 ring-white/[0.05]">
-            <h3 className="mb-2 text-xl font-black text-amber-400 uppercase tracking-tight">{t('streamerDashboard.selectNowTitle')}</h3>
-            <p className="mb-8 text-sm leading-relaxed text-zinc-500">
-              {t('streamerDashboard.selectNowBody')}
-            </p>
-            <div className="flex justify-end gap-3">
+        <div className="vl fixed inset-0 z-[100] flex items-center justify-center bg-dusk/92 p-4">
+          <div className="w-full max-w-md rounded-[2rem] border border-mist/[0.08] bg-plum p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]">
+            <span className="inline-flex rounded-full bg-peach/12 px-3.5 py-1 font-num text-[10px] uppercase tracking-[0.14em] text-peach">
+              {t('streamerDashboard.selectNowTitle')}
+            </span>
+            <p className="mt-5 text-sm leading-relaxed text-haze">{t('streamerDashboard.selectNowBody')}</p>
+            <div className="mt-7 flex justify-end gap-3">
               <button
                 type="button"
-                onClick={d.dismissSelectWinnerConfirm}
-                className="rounded-xl px-5 py-2.5 text-sm font-bold text-zinc-500 transition-colors hover:text-white"
+                onClick={() => {
+                  d.dismissSelectWinnerConfirm();
+                  setGridPick(null);
+                }}
+                className={`${btnQuiet} px-5 py-2.5`}
               >
                 {t('streamerDashboard.selectNowCancel')}
               </button>
               <button
                 type="button"
-                onClick={d.handleConfirmSelectWinner}
-                className="rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-black uppercase tracking-wider text-white shadow-lg shadow-emerald-900/20 transition-all hover:bg-emerald-500 active:scale-95"
+                onClick={() => {
+                  void (async () => {
+                    if (grid) setGridBusy(true);
+                    try {
+                      const ok = await d.handleConfirmSelectWinner();
+                      if (ok) {
+                        setGrid(null);
+                        setGridPick(null);
+                      } else {
+                        setGridPick(null);
+                        setGridNonce((n) => n + 1);
+                      }
+                    } finally {
+                      setGridBusy(false);
+                    }
+                  })();
+                }}
+                className={`${btnLaunch} w-auto px-6 py-2.5`}
               >
                 {t('streamerDashboard.selectNowConfirm')}
               </button>
@@ -169,19 +195,61 @@ const StreamerDashboardPage = () => {
         <WinnerInfoModal winner={d.infoModalWinner} onClose={d.closeWinnerInfo} />
       )}
 
-      {/* Кнопка блок-листа */}
-      <button
-        type="button"
-        onClick={() => setShowBlocklistModal(true)}
-        className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full border border-rose-500/20 bg-rose-500/[0.05] px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-rose-400 shadow-xl shadow-rose-950/20 backdrop-blur-md transition-all hover:bg-rose-500/10 hover:border-rose-500/40 active:scale-95"
-      >
-        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636" />
-        </svg>
-        {t('streamerDashboard.blocklist')}
-      </button>
+      {navSlot &&
+        createPortal(
+          <>
+            <WinnersHistoryPanel
+              winnersLoading={d.winnersLoading}
+              recentWinners={d.recentWinners}
+              endedWinners={d.endedWinners}
+              onSelectWinner={d.openWinnerInfo}
+            />
+            <button
+              type="button"
+              onClick={() => setShowBlocklistModal(true)}
+              className="inline-flex shrink-0 items-center rounded-full px-2.5 py-1.5 text-sm text-rose/90 transition-colors hover:bg-rose/10 hover:text-rose"
+            >
+              {t('streamerDashboard.blocklist')}
+            </button>
+          </>,
+          navSlot,
+        )}
 
       <BlockedUsersModal open={showBlocklistModal} onClose={() => setShowBlocklistModal(false)} />
+
+      {grid && (
+        <StreamerGridModal
+          key={gridNonce}
+          count={grid.count}
+          picked={gridPick}
+          busy={gridBusy}
+          onClose={() => {
+            if (gridBusy) return;
+            setGrid(null);
+            setGridPick(null);
+          }}
+          onPick={(index) => {
+            if (gridBusy) return;
+            setGridPick(index);
+            const current = d.activeGiveaways.find((g) => g.id === grid.id);
+            const timerRunning = !!current?.endedAt && new Date(current.endedAt).getTime() > Date.now();
+            if (timerRunning) {
+              d.requestSelectWinner(grid.id);
+              return;
+            }
+            setGridBusy(true);
+            void d.selectWinner(grid.id).then((ok) => {
+              if (ok) {
+                setGrid(null);
+                setGridPick(null);
+              } else {
+                setGridPick(null);
+                setGridNonce((n) => n + 1);
+              }
+            }).finally(() => setGridBusy(false));
+          }}
+        />
+      )}
 
       {d.showWinnerModal && d.giveawayWinner && (
         <WinnerModal
@@ -190,19 +258,16 @@ const StreamerDashboardPage = () => {
           onClose={() => d.setShowWinnerModal(false)}
           winnerStats={d.winnerStats}
           statsForWinnerId={d.statsForWinnerId}
-          analyzingBot={d.analyzingBot}
           winnerNotes={d.winnerNotes}
           newNoteText={d.newNoteText}
           setNewNoteText={d.setNewNoteText}
           notesLoading={d.notesLoading}
           wonCount={d.getWonCount(d.giveawayWinner.giveawayId)}
           winnersCount={d.getWinnersCount(d.giveawayWinner.giveawayId)}
-          onCheckBot={d.handleCheckBot}
           onReroll={d.handleReroll}
           onBlock={d.handleBlock}
           onAddNote={d.addNote}
-          onEndGiveaway={d.handleEnd}
-          isEnding={d.isEnding}
+          priorWin={d.getPriorWin(d.giveawayWinner)}
         />
       )}
     </div>

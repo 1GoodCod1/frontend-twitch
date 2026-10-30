@@ -8,53 +8,55 @@ import {
 } from '../components/public-giveaway';
 import { usePublicGiveawayPage } from '../hooks/usePublicGiveawayPage';
 
+/**
+ * Экран отбора: пульт горизонтальной полосой сверху, всё остальное место —
+ * участникам. На стриме важен именно список, поэтому он занимает всю ширину.
+ */
 export default function PublicGiveawayPage() {
   const { t } = useTranslation();
   const page = usePublicGiveawayPage();
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#101119] text-zinc-300 lg:h-screen lg:overflow-hidden">
+    <div className="vl relative min-h-screen overflow-x-hidden lg:h-screen lg:overflow-hidden">
       <PublicGiveawayBackground />
 
       <div className="relative z-10 flex min-h-screen flex-col lg:h-screen lg:min-h-0">
         <PublicGiveawayNav />
 
-        <div className="container mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-4 py-6 sm:px-8 sm:py-9 lg:min-h-0">
-          <div className="grid flex-1 grid-cols-1 gap-6 lg:min-h-0 lg:grid-cols-[minmax(0,380px)_1fr]">
-            <ControlPanel
-              channel={page.channel}
-              onChannelChange={page.setChannel}
-              entryMode={page.entryMode}
-              onEntryModeChange={page.setEntryMode}
-              keyword={page.keyword}
-              onKeywordChange={page.setKeyword}
-              keyword2={page.keyword2}
-              onKeyword2Change={page.setKeyword2}
-              doubleMode={page.doubleMode}
-              onDoubleModeChange={page.handleDoubleModeChange}
-              durationMin={page.durationMin}
-              onDurationMinChange={page.setDurationMin}
-              winnersCount={page.winnersCount}
-              onWinnersCountChange={page.setWinnersCount}
-              hasActive={page.hasActive}
-              isStarting={page.isStarting}
-              onSubmit={page.handleStart}
-              activeGiveaways={page.giveaways}
-              entryClosed={page.entryClosed}
-              honeypotRef={page.honeypotRef}
-            />
+        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-5 py-5 sm:px-8 sm:py-6 lg:min-h-0">
+          <ControlPanel
+            channel={page.channel}
+            onChannelChange={page.setChannel}
+            entryMode={page.entryMode}
+            onEntryModeChange={page.setEntryMode}
+            keyword={page.keyword}
+            onKeywordChange={page.setKeyword}
+            keyword2={page.keyword2}
+            onKeyword2Change={page.setKeyword2}
+            doubleMode={page.doubleMode}
+            onDoubleModeChange={page.handleDoubleModeChange}
+            durationMin={page.durationMin}
+            onDurationMinChange={page.setDurationMin}
+            winnersCount={page.winnersCount}
+            onWinnersCountChange={page.setWinnersCount}
+            hasActive={page.hasActive}
+            isStarting={page.isStarting}
+            onSubmit={page.handleStart}
+            activeGiveaways={page.giveaways}
+            entryClosed={page.entryClosed}
+            honeypotRef={page.honeypotRef}
+          />
 
-            <ParticipantsSection
-              giveaways={page.giveaways}
-              hasActive={page.hasActive}
-              onStopOne={page.handleStopOne}
-              onEntryEnded={page.handleEntryEnded}
-              isStopping={page.isStopping}
-            />
-          </div>
+          <ParticipantsSection
+            giveaways={page.giveaways}
+            hasActive={page.hasActive}
+            onStopOne={page.handleStopOne}
+            onEntryEnded={page.handleEntryEnded}
+            isStopping={page.isStopping}
+          />
 
-          <p className="mt-6 shrink-0 text-center text-xs text-zinc-500">
-            <Link to="/welcome" className="hover:text-zinc-300">
+          <p className="shrink-0 text-center">
+            <Link to="/" className="text-[13px] text-shade transition-colors hover:text-peach">
               {t('publicGiveaway.aboutLink')}
             </Link>
           </p>

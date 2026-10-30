@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { publicGiveawayApi, type PublicGiveawayDrawState } from '../api/public-giveaway.api';
@@ -15,6 +15,9 @@ export function useGiveawayDraw(
   const [drawNonce, setDrawNonce] = useState(0);
   const [drawWinners, setDrawWinners] = useState<PublicGiveawayDrawState | null>(null);
   const [localDrawState, setLocalDrawState] = useState<PublicGiveawayDrawState | null>(null);
+  const [awaitingWinner, setAwaitingWinner] = useState(false);
+  const [livePick, setLivePick] = useState(false);
+  const drawingRef = useRef(false);
 
   const drawState = socketDrawState ?? localDrawState;
 
@@ -28,9 +31,21 @@ export function useGiveawayDraw(
     });
   }, [giveaway.id, onSocketDrawState]);
 
-  const runDraw = async () => {
+  const beginGrid = () => {
+    if (drawingRef.current) return;
+    setLivePick(true);
+    setAwaitingWinner(false);
     setDrawWinners(null);
     setDrawNonce((n) => n + 1);
+    setModalOpen(true);
+  };
+
+  const runDraw = async (opts?: { remount?: boolean; keepOpen?: boolean }) => {
+    if (drawingRef.current) return;
+    drawingRef.current = true;
+    setAwaitingWinner(true);
+    setDrawWinners(null);
+    if (opts?.remount !== false) setDrawNonce((n) => n + 1);
     setModalOpen(true);
     try {
       const res = await publicGiveawayApi.draw(giveaway.id, giveaway.ownerToken);
@@ -38,24 +53,34 @@ export function useGiveawayDraw(
       setLocalDrawState(res);
       onSocketDrawState(res);
     } catch (err) {
-      setModalOpen(false);
+      if (!opts?.keepOpen) setModalOpen(false);
       toast.error(getErrorMessage(err, t('publicGiveaway.drawError')));
+    } finally {
+      drawingRef.current = false;
+      setAwaitingWinner(false);
     }
   };
 
   const reopenLastWinners = () => {
     if (!drawState?.winners.length) return;
+    setLivePick(false);
     setDrawWinners(drawState);
     setModalOpen(true);
   };
 
-  const closeModal = () => setModalOpen(false);
+  const closeModal = () => {
+    setModalOpen(false);
+    setLivePick(false);
+  };
 
   return {
     modalOpen,
     drawNonce,
     drawWinners,
     drawState,
+    awaitingWinner,
+    livePick,
+    beginGrid,
     runDraw,
     reopenLastWinners,
     closeModal,

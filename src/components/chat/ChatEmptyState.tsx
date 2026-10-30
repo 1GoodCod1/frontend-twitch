@@ -15,11 +15,11 @@ export const ChatEmptyState = memo(function ChatEmptyState({
   const { t } = useTranslation();
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-shade">
         {isConnected ? t('chat.emptyConnected') : t('chat.emptyDisconnected')}
       </p>
       {!isActive && !isRestarting && isConnected && (
-        <p className="text-xs text-zinc-500 mt-1">{t('chat.inactiveHint')}</p>
+        <p className="text-xs text-shade mt-1">{t('chat.inactiveHint')}</p>
       )}
     </div>
   );

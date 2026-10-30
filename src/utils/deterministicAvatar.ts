@@ -1,11 +1,15 @@
 import type { CSSProperties } from 'react';
 
-/** Детерминированный градиент-аватар по нику (даёт «живой» список вместо голого текста). */
+/**
+ * Детерминированная плашка по нику: пастельная заливка, тёмная литера поверх.
+ * Насыщенность держим низкой, чтобы список не спорил с темой «мягкого вечера».
+ */
 export function avatarStyle(username: string): CSSProperties {
   let h = 0;
   for (let i = 0; i < username.length; i++) h = (h * 31 + username.charCodeAt(i)) >>> 0;
   const hue = h % 360;
-  return { background: `linear-gradient(135deg, hsl(${hue} 65% 56%), hsl(${(hue + 42) % 360} 70% 42%))` };
+  const light = 72 + ((h >>> 9) % 8);
+  return { background: `hsl(${hue} 62% ${light}%)` };
 }
 
 export function initialOf(username: string): string {

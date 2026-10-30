@@ -31,7 +31,7 @@ function linkifyText(text: string): ReactNode {
         href={safeHref(part)}
         target="_blank"
         rel="noopener noreferrer"
-        className="break-all text-amber-400 hover:text-amber-300 hover:underline"
+        className="break-all text-peach hover:underline"
       >
         {part}
       </a>
@@ -48,9 +48,9 @@ export function PublicWinnerResponsePanel({ drawState, active }: PublicWinnerRes
   const respondedAtIso = drawState.respondedAt ? new Date(drawState.respondedAt).toISOString() : null;
 
   return (
-    <div className="rounded-lg border border-amber-500/20 bg-amber-500/[0.04] p-4">
+    <div className="rounded-2xl border border-mist/[0.06] bg-veil/50 p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-400/90">
+        <h3 className="font-num text-[10px] uppercase tracking-[0.16em] text-peach">
           {t('publicGiveaway.responseHeading')}
         </h3>
         <WinnerModalTimer
@@ -58,21 +58,19 @@ export function PublicWinnerResponsePanel({ drawState, active }: PublicWinnerRes
           responseMessage={drawState.responseMessage}
           respondedAt={respondedAtIso}
           active={active && !hasResponse}
+          tone="soft"
         />
       </div>
 
       {!hasResponse ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-amber-500/15 bg-amber-500/[0.04] py-6">
-          <div
-            className="shrink-0 opacity-90 [filter:invert(0.75)_sepia(0.45)_saturate(5)_hue-rotate(25deg)]"
-            aria-hidden
-          >
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-plum/60 py-6">
+          <div className="shrink-0 opacity-90 [filter:invert(0.82)_sepia(0.3)_saturate(3)_hue-rotate(320deg)]" aria-hidden>
             <LottieScrollingIcon size={48} />
           </div>
-          <p className="max-w-[14rem] text-center text-xs text-zinc-500">{t('publicGiveaway.responseWaiting')}</p>
+          <p className="max-w-[15rem] text-center text-xs text-shade">{t('publicGiveaway.responseWaiting')}</p>
         </div>
       ) : (
-        <div className="max-h-40 space-y-2 overflow-y-auto custom-scrollbar">
+        <div className="vl-scroll max-h-40 space-y-2 overflow-y-auto">
           {(drawState.responseMessage || '')
             .replace(/\r\n/g, '\n')
             .split('\n')
@@ -84,19 +82,16 @@ export function PublicWinnerResponsePanel({ drawState, active }: PublicWinnerRes
                 return (
                   <div
                     key={lineIndex}
-                    className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md border border-white/[0.08] bg-black/30 px-3 py-2 text-sm"
+                    className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-xl bg-plum/70 px-3 py-2 text-sm"
                   >
-                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-amber-400/80">{parsed.time}</span>
-                    <span className="shrink-0 font-semibold text-amber-300/95">{parsed.username}:</span>
-                    <span className="min-w-0 flex-1 break-words text-zinc-300">{linkifyText(parsed.message)}</span>
+                    <span className="shrink-0 font-num text-[11px] tabular-nums text-shade">{parsed.time}</span>
+                    <span className="shrink-0 font-medium text-lilac">{parsed.username}:</span>
+                    <span className="min-w-0 flex-1 break-words text-haze">{linkifyText(parsed.message)}</span>
                   </div>
                 );
               }
               return (
-                <div
-                  key={lineIndex}
-                  className="rounded-md border border-white/[0.08] bg-black/30 px-3 py-2 text-sm text-zinc-300"
-                >
+                <div key={lineIndex} className="rounded-xl bg-plum/70 px-3 py-2 text-sm text-haze">
                   {linkifyText(line)}
                 </div>
               );

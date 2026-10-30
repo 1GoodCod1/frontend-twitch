@@ -6,6 +6,20 @@ import react from '@vitejs/plugin-react'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
+function apiPreconnectPlugin(): Plugin {
+  return {
+    name: 'api-preconnect',
+    transformIndexHtml() {
+      const apiUrl = (process.env.VITE_API_URL || '').replace(/\/$/, '')
+      if (!apiUrl.startsWith('https://')) return []
+      return [
+        { tag: 'link', attrs: { rel: 'preconnect', href: apiUrl, crossOrigin: 'anonymous' }, injectTo: 'head' },
+        { tag: 'link', attrs: { rel: 'dns-prefetch', href: apiUrl }, injectTo: 'head' },
+      ]
+    },
+  }
+}
+
 function siteSeoPlugin(): Plugin {
   const siteUrl = (process.env.VITE_PUBLIC_SITE_URL ?? 'https://vibeloot.live').replace(/\/$/, '')
   return {
@@ -16,7 +30,10 @@ function siteSeoPlugin(): Plugin {
       const robots = `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`
       const urls: { path: string; changefreq: string; priority: string }[] = [
         { path: '/', changefreq: 'weekly', priority: '1.0' },
+        { path: '/draw', changefreq: 'weekly', priority: '0.9' },
+        { path: '/search', changefreq: 'weekly', priority: '0.8' },
         { path: '/privacy', changefreq: 'monthly', priority: '0.6' },
+        { path: '/terms', changefreq: 'monthly', priority: '0.6' },
         { path: '/login', changefreq: 'monthly', priority: '0.4' },
         { path: '/streamer/login', changefreq: 'monthly', priority: '0.4' },
       ]
@@ -47,10 +64,34 @@ function suppressWsProxyErrors() {
   }
 }
 
-const devProxyTarget = process.env.DEV_PROXY_TARGET ?? 'http://localhost:3000'
+const destProxyTarget = process.env.DEV_PROXY_TARGET ?? 'http://localhost:3000'
+
+const nestHttpProxy = {
+  target: destProxyTarget,
+  changeOrigin: true,
+  secure: false,
+} as const
+
+/** Nest HTTP prefixes the SPA calls on the same origin in dest (empty VITE_API_URL). */
+const nestApiPrefixes = [
+  '/giveaways',
+  '/winners',
+  '/notes',
+  '/deposits',
+  '/streamer-blocks',
+  '/public',
+  '/participants',
+  '/users',
+  '/streamers',
+  '/twitch-chat',
+  '/extension',
+  '/webhooks',
+  '/monitoring',
+  '/metrics',
+]
 
 export default defineConfig({
-  plugins: [react(), suppressWsProxyErrors(), siteSeoPlugin()],
+  plugins: [react(), apiPreconnectPlugin(), suppressWsProxyErrors(), siteSeoPlugin()],
   build: {
     target: 'es2020',
     cssCodeSplit: true,
@@ -81,41 +122,33 @@ export default defineConfig({
         : undefined,
     proxy: {
       '/auth': {
-        target: devProxyTarget,
-        changeOrigin: true,
-        secure: false,
+        ...nestHttpProxy,
         bypass(req) {
           if (req.url === '/auth/callback' || req.url?.startsWith('/auth/callback?')) {
-            return '/index.html';
+            return '/index.html'
           }
-          return undefined;
+          return undefined
         },
       },
-      '/api': {
-        target: devProxyTarget,
-        changeOrigin: true,
-        secure: false,
-      },
+      '/api': nestHttpProxy,
       '/admin': {
-        target: devProxyTarget,
-        changeOrigin: true,
-        secure: false,
+        ...nestHttpProxy,
         bypass(req) {
-          const accept = req.headers.accept ?? '';
+          const accept = req.headers.accept ?? ''
           if (accept.includes('text/html')) {
-            return '/index.html';
+            return '/index.html'
           }
-          return undefined;
+          return undefined
         },
       },
       '/socket.io': {
-        target: devProxyTarget,
-        changeOrigin: true,
+        ...nestHttpProxy,
         ws: true,
         configure: (proxy) => {
-          proxy.on('error', () => {});
+          proxy.on('error', () => {})
         },
       },
+      ...Object.fromEntries(nestApiPrefixes.map((prefix) => [prefix, nestHttpProxy])),
     },
   },
 })

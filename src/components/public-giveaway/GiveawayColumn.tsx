@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback, type RefObject } from 'react';
+import { useMemo, useState, useCallback, useEffect, useRef, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCountUp } from '../../hooks/useCountUp';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -8,12 +8,14 @@ import { usePublicGiveawaySocket } from '../../hooks/usePublicGiveawaySocket';
 import { useGiveawayLiveStats } from '../../hooks/useGiveawayLiveStats';
 import type { ActivePublicGiveaway } from '../../types/public-giveaway';
 import { participantsWord } from '../../utils/participantsWord';
+import { loadDrawStyle, persistDrawStyle, type PublicDrawStyle } from '../../utils/publicGiveawayStorage';
 import { GiveawayCountdown } from './GiveawayCountdown';
 import { GiveawayStatsBar } from './GiveawayStatsBar';
 import { ParticipantRow } from './ParticipantRow';
 import { SparkIcon, TrophyIcon } from './PublicGiveawayIcons';
+import { PixelGridDrawModal } from './PixelGridDrawModal';
 import { WinnerRouletteModal } from './WinnerRouletteModal';
-import { btnPrimary, btnPrimaryShine } from './publicGiveawayUi';
+import { btnDanger, btnPrimary, panel } from './publicGiveawayUi';
 
 interface GiveawayColumnProps {
   giveaway: ActivePublicGiveaway;
@@ -32,11 +34,40 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
     [setDrawState],
   );
   const { countNodeRef, initialValue } = useCountUp(count);
-  const { modalOpen, drawNonce, drawWinners, drawState, runDraw, reopenLastWinners, closeModal } = useGiveawayDraw(
-    giveaway,
-    socketDrawState,
-    onSocketDrawState,
-  );
+  const {
+    modalOpen,
+    drawNonce,
+    drawWinners,
+    drawState,
+    awaitingWinner,
+    livePick,
+    beginGrid,
+    runDraw,
+    reopenLastWinners,
+    closeModal,
+  } = useGiveawayDraw(giveaway, socketDrawState, onSocketDrawState);
+  const [drawStyle, setDrawStyle] = useState<PublicDrawStyle>(loadDrawStyle);
+  const poolAtDraw = useRef(count);
+  if (!modalOpen) poolAtDraw.current = Math.max(1, count);
+
+  useEffect(() => {
+    const onStyle = (event: Event) => {
+      const next = (event as CustomEvent<PublicDrawStyle>).detail;
+      if (next === 'grid' || next === 'countdown') setDrawStyle(next);
+    };
+    window.addEventListener('pubg-draw-style', onStyle);
+    return () => window.removeEventListener('pubg-draw-style', onStyle);
+  }, []);
+
+  const gridDrawState = livePick
+    ? awaitingWinner || !drawWinners
+      ? null
+      : drawState && drawState.wonAt >= drawWinners.wonAt
+        ? drawState
+        : drawWinners
+    : awaitingWinner
+      ? null
+      : (drawState ?? drawWinners);
 
   const [query, setQuery] = useState('');
   const search = useDebounce(query.trim().toLowerCase(), 180);
@@ -46,7 +77,7 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
   }, [participants, search]);
 
   return (
-    <div className="flex min-h-0 flex-col overflow-hidden rounded-md bg-[#16171f] shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)]">
+    <div className={`${panel} @container flex min-h-0 flex-col overflow-hidden`}>
       <GiveawayColumnHeader
         giveaway={giveaway}
         countNodeRef={countNodeRef}
@@ -56,68 +87,108 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
         query={query}
         onQueryChange={setQuery}
         entryClosed={entryClosed}
+        elapsed={stats.elapsed}
+        perSec={stats.perSec}
+        perMin={stats.perMin}
       />
-
-      <div className="shrink-0 space-y-2 px-5 pb-3">
-        <GiveawayStatsBar
-          elapsed={stats.elapsed}
-          perSec={stats.perSec}
-          perMin={stats.perMin}
-          dimmed={entryClosed}
-        />
-        <GiveawayCountdown endsAt={giveaway.endsAt} entryClosed={entryClosed} />
-      </div>
 
       {!modalOpen && drawState && drawState.winners.length > 0 && (
         <button
           type="button"
           onClick={reopenLastWinners}
-          className="flex shrink-0 items-center gap-2 border-b border-amber-400/15 bg-amber-400/[0.07] px-5 py-2.5 text-left text-xs transition-colors hover:bg-amber-400/[0.12]"
+          className="mx-4 mb-3 flex shrink-0 items-center gap-2.5 rounded-xl bg-peach/[0.1] px-3.5 py-2.5 text-left transition-colors hover:bg-peach/[0.18]"
         >
-          <TrophyIcon className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-          <span className="truncate font-bold text-amber-200">{drawState.winners.map((w) => w.username).join(', ')}</span>
+          <TrophyIcon className="h-3.5 w-3.5 shrink-0 text-peach" />
+          <span className="truncate text-[13px] font-medium text-peach">
+            {drawState.winners.map((w) => w.username).join(', ')}
+          </span>
         </button>
       )}
 
-      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3 custom-scrollbar">
+      {/* @container: колонок в списке столько, сколько влезает в саму колонку,
+          а не в окно — при двойном розыгрыше сетка не ломается. */}
+      <div className="vl-scroll @container min-h-0 flex-1 overflow-y-auto px-4 pb-3">
         {participants.length === 0 ? (
-          <p className="pt-10 text-center text-sm text-zinc-400">{t('publicGiveaway.waiting')}</p>
+          <p className="pt-10 text-center text-sm text-shade">{t('publicGiveaway.waiting')}</p>
         ) : visible.length === 0 ? (
-          <p className="pt-10 text-center text-sm text-zinc-500">{t('publicGiveaway.searchEmpty')}</p>
+          <p className="pt-10 text-center text-sm text-shade">{t('publicGiveaway.searchEmpty')}</p>
         ) : (
-          visible.map((p) => <ParticipantRow key={p.twitchUserId || p.username} participant={p} />)
+          <div className="grid gap-x-4 gap-y-1 @xl:grid-cols-2 @4xl:grid-cols-3">
+            {visible.map((p) => (
+              <ParticipantRow key={p.twitchUserId || p.username} participant={p} />
+            ))}
+          </div>
         )}
       </div>
 
-      <div className="flex shrink-0 gap-2 border-t border-black/40 p-3">
-        <button
-          onClick={runDraw}
-          disabled={count === 0}
-          className={`${btnPrimary} flex-1 px-4 py-3 shadow-[0_10px_28px_-10px_rgba(145,70,255,0.7)] hover:shadow-[0_14px_34px_-10px_rgba(217,38,255,0.7)] disabled:opacity-40`}
-        >
-          <span className={btnPrimaryShine} />
-          <SparkIcon className="h-4 w-4" />
-          {t('publicGiveaway.drawButton')}
-        </button>
-        <button
-          type="button"
-          onClick={onStop}
-          disabled={isStopping}
-          className="shrink-0 rounded-md border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-black uppercase tracking-widest text-red-300 transition-all hover:bg-red-500/20 active:scale-[0.98] disabled:opacity-40"
-        >
-          {isStopping ? '…' : t('publicGiveaway.stopButton')}
-        </button>
+      <div className="sticky bottom-0 z-20 shrink-0 border-t border-mist/[0.06] bg-plum/95 p-3 backdrop-blur-md @xl:static @xl:bg-transparent @xl:p-4 @xl:backdrop-blur-none">
+        <div className="flex flex-col gap-2 @xl:flex-row @xl:items-center">
+          <div
+            className="grid grid-cols-2 gap-1 rounded-2xl border border-mist/10 bg-black/35 p-1 @xl:w-auto @xl:min-w-[15.5rem] @xl:shrink-0"
+            role="radiogroup"
+            aria-label={t('publicGiveaway.drawStyleLabel')}
+          >
+            {(['countdown', 'grid'] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={drawStyle === id}
+                onClick={() => {
+                  setDrawStyle(id);
+                  persistDrawStyle(id);
+                }}
+                className={`min-w-0 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors ${
+                  drawStyle === id ? 'bg-peach text-dusk' : 'text-haze hover:bg-mist/[0.04] hover:text-mist'
+                }`}
+              >
+                {t(id === 'grid' ? 'publicGiveaway.drawStyleGrid' : 'publicGiveaway.drawStyleCountdown')}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (drawStyle === 'grid') beginGrid();
+              else void runDraw();
+            }}
+            disabled={count === 0}
+            className={`${btnPrimary} h-12 w-full px-4 @xl:h-11 @xl:min-w-0 @xl:flex-1`}
+          >
+            <SparkIcon className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t('publicGiveaway.drawButton')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onStop}
+            disabled={isStopping}
+            className={`${btnDanger} h-12 w-full px-5 @xl:h-11 @xl:w-auto @xl:shrink-0`}
+          >
+            {isStopping ? '…' : t('publicGiveaway.stopButton')}
+          </button>
+        </div>
       </div>
 
-      {modalOpen && (
-        <WinnerRouletteModal
-          key={drawNonce}
-          winners={drawWinners?.winners ?? drawState?.winners ?? null}
-          drawState={drawState ?? drawWinners}
-          onReroll={runDraw}
-          onClose={closeModal}
-        />
-      )}
+      {modalOpen &&
+        (drawStyle === 'grid' ? (
+          <PixelGridDrawModal
+            key={drawNonce}
+            winners={gridDrawState?.winners ?? null}
+            drawState={gridDrawState}
+            participantCount={poolAtDraw.current}
+            busy={awaitingWinner}
+            onPick={() => void runDraw({ remount: false, keepOpen: true })}
+            onClose={closeModal}
+          />
+        ) : (
+          <WinnerRouletteModal
+            key={drawNonce}
+            winners={awaitingWinner ? null : (drawWinners?.winners ?? drawState?.winners ?? null)}
+            drawState={awaitingWinner ? null : (drawState ?? drawWinners)}
+            onReroll={() => void runDraw()}
+            onClose={closeModal}
+          />
+        ))}
     </div>
   );
 }
@@ -131,6 +202,9 @@ function GiveawayColumnHeader({
   query,
   onQueryChange,
   entryClosed,
+  elapsed,
+  perSec,
+  perMin,
 }: {
   giveaway: ActivePublicGiveaway;
   countNodeRef: RefObject<HTMLSpanElement | null>;
@@ -140,68 +214,81 @@ function GiveawayColumnHeader({
   query: string;
   onQueryChange: (value: string) => void;
   entryClosed: boolean;
+  elapsed: string;
+  perSec: string;
+  perMin: number;
 }) {
   const { t } = useTranslation();
 
   return (
-    <div className="relative shrink-0 overflow-hidden border-b border-black/40 bg-gradient-to-b from-twitch-purple/[0.1] to-transparent px-5 pb-5 pt-4">
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-twitch-purple/50 to-transparent" />
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <span className="truncate rounded-md bg-twitch-purple/20 px-2.5 py-1 font-mono text-sm font-bold text-twitch-purple">
+    <div className="shrink-0 px-4 pb-3 pt-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate rounded-full bg-peach/12 px-3 py-1 font-num text-[12px] text-peach">
           {giveaway.anyMessage ? t('publicGiveaway.anyMessageLabel') : giveaway.keyword}
         </span>
         {entryClosed ? (
-          <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-amber-500/15 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-amber-300">
+          <span className="shrink-0 rounded-full bg-peach/12 px-3 py-1 font-num text-[10px] uppercase tracking-[0.14em] text-peach">
             {t('publicGiveaway.entryClosedLabel')}
           </span>
         ) : (
-          <span className="flex items-center gap-1.5 rounded-md bg-red-500/15 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-red-400">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-500" />
-            </span>
+          <span className="flex shrink-0 items-center gap-2 rounded-full bg-rose/12 px-3 py-1 font-num text-[10px] uppercase tracking-[0.14em] text-rose">
+            <span className="vl-pulse h-1.5 w-1.5 rounded-full bg-rose" aria-hidden />
             {t('publicGiveaway.liveLabel')}
           </span>
         )}
       </div>
-      <div className="flex items-end gap-4">
-        <div className="relative">
-          <span className="pubg-glow pointer-events-none absolute -inset-3 -z-10 rounded-full bg-twitch-purple/40 blur-2xl" />
-          <span ref={countNodeRef} className="block bg-gradient-to-b from-white to-twitch-purple/70 bg-clip-text font-black leading-none tracking-tighter text-transparent tabular-nums [font-size:clamp(3rem,7vw,4.5rem)]">
-            {initialValue}
-          </span>
-        </div>
-        <div className="mb-2 flex h-7 items-end gap-1" aria-hidden>
-          {[0, 1, 2, 3].map((i) => (
-            <span
-              key={i}
-              className="pubg-eq-bar h-full w-1 rounded-sm bg-gradient-to-t from-twitch-purple to-fuchsia-400"
-              style={{ animationDelay: `${i * 0.15}s` }}
-            />
-          ))}
-        </div>
-        <span className="mb-2.5 text-xs font-bold uppercase tracking-widest text-zinc-500">
-          {participantsWord(count, t, language)}
-        </span>
 
-        <div className="relative mb-1 ml-auto w-32 sm:w-44">
+      <div className="mt-4 flex items-end gap-3">
+        <span
+          ref={countNodeRef}
+          className="vl-display block font-semibold leading-[0.85] text-mist tabular-nums [font-size:clamp(2.6rem,5vw,3.6rem)]"
+        >
+          {initialValue}
+        </span>
+        {!entryClosed && (
+          <div className="mb-1.5 flex h-5 items-end gap-[3px]" aria-hidden>
+            {[0, 1, 2, 3].map((i) => (
+              <span
+                key={i}
+                className="pubg-eq-bar h-full w-[3px] rounded-full bg-mint/70"
+                style={{ animationDelay: `${i * 0.15}s` }}
+              />
+            ))}
+          </div>
+        )}
+        <span className="mb-1.5 text-[13px] text-shade">{participantsWord(count, t, language)}</span>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-3 @xl:flex-row @xl:items-center">
+        <div className="min-w-0 flex-1">
+          <GiveawayStatsBar elapsed={elapsed} perSec={perSec} perMin={perMin} dimmed={entryClosed} />
+        </div>
+        <div className="relative min-w-0 @xl:w-56 @xl:shrink-0">
           <svg
-            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-shade"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
+            aria-hidden
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.5-4.5M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
-            type="text"
+            type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder={t('publicGiveaway.searchPlaceholder')}
-            className="w-full rounded-md bg-black/40 py-1.5 pl-8 pr-2 text-xs text-zinc-100 placeholder:text-zinc-500 outline-none transition-all focus:bg-black/60 focus:shadow-[0_0_0_2px_rgba(145,70,255,0.4)]"
+            aria-label={t('publicGiveaway.searchPlaceholder')}
+            className="h-11 w-full rounded-xl border border-mist/10 bg-black/30 py-2 pl-10 pr-3 text-sm text-mist outline-none transition-colors placeholder:text-shade focus:border-peach/45"
           />
         </div>
       </div>
+
+      {(giveaway.endsAt || entryClosed) && (
+        <div className="mt-3">
+          <GiveawayCountdown endsAt={giveaway.endsAt} entryClosed={entryClosed} />
+        </div>
+      )}
     </div>
   );
 }

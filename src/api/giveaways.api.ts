@@ -83,10 +83,15 @@ export interface UpdateGiveawayDto {
   rules?: GiveawayRulesDto;
 }
 
+function asGiveawayList(data: unknown): Giveaway[] {
+  if (Array.isArray(data)) return data;
+  return [];
+}
+
 export const giveawaysApi = {
   getAll: async (): Promise<Giveaway[]> => {
     const response = await api.get('/giveaways');
-    return response.data;
+    return asGiveawayList(response.data);
   },
 
   getById: async (id: string): Promise<Giveaway> => {

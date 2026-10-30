@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { dateFnsLocaleForUi } from '../../utils/dateFnsLocale';
+import { getDurationSegments } from '../../utils/duration';
 import { getTwitchAvatarUrl } from '../../utils/avatar';
 import WinnerModalTimer from '../WinnerModalTimer';
 import WinnerModalStats from './WinnerModalStats';
@@ -10,8 +12,10 @@ import WinnerModalNotes from './WinnerModalNotes';
 import type { Winner } from '../../api/winners.api';
 import type { TwitchUserStats } from '../../api/public.api';
 import type { StreamerNote } from '../../api/notes.api';
-import { glassNested, glassPanel } from './dashboardUi';
+import { ConfirmDialog } from './ConfirmDialog';
+import { glassPanel } from './dashboardUi';
 import { getGiveawayAccent } from './giveawayAccent';
+import { giveawayOutcomeLabel } from '../../utils/giveawayOutcome';
 
 interface WinnerModalProps {
   winner: Winner;
@@ -19,7 +23,6 @@ interface WinnerModalProps {
   onClose: () => void;
   winnerStats: TwitchUserStats | null;
   statsForWinnerId: string | null;
-  analyzingBot: boolean;
   winnerNotes: StreamerNote[];
   newNoteText: string;
   setNewNoteText: (v: string) => void;
@@ -28,14 +31,12 @@ interface WinnerModalProps {
   wonCount: number;
   /** Общее количество запланированных победителей (1..3). */
   winnersCount: number;
-  onCheckBot: () => void;
-  onReroll: (id: string) => void;
+  onReroll: (id: string, reason: NonNullable<Winner['rerollReason']>) => void;
   onBlock: (id: string) => void;
   onAddNote: () => void;
-  /** Серверное завершение розыгрыша и закрытие цикла (когда карточка активного розыгрыша уже скрыта — таймер и т.п.). */
-  onEndGiveaway: () => void;
-  isEnding: boolean;
+  priorWin: Pick<Winner, 'wonAt' | 'status' | 'rerollReason'> | null;
 }
+
 
 export default function WinnerModal({
   winner,
@@ -43,151 +44,116 @@ export default function WinnerModal({
   onClose,
   winnerStats,
   statsForWinnerId,
-  analyzingBot,
   winnerNotes,
   newNoteText,
   setNewNoteText,
   notesLoading,
   wonCount,
   winnersCount,
-  onCheckBot,
   onReroll,
   onBlock,
   onAddNote,
-  onEndGiveaway,
-  isEnding,
+  priorWin,
 }: WinnerModalProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const dfLocale = dateFnsLocaleForUi(i18n.language);
-  const userId = winner?.userId ?? winner?.user?.id;
   const accent = getGiveawayAccent(winner.giveawayId);
-  const giveawayTitle = winner.giveaway?.title || t('winnerModal.defaultTitle');
+  const entrySettings = winner.giveaway?.settings;
+  const entryMode = entrySettings?.entryMode;
+  const entryLabel =
+    entryMode === 'channel_points'
+      ? t('activeGiveawayCard.channelPoints')
+      : entryMode === 'any_message'
+        ? t('activeGiveawayCard.anyMessage')
+        : entryMode === 'keyword'
+          ? `${t('activeGiveawayCard.keywordPrefix')} ${entrySettings?.keyword || '+'}`
+          : '';
 
-  const handleRerollClick = () => {
-    if (window.confirm(t('winnerModal.confirmReroll'))) {
-      onReroll(winner.id);
-    }
-  };
-
-  const handleBlockClick = () => {
-    if (
-      window.confirm(t('winnerModal.confirmBlock', { user: winner.twitchUsername }))
-    ) {
-      onBlock(winner.id);
-    }
-  };
+  const [pending, setPending] = useState<null | 'reroll' | 'block'>(null);
+  const lastEvent = priorWin;
+  const lastIsReroll = lastEvent?.status === 'REROLLED';
+  const lastOutcome = lastEvent ? giveawayOutcomeLabel(lastEvent, t) : '';
+  const lastAgo = lastEvent
+    ? getDurationSegments(lastEvent.wonAt, {
+        y: t('duration.y'),
+        mo: t('duration.mo'),
+        d: t('duration.d'),
+        h: t('duration.h'),
+        min: t('duration.min'),
+      })
+        .slice(0, 2)
+        .map((seg) => `${seg.value} ${seg.label}`)
+        .join(' ')
+    : '';
+  const avatar = getTwitchAvatarUrl(winner.user?.twitchAvatar, 70);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div
-        className={`${glassPanel} relative max-h-[90vh] w-full max-w-3xl overflow-hidden overflow-y-auto border-l-4 ${accent.border}`}
-      >
-        <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 ${accent.progressFill} opacity-80`} />
-        <div className={`pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full ${accent.bgSoft} blur-3xl`} />
-        <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-cyan-500/10 blur-3xl" />
-
-        {/* Шапка-идентификатор розыгрыша — чтобы при 2-х одновременных розыгрышах не путать модалки */}
-        <div
-          className={`relative flex flex-wrap items-center justify-between gap-3 border-b ${accent.border} ${accent.bgSoft} px-6 py-3 sm:px-8`}
-        >
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">{t('winnerModal.giveawayHeading')}</p>
-            <p className={`truncate text-base font-semibold ${accent.text}`}>{giveawayTitle}</p>
-          </div>
-          <div
-            className={`shrink-0 rounded-xl border ${accent.border} bg-black/30 px-3 py-1.5 text-center`}
-            aria-label={t('winnerModal.winnersProgressAria', { won: wonCount, total: winnersCount })}
-          >
-            <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{t('winnerModal.winnersHeading')}</p>
-            <p className={`text-sm font-semibold tabular-nums ${accent.text}`}>
-              {wonCount} / {winnersCount}
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-dusk/92 p-3 sm:p-4">
+        <div className={`${glassPanel} relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden`}>
+          <header className="flex items-center gap-3 px-5 pt-4">
+            <p className={`min-w-0 flex-1 truncate text-sm font-semibold ${accent.text}`}>
+              {entryLabel || t('winnerModal.giveawayHeading')}
             </p>
-          </div>
-        </div>
+            <span
+              className="shrink-0 font-num text-xs tabular-nums text-haze"
+              aria-label={t('winnerModal.winnersProgressAria', { won: wonCount, total: winnersCount })}
+            >
+              {wonCount}/{winnersCount}
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-xs text-haze transition-colors hover:bg-mist/[0.06] hover:text-mist"
+              aria-label={t('winnerModal.closeAria')}
+            >
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              {t('winnerModal.close')}
+            </button>
+          </header>
 
-        <div className="relative p-6 sm:p-8">
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute right-4 top-4 z-10 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm font-medium text-zinc-300 transition-colors hover:border-white/15 hover:bg-white/[0.08] hover:text-white"
-            aria-label={t('winnerModal.closeAria')}
-          >
-            <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-            <span>{t('winnerModal.close')}</span>
-          </button>
-
-          <div
-            className={`${glassNested} relative mb-6 overflow-hidden px-6 pb-6 pt-8 text-center pl-24 pr-24 sm:pl-28 sm:pr-28`}
-          >
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(139,92,246,0.12),transparent_60%)]" />
-            <h2 className="relative mb-5 text-xs font-semibold uppercase tracking-wider text-zinc-400">{t('winnerModal.winnerHeading')}</h2>
-            <div className="relative flex flex-col items-center justify-center gap-3">
-              {getTwitchAvatarUrl(winner.user?.twitchAvatar, 150) ? (
-                <img
-                  src={getTwitchAvatarUrl(winner.user?.twitchAvatar, 150)}
-                  alt={winner.twitchUsername}
-                  className="h-20 w-20 rounded-full object-cover ring-2 ring-violet-500/30 ring-offset-2 ring-offset-zinc-900/80"
-                />
+          <div className="vl-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-5">
+            <div className="flex items-start gap-3">
+              {avatar ? (
+                <img src={avatar} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
               ) : (
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl text-zinc-500 ring-2 ring-white/10">
-                  ?
-                </div>
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-mist/10 text-sm text-shade">?</div>
               )}
-              <div className="flex items-center justify-center gap-2">
-                <p className="text-xl font-semibold tracking-tight text-white">{winner.twitchUsername}</p>
-                {winnerStats?.badges && winnerStats.badges.length > 0 && (
-                  <div className="flex items-center gap-1">
-                    {winnerStats.badges.map((badge, idx) => (
-                      <div key={`${badge.setID}-${badge.version}-${idx}`} className="group relative">
-                        <img 
-                          src={badge.imageURL} 
-                          alt={badge.title}
-                          className="h-5 w-5 transition-transform hover:scale-110"
-                        />
-                        <div className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-100 opacity-0 shadow-xl ring-1 ring-white/10 transition-opacity group-hover:opacity-100">
-                          {badge.title}
-                          <div className="absolute top-full left-1/2 -ml-1 border-4 border-transparent border-t-zinc-800" />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <p className="truncate text-2xl font-semibold leading-none tracking-tight text-mist">{winner.twitchUsername}</p>
+                  {winnerStats?.badges?.map((badge, idx) => (
+                    <img
+                      key={`${badge.setID}-${badge.version}-${idx}`}
+                      src={badge.imageURL}
+                      alt={badge.title}
+                      title={badge.title}
+                      className="h-4 w-4 shrink-0"
+                    />
+                  ))}
+                </div>
+                {winner.wonAt && (
+                  <p className="mt-1 text-xs text-shade">{format(new Date(winner.wonAt), 'dd MMM yyyy HH:mm', { locale: dfLocale })}</p>
                 )}
               </div>
-              {winner.wonAt && (
-                <p className="text-sm text-zinc-500">
-                  {format(new Date(winner.wonAt), 'dd MMM yyyy HH:mm', { locale: dfLocale })}
-                </p>
-              )}
               <WinnerModalTimer
                 wonAt={winner.wonAt}
                 responseMessage={winner.responseMessage}
                 respondedAt={winner.respondedAt}
                 active={!!showModal && !winner.responseMessage && !winner.respondedAt}
+                tone="soft"
               />
             </div>
-          </div>
 
-          <div className="mb-6">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">{t('winnerModal.statsHeading')}</h3>
-            <WinnerModalStats
-              winner={winner}
-              winnerStats={winnerStats}
-              statsForWinnerId={statsForWinnerId}
-              analyzingBot={analyzingBot}
-            />
-          </div>
-
-          <div className={`${glassNested} relative mb-4 overflow-hidden p-4`}>
-            <div className="pointer-events-none absolute right-0 top-0 h-24 w-24 rounded-full bg-violet-500/10 blur-2xl" />
-            <div className="relative flex flex-wrap justify-center gap-2 sm:gap-3">
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
               <a
                 href={`https://www.twitch.tv/${winner.twitchUsername}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-twitch-purple/40 hover:bg-twitch-purple/15 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-peach/30 bg-peach/10 px-3.5 py-2 text-sm font-medium text-peach transition-colors hover:bg-peach/20"
               >
                 <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
@@ -196,8 +162,8 @@ export default function WinnerModal({
               </a>
               <button
                 type="button"
-                onClick={() => navigate(`/user/${winner.twitchUsername}/follows`)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-100"
+                onClick={() => navigate(`/user/${winner.twitchUsername}#channels`)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose/35 bg-rose/10 px-3.5 py-2 text-sm font-medium text-rose transition-colors hover:bg-rose/20"
               >
                 <svg className="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
@@ -206,17 +172,9 @@ export default function WinnerModal({
               </button>
               <button
                 type="button"
-                onClick={onCheckBot}
-                disabled={analyzingBot || !userId}
-                className="inline-flex items-center rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-amber-500/35 hover:bg-amber-500/10 hover:text-amber-100 disabled:pointer-events-none disabled:opacity-50"
-              >
-                {analyzingBot ? t('winnerModal.botCheckLoading') : t('winnerModal.botCheck')}
-              </button>
-              <button
-                type="button"
-                onClick={handleRerollClick}
+                onClick={() => setPending('reroll')}
                 title={t('winnerModal.rerollTitle')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-emerald-500/35 hover:bg-emerald-500/10 hover:text-emerald-100"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-sm font-medium text-amber-300 transition-colors hover:bg-amber-400/20"
               >
                 <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -230,9 +188,9 @@ export default function WinnerModal({
               </button>
               <button
                 type="button"
-                onClick={handleBlockClick}
+                onClick={() => setPending('block')}
                 title={t('winnerModal.blockTitle')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] px-4 py-2.5 text-sm font-medium text-rose-200 transition-colors hover:border-rose-500/45 hover:bg-rose-500/15 hover:text-rose-100"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose/40 bg-rose/10 px-3.5 py-2 text-sm font-medium text-rose transition-colors hover:bg-rose/20"
               >
                 <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -245,43 +203,96 @@ export default function WinnerModal({
                 {t('winnerModal.block')}
               </button>
             </div>
-          </div>
 
-          <div className="relative mb-4 overflow-hidden rounded-2xl border border-amber-500/20 bg-amber-500/[0.06] p-4 backdrop-blur-sm">
-            <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-400/15 blur-2xl" />
-            <h3 className="relative mb-3 text-xs font-semibold uppercase tracking-wider text-amber-300/95">{t('winnerModal.responseHeading')}</h3>
-            <WinnerModalResponse winner={winner} />
-          </div>
+            <div className="mt-5 border-t border-mist/10 pt-4">
+              <WinnerModalStats winner={winner} winnerStats={winnerStats} statsForWinnerId={statsForWinnerId} />
+            </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-violet-500/20 bg-violet-500/[0.06] p-4 backdrop-blur-sm">
-            <div className="pointer-events-none absolute -bottom-6 -right-6 h-32 w-32 rounded-full bg-violet-500/15 blur-2xl" />
-            <h3 className="relative mb-3 text-xs font-semibold uppercase tracking-wider text-violet-300/95">{t('winnerModal.notesHeading')}</h3>
-            <WinnerModalNotes
-              notesLoading={notesLoading}
-              winnerNotes={winnerNotes}
-              newNoteText={newNoteText}
-              onNewNoteChange={setNewNoteText}
-              onAddNote={onAddNote}
-            />
-          </div>
+            <section className="mt-5 border-t border-mist/10 pt-4">
+              <h3 className="mb-1 text-xs text-shade">{t('winnerModal.responseHeading')}</h3>
+              <WinnerModalResponse winner={winner} />
+            </section>
 
-          <div
-            className={`relative mt-6 flex flex-wrap items-center justify-end gap-3 border-t ${accent.border} bg-black/20 px-6 py-4 sm:px-8`}
-          >
-            <p className="mr-auto max-w-md text-xs text-zinc-500">
-              {t('winnerModal.endHint')}
-            </p>
-            <button
-              type="button"
-              onClick={onEndGiveaway}
-              disabled={isEnding}
-              className="inline-flex min-w-[10rem] items-center justify-center rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-500 disabled:pointer-events-none disabled:opacity-50"
-            >
-              {isEnding ? t('winnerModal.ending') : t('winnerModal.finish')}
-            </button>
+            <section className="mt-4">
+              <WinnerModalNotes
+                notesLoading={notesLoading}
+                winnerNotes={winnerNotes}
+                newNoteText={newNoteText}
+                onNewNoteChange={setNewNoteText}
+                onAddNote={onAddNote}
+              />
+              {lastEvent && (
+                <div
+                  className={`mt-2 rounded-2xl border px-4 py-3 ${
+                    lastIsReroll ? 'border-amber-400/30 bg-amber-400/[0.06]' : 'border-mist/10 bg-mist/[0.03]'
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-shade">{t('winnerModal.lastWin')}</p>
+                    <p className="shrink-0 font-num text-xs tabular-nums text-haze">
+                      {format(new Date(lastEvent.wonAt), 'dd MMM yyyy HH:mm', { locale: dfLocale })}
+                    </p>
+                  </div>
+                  <div className="mt-2 flex items-baseline justify-between gap-3">
+                    <p className={`text-sm font-semibold ${lastIsReroll ? 'text-amber-300' : 'text-peach'}`}>{lastOutcome}</p>
+                    <p className="shrink-0 font-num text-sm font-semibold tabular-nums text-mist">
+                      {t('winnerModal.lastWinAgo', { time: lastAgo })}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </section>
           </div>
         </div>
       </div>
-    </div>
+      {pending === 'reroll' && (
+        <div className="vl fixed inset-0 z-[120] flex items-center justify-center bg-dusk/92 p-4" onClick={() => setPending(null)}>
+          <div
+            className="w-full max-w-md rounded-[2rem] border border-mist/[0.08] bg-plum p-7"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-lg font-semibold text-mist">{t('winnerModal.rerollWhy')}</p>
+            <div className="mt-5 grid grid-cols-1 gap-2">
+              {(
+                [
+                  ['COOLDOWN', 'winnerModal.reasonCooldown'],
+                  ['TWINK', 'winnerModal.reasonTwink'],
+                  ['NO_RESPONSE', 'winnerModal.reasonNoResponse'],
+                  ['SUSPICIOUS', 'winnerModal.reasonSuspicious'],
+                ] as const
+              ).map(([reason, key]) => (
+                <button
+                  key={reason}
+                  type="button"
+                  onClick={() => {
+                    onReroll(winner.id, reason);
+                    setPending(null);
+                  }}
+                  className="rounded-2xl border border-mist/10 px-4 py-3 text-left text-sm font-medium text-mist transition-colors hover:border-amber-400/40 hover:bg-amber-400/10"
+                >
+                  {t(key)}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => setPending(null)} className="mt-4 text-sm text-shade hover:text-haze">
+              {t('common.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
+      {pending === 'block' && (
+        <ConfirmDialog
+          message={t('winnerModal.confirmBlock', { user: winner.twitchUsername })}
+          confirmLabel={t('common.confirm')}
+          cancelLabel={t('common.cancel')}
+          tone="danger"
+          onConfirm={() => {
+            onBlock(winner.id);
+            setPending(null);
+          }}
+          onCancel={() => setPending(null)}
+        />
+      )}
+    </>
   );
 }

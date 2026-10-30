@@ -13,14 +13,16 @@ interface State {
 function ErrorFallback({ error, onReload }: { error: Error | null; onReload: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 text-center px-4">
-      <h1 className="text-2xl font-semibold text-red-500">{t('errorBoundary.title')}</h1>
-      <p className="text-panel-muted max-w-md">{t('errorBoundary.body')}</p>
+    <div className="vl flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+      <h1 className="vl-display text-[1.8rem] font-semibold text-mist">{t('errorBoundary.title')}</h1>
+      <p className="max-w-md text-sm leading-relaxed text-haze">{t('errorBoundary.body')}</p>
       {error && (
-        <pre className="text-xs text-left bg-gray-900 text-gray-300 rounded p-3 max-w-lg overflow-auto">{error.message}</pre>
+        <pre className="vl-scroll max-w-lg overflow-auto rounded-2xl bg-plum p-3 text-left font-num text-xs text-haze">
+          {error.message}
+        </pre>
       )}
       <button
-        className="mt-2 px-4 py-2 rounded bg-accent text-white hover:bg-accent/80 transition"
+        className="mt-2 rounded-full bg-peach px-5 py-2.5 text-sm font-semibold text-dusk transition-colors hover:bg-kick-hover"
         type="button"
         onClick={onReload}
       >

@@ -11,14 +11,14 @@ export const ChatRulesHint = memo(function ChatRulesHint({ unifiedChat, entryMod
   const { t } = useTranslation();
   if (unifiedChat) {
     return (
-      <div className="shrink-0 border-b border-white/[0.08] bg-emerald-500/[0.08] px-4 py-2">
-        <p className="text-xs text-zinc-400">{t('chat.rulesMixed')}</p>
+      <div className="shrink-0 border-b border-mist/[0.08] bg-mint/[0.08] px-4 py-2">
+        <p className="text-xs text-haze">{t('chat.rulesMixed')}</p>
       </div>
     );
   }
   return (
-    <div className="shrink-0 border-b border-white/[0.08] bg-emerald-500/[0.08] px-4 py-2">
-      <p className="text-xs text-zinc-400">
+    <div className="shrink-0 border-b border-mist/[0.08] bg-mint/[0.08] px-4 py-2">
+      <p className="text-xs text-haze">
         {entryMode === 'any_message' ? (
           <>{t('chat.rulesAny')}</>
         ) : (

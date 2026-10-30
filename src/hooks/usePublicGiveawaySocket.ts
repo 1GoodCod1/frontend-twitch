@@ -26,17 +26,17 @@ export function usePublicGiveawaySocket(id: string | null) {
 
   const addParticipants = useCallback((list: PublicParticipant[]) => {
     if (!list?.length) return;
+    const fresh: PublicParticipant[] = [];
+    for (const p of list) {
+      const key = p.twitchUserId || p.username;
+      if (!key || seenRef.current.has(key)) continue;
+      seenRef.current.add(key);
+      fresh.push(p);
+    }
+    if (!fresh.length) return;
+
     setParticipants((prev) => {
-      const next = prev.slice();
-      let changed = false;
-      for (const p of list) {
-        const key = p.twitchUserId || p.username;
-        if (!key || seenRef.current.has(key)) continue;
-        seenRef.current.add(key);
-        next.push(p);
-        changed = true;
-      }
-      if (!changed) return prev;
+      const next = prev.concat(fresh);
       return next.length > DISPLAY_CAP ? next.slice(next.length - DISPLAY_CAP) : next;
     });
   }, []);

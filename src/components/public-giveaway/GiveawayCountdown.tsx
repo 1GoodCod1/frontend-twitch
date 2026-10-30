@@ -13,14 +13,18 @@ export function GiveawayCountdown({ endsAt, entryClosed }: GiveawayCountdownProp
 
   return (
     <div
-      className={`flex items-center justify-between rounded-md border px-3 py-2 ${
-        entryClosed
-          ? 'border-amber-400/20 bg-amber-400/[0.08]'
-          : 'border-white/[0.06] bg-black/40'
+      className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 ${
+        entryClosed ? 'bg-peach/[0.1]' : 'bg-plum/60'
       }`}
     >
       <div className="flex items-center gap-2">
-        <svg className="h-3.5 w-3.5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+        <svg
+          className={`h-3.5 w-3.5 ${entryClosed ? 'text-peach' : 'text-shade'}`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          aria-hidden
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -28,11 +32,11 @@ export function GiveawayCountdown({ endsAt, entryClosed }: GiveawayCountdownProp
             d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
           />
         </svg>
-        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">
+        <span className="font-num text-[10px] uppercase tracking-[0.14em] text-shade">
           {entryClosed ? t('publicGiveaway.entryClosedLabel') : t('publicGiveaway.entryTimerLabel')}
         </span>
       </div>
-      <span className={`font-mono text-sm font-black tabular-nums ${entryClosed ? 'text-amber-200' : 'text-white'}`}>
+      <span className={`font-num text-[13px] font-medium tabular-nums ${entryClosed ? 'text-peach' : 'text-mist'}`}>
         {entryClosed ? t('publicGiveaway.entryClosedShort') : remaining}
       </span>
     </div>

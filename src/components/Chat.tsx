@@ -46,7 +46,9 @@ const Chat = ({
         participantCount={displayParticipantCount}
       />
 
-      {isActive && <ChatRulesHint unifiedChat={unifiedChat} entryMode={entryMode} keyword={keyword} />}
+      {isActive && !unifiedChat && (
+        <ChatRulesHint unifiedChat={unifiedChat} entryMode={entryMode} keyword={keyword} />
+      )}
 
       <ChatMessagesList
         messages={displayList}
@@ -56,8 +58,8 @@ const Chat = ({
       />
 
       {!isActive && messages.length > 0 && (
-        <div className="shrink-0 border-t border-zinc-700/40 bg-zinc-900/45 px-4 py-2">
-          <p className="text-xs text-zinc-500">{t('chat.endedBanner')}</p>
+        <div className="shrink-0 border-t border-mist/[0.07] bg-plum px-4 py-2">
+          <p className="text-xs text-shade">{t('chat.endedBanner')}</p>
         </div>
       )}
     </div>

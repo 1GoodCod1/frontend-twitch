@@ -42,6 +42,7 @@ export interface Winner {
   wonAt: string;
   cooldownUntil?: string;
   rerolledAt?: string;
+  rerollReason?: 'COOLDOWN' | 'TWINK' | 'NO_RESPONSE' | 'SUSPICIOUS' | null;
   blockedAt?: string;
   responseTimeout?: string;
   winnerToken?: string | null;
@@ -112,8 +113,8 @@ export const winnersApi = {
     return response.data;
   },
 
-  reroll: async (id: string): Promise<Winner | null> => {
-    const response = await api.post(`/winners/${id}/reroll`);
+  reroll: async (id: string, reason: NonNullable<Winner['rerollReason']>): Promise<Winner | null> => {
+    const response = await api.post(`/winners/${id}/reroll`, { reason });
     return response.data;
   },
 
@@ -124,19 +125,6 @@ export const winnersApi = {
 
   getFollows: async (id: string): Promise<WinnerFollowsResult> => {
     const response = await api.get(`/winners/${id}/follows`);
-    return response.data;
-  },
-};
-
-export interface AiAnalysisResult {
-  trustScore: number;
-  suspiciousFactors: Array<{ type: string; description: string; severity: string }>;
-  recommendation: string;
-}
-
-export const aiAnalysisApi = {
-  analyze: async (userId: string, winnerId: string): Promise<AiAnalysisResult> => {
-    const response = await api.post(`/ai-analysis/analyze/${userId}?winnerId=${winnerId}`);
     return response.data;
   },
 };

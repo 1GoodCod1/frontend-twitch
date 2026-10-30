@@ -1,0 +1,5 @@
+# Local host port override when 3001 is taken (e.g. another dev stack)
+services:
+  frontend:
+    ports:
+      - "3002:3001"

@@ -15,7 +15,7 @@ export const ChatBadgeItem = memo(function ChatBadgeItem({ b, imageUrl, label }:
     return (
       <span
         title={title}
-        className="inline-flex h-[18px] min-w-[1.35rem] max-w-[4.5rem] items-center justify-center truncate rounded border border-white/15 bg-zinc-800/90 px-0.5 text-[9px] font-semibold leading-none text-zinc-300"
+        className="inline-flex h-[18px] min-w-[1.35rem] max-w-[4.5rem] items-center justify-center truncate rounded border border-mist/15 bg-veil px-0.5 text-[9px] font-semibold leading-none text-mist"
       >
         {label}
       </span>

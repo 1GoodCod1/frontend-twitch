@@ -3,6 +3,27 @@ import { clampPublicWinnersCount } from './publicGiveawayForm';
 
 export const PUBG_STORAGE_KEY = 'pubg-active';
 export const PUBG_FORM_KEY = 'pubg-form';
+export const PUBG_DRAW_STYLE_KEY = 'pubg-draw-style';
+
+/** Как показать уже выбранного сервером победителя. На сам выбор не влияет. */
+export type PublicDrawStyle = 'countdown' | 'grid';
+
+export function loadDrawStyle(): PublicDrawStyle {
+  try {
+    return localStorage.getItem(PUBG_DRAW_STYLE_KEY) === 'grid' ? 'grid' : 'countdown';
+  } catch {
+    return 'countdown';
+  }
+}
+
+export function persistDrawStyle(style: PublicDrawStyle): void {
+  try {
+    localStorage.setItem(PUBG_DRAW_STYLE_KEY, style);
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(new CustomEvent<PublicDrawStyle>('pubg-draw-style', { detail: style }));
+}
 
 export interface PublicGiveawayFormPrefs {
   channel: string;

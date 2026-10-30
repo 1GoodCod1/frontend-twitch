@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { safeHref } from '../../utils/sanitize';
 import type { Winner } from '../../api/winners.api';
-import LottieScrollingIcon from '../LottieScrollingIcon';
 
 interface WinnerModalResponseProps {
   winner: Winner;
@@ -30,7 +29,7 @@ function linkifyText(text: string): ReactNode {
         href={safeHref(part)}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-amber-400 hover:text-amber-300 hover:underline break-all"
+        className="text-peach hover:text-peach hover:underline break-all"
       >
         {part}
       </a>
@@ -45,17 +44,7 @@ export default function WinnerModalResponse({ winner }: WinnerModalResponseProps
   const hasResponse = !!winner.responseMessage || !!winner.respondedAt;
 
   if (!hasResponse) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-amber-500/15 bg-amber-500/[0.04] py-8">
-        <div
-          className="shrink-0 opacity-90 [filter:invert(0.75)_sepia(0.45)_saturate(5)_hue-rotate(25deg)]"
-          aria-hidden
-        >
-          <LottieScrollingIcon size={56} />
-        </div>
-        <p className="text-xs text-zinc-500">{t('winnerModalResponse.waiting')}</p>
-      </div>
-    );
+    return <p className="px-1 py-1 text-sm text-shade">{t('winnerModalResponse.waiting')}</p>;
   }
 
   const lines = (winner.responseMessage || '')
@@ -70,21 +59,15 @@ export default function WinnerModalResponse({ winner }: WinnerModalResponseProps
         const parsed = parseChatLogLine(line);
         if (parsed) {
           return (
-            <div
-              key={lineIndex}
-              className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-lg border border-white/[0.08] bg-black/30 px-3 py-2 text-sm backdrop-blur-sm"
-            >
-              <span className="shrink-0 font-mono text-[11px] text-amber-400/80 tabular-nums">{parsed.time}</span>
-              <span className="shrink-0 font-semibold text-amber-300/95">{parsed.username}:</span>
-              <span className="min-w-0 flex-1 break-words text-zinc-300">{linkifyText(parsed.message)}</span>
+            <div key={lineIndex} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-1 text-sm">
+              <span className="shrink-0 font-num text-[11px] text-peach/80 tabular-nums">{parsed.time}</span>
+              <span className="shrink-0 font-semibold text-peach/95">{parsed.username}:</span>
+              <span className="min-w-0 flex-1 break-words text-mist">{linkifyText(parsed.message)}</span>
             </div>
           );
         }
         return (
-          <div
-            key={lineIndex}
-            className="rounded-lg border border-white/[0.08] bg-black/30 px-3 py-2 text-sm text-zinc-300 backdrop-blur-sm"
-          >
+          <div key={lineIndex} className="py-1 text-sm text-mist">
             {linkifyText(line)}
           </div>
         );

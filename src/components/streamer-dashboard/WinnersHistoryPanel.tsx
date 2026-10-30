@@ -1,9 +1,10 @@
+import { useCallback, useEffect, useId, useState } from 'react';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { getTwitchAvatarUrl } from '../../utils/avatar';
 import { dateFnsLocaleForUi } from '../../utils/dateFnsLocale';
 import type { Winner } from '../../api/winners.api';
-import { glassPanel, sectionTitleMuted } from './dashboardUi';
+import { dockButton, glassPanel } from './dashboardUi';
 
 interface WinnersHistoryPanelProps {
   winnersLoading: boolean;
@@ -20,61 +21,103 @@ export default function WinnersHistoryPanel({
 }: WinnersHistoryPanelProps) {
   const { t, i18n } = useTranslation();
   const dfLocale = dateFnsLocaleForUi(i18n.language);
+  const [open, setOpen] = useState(false);
+  const titleId = useId();
+  const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, close]);
 
   return (
-    <section className={`${glassPanel} flex min-h-0 flex-1 flex-col overflow-hidden p-4`}>
-      <h3 className={`${sectionTitleMuted} mb-3`}>{t('winnersHistory.title')}</h3>
-      {winnersLoading ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center py-6">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/5 border-t-twitch-purple" />
-        </div>
-      ) : recentWinners.length === 0 ? (
-        <p className="flex-1 py-8 text-center text-[10px] font-bold uppercase tracking-widest text-zinc-700">
-          {t('winnersHistory.empty')}
-        </p>
-      ) : (
-        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
-          {recentWinners.map((winner) => (
-            <button
-              type="button"
-              key={winner.id}
-              onClick={() => onSelectWinner(winner)}
-              className="w-full rounded-xl border border-white/[0.03] bg-black/20 px-3 py-2 text-left transition-all hover:bg-white/[0.03] hover:border-white/5"
-            >
-              <div className="flex items-center gap-3">
-                {getTwitchAvatarUrl(winner.user?.twitchAvatar, 50) ? (
-                  <img
-                    src={getTwitchAvatarUrl(winner.user?.twitchAvatar, 50)}
-                    alt={winner.twitchUsername}
-                    className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-white/10 shadow-sm"
-                  />
-                ) : (
-                  <div className="h-7 w-7 rounded-full bg-white/5 flex items-center justify-center shrink-0">
-                    <span className="text-zinc-600 text-[8px]">?</span>
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-black text-white truncate leading-tight">{winner.twitchUsername}</p>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <p className="text-[9px] font-bold text-zinc-500 tabular-nums">
-                      {format(new Date(winner.wonAt), 'HH:mm', { locale: dfLocale })}
-                    </p>
-                    <span className="h-0.5 w-0.5 rounded-full bg-zinc-800" />
-                    <p className="text-[9px] font-medium text-zinc-500 truncate">
-                      {winner.giveaway?.title || t('winnersHistory.defaultTitle')}
-                    </p>
-                  </div>
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={dockButton}>
+        <span className="truncate">{t('winnersHistory.title')}</span>
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-dusk/80 p-4"
+          role="presentation"
+          onClick={close}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            className={`${glassPanel} relative flex max-h-[min(85vh,640px)] w-full max-w-md flex-col overflow-hidden shadow-2xl shadow-black`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-mist/[0.06] px-5 py-4">
+              <h2 id={titleId} className="vl-display text-lg font-semibold text-mist">
+                {t('winnersHistory.title')}
+              </h2>
+              <button
+                type="button"
+                onClick={close}
+                className="text-[12px] font-medium text-shade transition-colors hover:text-mist"
+              >
+                {t('giveawayHistory.close')}
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+              {winnersLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
                 </div>
-              </div>
-            </button>
-          ))}
+              ) : recentWinners.length === 0 ? (
+                <p className="py-12 text-center text-sm text-shade">{t('winnersHistory.empty')}</p>
+              ) : (
+                <div className="space-y-1">
+                  {recentWinners.map((winner) => (
+                    <button
+                      type="button"
+                      key={winner.id}
+                      onClick={() => {
+                        onSelectWinner(winner);
+                        close();
+                      }}
+                      className="w-full rounded-xl border border-mist/[0.04] bg-veil/60 px-3 py-2.5 text-left transition-colors hover:border-peach/25 hover:bg-mist/[0.03]"
+                    >
+                      <div className="flex items-center gap-3">
+                        {getTwitchAvatarUrl(winner.user?.twitchAvatar, 50) ? (
+                          <img
+                            src={getTwitchAvatarUrl(winner.user?.twitchAvatar, 50)}
+                            alt=""
+                            className="h-8 w-8 shrink-0 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-mist/5">
+                            <span className="text-[10px] text-shade">?</span>
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-mist">{winner.twitchUsername}</p>
+                          <p className="mt-0.5 truncate text-[11px] text-shade">
+                            {format(new Date(winner.wonAt), 'd MMM, HH:mm', { locale: dfLocale })}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {recentWinners.length > 0 && endedWinners.length > 10 && (
+              <p className="shrink-0 border-t border-mist/[0.06] px-5 py-3 text-center font-num text-[11px] text-shade">
+                {t('winnersHistory.total', { count: endedWinners.length })}
+              </p>
+            )}
+          </div>
         </div>
       )}
-      {recentWinners.length > 0 && endedWinners.length > 10 && (
-        <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-800 text-center mt-3 shrink-0">
-          {t('winnersHistory.total', { count: endedWinners.length })}
-        </p>
-      )}
-    </section>
+    </>
   );
 }

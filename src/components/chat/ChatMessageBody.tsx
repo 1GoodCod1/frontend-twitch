@@ -9,14 +9,14 @@ interface ChatMessageBodyProps {
 
 export const ChatMessageBody = memo(function ChatMessageBody({ message, parts }: ChatMessageBodyProps) {
   if (!parts?.length) {
-    return <span className="break-words text-zinc-300 whitespace-pre-wrap">{message}</span>;
+    return <span className="break-words text-mist whitespace-pre-wrap">{message}</span>;
   }
   return (
     <span className="inline align-middle">
       {parts.map((p, i) => {
         if (p.type === 'text') {
           return (
-            <span key={i} className="break-words text-zinc-300 whitespace-pre-wrap">
+            <span key={i} className="break-words text-mist whitespace-pre-wrap">
               {p.text}
             </span>
           );
@@ -25,7 +25,7 @@ export const ChatMessageBody = memo(function ChatMessageBody({ message, parts }:
           return <ChatEmote key={i} emoteId={p.id} name={p.name} />;
         }
         return (
-          <span key={i} className="inline font-semibold text-amber-300/95" title={`${p.amount} bits`}>
+          <span key={i} className="inline font-semibold text-peach/95" title={`${p.amount} bits`}>
             <span className="capitalize">{p.name}</span>
             {p.amount}
           </span>

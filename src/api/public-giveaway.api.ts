@@ -91,10 +91,13 @@ export const publicGiveawayApi = {
   get(id: string): Promise<PublicGiveawayView> {
     return request(`/public/quick/${id}`);
   },
-  draw(id: string, ownerToken: string, count?: number): Promise<PublicGiveawayDrawState> {
+  draw(id: string, ownerToken: string, opts?: { count?: number }): Promise<PublicGiveawayDrawState> {
     return request(`/public/quick/${id}/draw`, {
       method: 'POST',
-      body: JSON.stringify({ ownerToken, ...(count ? { count } : {}) }),
+      body: JSON.stringify({
+        ownerToken,
+        ...(opts?.count ? { count: opts.count } : {}),
+      }),
     });
   },
   getDrawState(id: string): Promise<PublicGiveawayDrawState | null> {

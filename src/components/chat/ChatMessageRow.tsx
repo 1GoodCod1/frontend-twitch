@@ -32,7 +32,7 @@ export const ChatMessageRow = memo(function ChatMessageRow({
   const { t, i18n } = useTranslation();
   const dfLocale = dateFnsLocaleForUi(i18n.language);
   const time = new Date(message.timestamp);
-  const statusColor = status === 'participating' ? 'text-emerald-400' : 'text-zinc-500';
+  const statusColor = status === 'participating' ? 'text-mint' : 'text-shade';
   const nameStyle = colorStyle(message.userColor);
   const statusLabel =
     status === 'participating' ? t('chat.statusParticipating') : t('chat.statusNotParticipating');
@@ -42,18 +42,18 @@ export const ChatMessageRow = memo(function ChatMessageRow({
       data-index={index}
       ref={measureRef}
       style={{ position: 'absolute', top, left: 0, right: 0 }}
-      className="group flex items-start gap-1.5 rounded-lg px-2 py-1 text-xs leading-snug transition-colors hover:bg-white/[0.07]"
+      className="group flex items-start gap-1.5 rounded-lg px-2 py-1 text-xs leading-snug transition-colors hover:bg-mist/[0.07]"
     >
-      <span className="shrink-0 pt-0.5 text-[10px] tabular-nums text-zinc-500">
+      <span className="shrink-0 pt-0.5 text-[10px] tabular-nums text-shade">
         {format(time, 'HH:mm:ss', { locale: dfLocale })}
       </span>
       <span className="min-w-0 flex-1">
         <span className="inline-flex flex-wrap items-baseline gap-x-1 gap-y-0.5">
           {message.badges && message.badges.length > 0 ? <ChatBadges badges={message.badges} /> : null}
-          <span className="font-semibold text-white" style={nameStyle}>
+          <span className="font-semibold text-mist" style={nameStyle}>
             {message.username}
           </span>
-          <span className="text-zinc-500">:</span>
+          <span className="text-shade">:</span>
           <ChatMessageBody message={message.message} parts={message.messageParts} />
           <span className={`shrink-0 text-[10px] ${statusColor}`}>({statusLabel})</span>
         </span>

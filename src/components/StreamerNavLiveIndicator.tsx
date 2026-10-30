@@ -21,8 +21,8 @@ export function StreamerNavLiveIndicator({ streamerLive }: Props) {
   return (
     <span
       className={[
-        'h-2.5 w-2.5 shrink-0 rounded-full border-2 border-zinc-900',
-        loading ? 'animate-pulse bg-zinc-600' : live ? 'animate-pulse bg-emerald-500' : 'bg-zinc-500',
+        'h-2.5 w-2.5 shrink-0 rounded-full border-2 border-mist/[0.07]',
+        loading ? 'animate-pulse bg-mist/10' : live ? 'animate-pulse bg-mint' : 'bg-mist/10',
       ].join(' ')}
       title={title}
       role="status"

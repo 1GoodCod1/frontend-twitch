@@ -5,9 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Снижение latency на первый запрос: same-origin API и Twitch CDN для аватарок -->
-    <link rel="preconnect" href="https://api.vibeloot.live" crossorigin />
-    <link rel="dns-prefetch" href="//api.vibeloot.live" />
+    <!-- API preconnect подставляется Vite только если VITE_API_URL — абсолютный https URL (prod). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@450;500&display=swap"
+    />
     <link rel="preconnect" href="https://static-cdn.jtvnw.net" crossorigin />
     <link rel="dns-prefetch" href="//static-cdn.jtvnw.net" />
     <link rel="preconnect" href="https://id.twitch.tv" crossorigin />
@@ -16,9 +20,9 @@
       name="description"
       content="VibeLoot.live — профессиональный инструмент для розыгрышей на Twitch. Панель стримера, статистика и честный выбор победителей."
     />
-    <meta name="theme-color" content="#101118" />
+    <meta name="theme-color" content="#101012" />
     <meta property="og:site_name" content="VibeLoot.live" />
-    <title>VibeLoot.live — Twitch Giveaways</title>
+    <title>Поиск</title>
   </head>
   <body>
     <div id="root"></div>

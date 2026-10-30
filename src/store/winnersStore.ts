@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { winnersApi, type Winner } from '../api/winners.api';
+import { winnersApi, WinnerStatus, type Winner } from '../api/winners.api';
 import { getApiErrorMessage } from './api-error';
 
 const initialState = {
@@ -16,7 +16,7 @@ interface WinnersActions {
   fetchWinners: (streamerId?: string) => Promise<void>;
   fetchWinnersByGiveaway: (giveawayId: string) => Promise<Winner | null>;
   fetchWinner: (id: string) => Promise<void>;
-  rerollWinner: (id: string) => Promise<Winner | null>;
+  rerollWinner: (id: string, reason: NonNullable<Winner['rerollReason']>) => Promise<Winner | null>;
   blockWinner: (id: string) => Promise<Winner>;
   setCurrentWinner: (w: Winner | null) => void;
   setGiveawayWinner: (w: Winner | null) => void;
@@ -115,23 +115,26 @@ export const useWinnersStore = create<WinnersStore>((set) => ({
     });
   },
 
-  rerollWinner: async (id: string) => {
+  rerollWinner: async (id: string, reason: NonNullable<Winner['rerollReason']>) => {
     try {
-      const winner = await winnersApi.reroll(id);
-      if (winner) {
-        set((state) => {
-          const index = state.winners.findIndex((w) => w.id === winner.id);
-          const winners =
-            index !== -1
-              ? state.winners.map((w, i) => (i === index ? winner : w))
-              : [winner, ...state.winners];
-          return {
-            winners,
-            giveawayWinner: winner,
-            currentWinner: winner,
-          };
-        });
-      }
+      const winner = await winnersApi.reroll(id, reason);
+      set((state) => {
+        const marked = state.winners.map((row) =>
+          row.id === id
+            ? { ...row, status: WinnerStatus.REROLLED, rerollReason: reason, rerolledAt: new Date().toISOString() }
+            : row,
+        );
+        const winners = !winner
+          ? marked
+          : marked.some((row) => row.id === winner.id)
+            ? marked.map((row) => (row.id === winner.id ? winner : row))
+            : [winner, ...marked];
+        return {
+          winners,
+          giveawayWinner: winner ?? state.giveawayWinner,
+          currentWinner: winner ?? state.currentWinner,
+        };
+      });
       return winner;
     } catch (error) {
       throw new Error(getApiErrorMessage(error, 'Failed to reroll winner'), { cause: error });
