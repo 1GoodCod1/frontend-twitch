@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { PublicGiveawayDrawState } from '../../api/public-giveaway.api';
 import { safeHref } from '../../utils/sanitize';
 import WinnerModalTimer from '../WinnerModalTimer';
+import LottieChatIcon from '../LottieChatIcon';
 import LottieScrollingIcon from '../LottieScrollingIcon';
 
 interface PublicWinnerResponsePanelProps {
@@ -47,12 +48,19 @@ export function PublicWinnerResponsePanel({ drawState, active }: PublicWinnerRes
   const wonAtIso = new Date(drawState.wonAt).toISOString();
   const respondedAtIso = drawState.respondedAt ? new Date(drawState.respondedAt).toISOString() : null;
 
+  const lines = (drawState.responseMessage || '')
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
   return (
-    <div className="rounded-2xl border border-mist/[0.06] bg-veil/50 p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-num text-[10px] uppercase tracking-[0.16em] text-peach">
-          {t('publicGiveaway.responseHeading')}
-        </h3>
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-veil/40">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-mist/[0.08] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <LottieChatIcon size={28} className="shrink-0 opacity-90" />
+          <h3 className="truncate text-sm font-semibold text-mist">{t('publicGiveaway.responseHeading')}</h3>
+        </div>
         <WinnerModalTimer
           wonAt={wonAtIso}
           responseMessage={drawState.responseMessage}
@@ -62,42 +70,42 @@ export function PublicWinnerResponsePanel({ drawState, active }: PublicWinnerRes
         />
       </div>
 
-      {!hasResponse ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-plum/60 py-6">
-          <div className="shrink-0 opacity-90 [filter:invert(0.82)_sepia(0.3)_saturate(3)_hue-rotate(320deg)]" aria-hidden>
-            <LottieScrollingIcon size={48} />
+      <div className="vl-scroll min-h-0 flex-1 overflow-y-auto p-3">
+        {!hasResponse ? (
+          <div className="flex h-full min-h-[16rem] flex-col items-center justify-center gap-4 px-4 text-center">
+            <div className="shrink-0 opacity-90 [filter:invert(0.82)_sepia(0.3)_saturate(3)_hue-rotate(320deg)]" aria-hidden>
+              <LottieScrollingIcon size={84} />
+            </div>
+            <p className="max-w-[18rem] text-sm leading-relaxed text-shade">{t('publicGiveaway.responseWaiting')}</p>
           </div>
-          <p className="max-w-[15rem] text-center text-xs text-shade">{t('publicGiveaway.responseWaiting')}</p>
-        </div>
-      ) : (
-        <div className="vl-scroll max-h-40 space-y-2 overflow-y-auto">
-          {(drawState.responseMessage || '')
-            .replace(/\r\n/g, '\n')
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .map((line, lineIndex) => {
+        ) : (
+          <div className="flex flex-col gap-1">
+            {lines.map((line, lineIndex) => {
               const parsed = parseChatLogLine(line);
               if (parsed) {
                 return (
                   <div
                     key={lineIndex}
-                    className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-xl bg-plum/70 px-3 py-2 text-sm"
+                    className="flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm leading-snug hover:bg-mist/[0.07]"
                   >
-                    <span className="shrink-0 font-num text-[11px] tabular-nums text-shade">{parsed.time}</span>
-                    <span className="shrink-0 font-medium text-lilac">{parsed.username}:</span>
-                    <span className="min-w-0 flex-1 break-words text-haze">{linkifyText(parsed.message)}</span>
+                    <span className="shrink-0 pt-0.5 font-num text-[11px] tabular-nums text-shade">{parsed.time}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-semibold text-lilac">{parsed.username}</span>
+                      <span className="text-shade">: </span>
+                      <span className="break-words text-haze">{linkifyText(parsed.message)}</span>
+                    </span>
                   </div>
                 );
               }
               return (
-                <div key={lineIndex} className="rounded-xl bg-plum/70 px-3 py-2 text-sm text-haze">
+                <div key={lineIndex} className="rounded-lg px-2 py-1.5 text-sm leading-snug text-haze hover:bg-mist/[0.07]">
                   {linkifyText(line)}
                 </div>
               );
             })}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

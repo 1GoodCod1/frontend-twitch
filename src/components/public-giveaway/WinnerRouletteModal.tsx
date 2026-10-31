@@ -22,8 +22,8 @@ const TICK_MS = 900;
  * нагнетает интригу. Победитель приходит с сервера (SRANDMEMBER по всему пулу);
  * как только отсчёт завершён и победитель готов — показываем карточку + конфетти.
  *
- * Раскладка: слева сцена с именем, справа — ожидание ответа в чате. Пока ответа
- * ждать не от кого, сцена занимает всю ширину.
+ * Раскладка: слева сцена с именем, справа — колонка чата на всю высоту окна.
+ * Пока ответа ждать не от кого, сцена занимает всю ширину.
  */
 export function WinnerRouletteModal({ winners, drawState, onReroll, onClose }: WinnerRouletteModalProps) {
   const { t } = useTranslation();
@@ -66,8 +66,8 @@ export function WinnerRouletteModal({ winners, drawState, onReroll, onClose }: W
   return (
     <div className="vl fixed inset-0 z-[100] flex items-center justify-center bg-dusk/92 p-4 animate-page-in">
       <div
-        className={`relative flex max-h-[min(92vh,760px)] w-full flex-col overflow-hidden rounded-3xl border border-mist/[0.08] bg-plum shadow-[0_40px_90px_-30px_rgba(0,0,0,0.8)] ${
-          showResponse ? 'max-w-3xl' : 'max-w-xl'
+        className={`relative flex w-full flex-col overflow-hidden rounded-3xl border border-mist/[0.08] bg-plum shadow-[0_40px_90px_-30px_rgba(0,0,0,0.8)] ${
+          showResponse ? 'h-[min(88vh,820px)] max-w-6xl' : 'max-h-[min(92vh,760px)] max-w-xl'
         }`}
       >
         {/* Шапка модалки */}
@@ -87,8 +87,8 @@ export function WinnerRouletteModal({ winners, drawState, onReroll, onClose }: W
 
         {/* Две зоны: сцена и ожидание ответа */}
         <div
-          className={`vl-scroll relative grid min-h-0 flex-1 overflow-y-auto ${
-            showResponse ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : 'grid-cols-1'
+          className={`relative grid min-h-0 flex-1 overflow-y-auto lg:overflow-hidden ${
+            showResponse ? 'lg:grid-cols-[minmax(0,0.78fr)_minmax(22rem,1.22fr)]' : 'grid-cols-1'
           }`}
         >
           <div className="flex min-w-0 flex-col justify-center px-6 py-7 sm:px-8">
@@ -128,7 +128,7 @@ export function WinnerRouletteModal({ winners, drawState, onReroll, onClose }: W
           </div>
 
           {showResponse && (
-            <div className="min-w-0 border-t border-mist/[0.06] px-6 py-7 sm:px-8 lg:border-l lg:border-t-0 lg:px-6">
+            <div className="flex min-h-[24rem] min-w-0 flex-col border-t border-mist/[0.06] lg:min-h-0 lg:border-l lg:border-t-0">
               <PublicWinnerResponsePanel drawState={drawState} active={revealed} />
             </div>
           )}

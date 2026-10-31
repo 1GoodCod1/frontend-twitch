@@ -21,51 +21,66 @@ const TwitchGlyph = ({ className = 'h-4 w-4' }: { className?: string }) => (
   </svg>
 );
 
-function DossierRow({
-  label,
-  value,
-  dot,
-  color,
-  muted = false,
-}: {
-  label: string;
-  value: string | number;
-  dot: string;
-  color: string;
-  muted?: boolean;
-}) {
+function StatCell({ label, value, color }: { label: string; value: string | number; color: string }) {
   return (
-    <div className="flex flex-1 items-center justify-between gap-4 border-t border-mist/[0.06] px-5 first:border-t-0 sm:px-6">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot} ${muted ? 'opacity-35' : ''}`} aria-hidden />
-        <span className="truncate text-sm text-haze">{label}</span>
-      </div>
-      <span className={`vl-display shrink-0 text-xl font-semibold tabular-nums ${muted ? 'text-shade/40' : color}`}>
-        {value}
-      </span>
+    <div className="border-t border-white/[0.06] px-4 py-3.5 sm:[&:not(:first-child)]:border-l">
+      <p className="truncate font-num text-[10px] uppercase tracking-[0.16em] text-shade">{label}</p>
+      <p className={`vl-display mt-1 text-lg font-semibold tabular-nums ${color}`}>{value}</p>
     </div>
   );
 }
 
-function ModeLink({ to, tag, title, desc }: { to: string; tag: string; title: string; desc: string }) {
+function ModeLink({
+  to,
+  tag,
+  title,
+  desc,
+  unavailable = false,
+}: {
+  to: string;
+  tag: string;
+  title: string;
+  desc: string;
+  unavailable?: boolean;
+}) {
+  const { t } = useTranslation();
+
+  if (unavailable) {
+    return (
+      <div
+        aria-disabled="true"
+        className="flex h-full cursor-not-allowed flex-col items-center rounded-3xl border border-dashed border-white/10 bg-plum/60 px-5 py-5 text-center"
+      >
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <span className="rounded-full bg-white/8 px-2.5 py-1 font-num text-[10px] uppercase tracking-[0.16em] text-shade">
+            {tag}
+          </span>
+          <span className="rounded-full border border-white/10 px-2 py-0.5 font-num text-[10px] uppercase tracking-[0.14em] text-haze">
+            {t('welcome.inDevelopment')}
+          </span>
+        </div>
+        <h3 className="vl-display mt-4 text-[1.3rem] font-bold tracking-[-0.03em] text-haze">{title}</h3>
+        <p className="mt-2 text-[13px] leading-6 text-shade">{desc}</p>
+      </div>
+    );
+  }
+
   return (
     <Link
       to={to}
-      className="group flex h-full flex-col justify-center rounded-3xl border border-mist/[0.07] bg-plum/75 px-5 py-4 transition-colors hover:border-peach/35 hover:bg-plum"
+      className="group relative flex h-full flex-col items-center rounded-3xl border border-white/[0.06] bg-plum px-5 py-5 text-center transition-[border-color,box-shadow] duration-200 hover:border-peach/40 hover:shadow-[inset_3px_0_0_#ff3b30]"
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="rounded-full bg-peach/15 px-2.5 py-1 font-num text-[10px] uppercase tracking-[0.14em] text-peach">
-          {tag}
-        </span>
-        <span
-          className="text-shade transition-transform duration-200 group-hover:translate-x-1 group-hover:text-peach"
-          aria-hidden
-        >
-          →
-        </span>
-      </div>
-      <h3 className="vl-display mt-2.5 text-[1.15rem] font-semibold leading-tight text-mist">{title}</h3>
-      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-haze">{desc}</p>
+      <span
+        className="absolute right-4 top-4 text-shade transition-transform duration-200 group-hover:translate-x-1 group-hover:text-peach"
+        aria-hidden
+      >
+        →
+      </span>
+      <span className="rounded-full bg-peach/15 px-2.5 py-1 font-num text-[10px] font-semibold uppercase tracking-[0.16em] text-peach">
+        {tag}
+      </span>
+      <h3 className="vl-display mt-4 text-[1.3rem] font-bold tracking-[-0.03em] text-mist">{title}</h3>
+      <p className="mt-2 text-[13px] leading-6 text-haze">{desc}</p>
     </Link>
   );
 }
@@ -161,15 +176,15 @@ export default function WelcomePage() {
         <PublicNavAuth />
       </PublicNav>
 
-      <main className="flex-1">
+      <main className="flex flex-1 flex-col justify-center">
         <Container width="xl" className="py-8 sm:py-10">
           <div className="vl-rise">
-            <h1 className="vl-display text-[clamp(1.7rem,3vw,2.4rem)] font-semibold leading-none text-mist">
+            <h1 className="vl-display text-center text-[clamp(2rem,4vw,3rem)] font-bold tracking-[-0.045em] text-mist">
               {t('welcome.heroTitle')}
             </h1>
 
             <form onSubmit={handleSearch} className="group mt-5" role="search">
-              <div className="flex h-[4.75rem] items-center gap-3 rounded-[1.6rem] border border-peach/45 bg-plum px-3 pl-5 shadow-[0_0_0_1px_rgba(83,252,24,0.12),0_0_56px_-16px_rgba(83,252,24,0.85)] transition-shadow focus-within:border-peach focus-within:shadow-[0_0_0_1px_rgba(83,252,24,0.35),0_0_72px_-12px_rgba(83,252,24,0.95)] sm:pl-6">
+              <div className="flex h-[4.75rem] items-center gap-3 rounded-[1.6rem] border border-peach/45 bg-plum px-3 pl-5 shadow-[0_0_0_1px_rgba(255,59,48,0.16),0_0_56px_-16px_rgba(255,59,48,0.7)] transition-shadow focus-within:border-peach focus-within:shadow-[0_0_0_1px_rgba(255,59,48,0.4),0_0_72px_-12px_rgba(255,59,48,0.85)] sm:pl-6">
                 <svg
                   className="h-6 w-6 shrink-0 text-peach"
                   fill="none"
@@ -217,75 +232,54 @@ export default function WelcomePage() {
               </div>
             )}
 
-            <div className="mt-5 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)] lg:gap-5">
-              {navAuthResolved && !hasViewerSession && !hasStreamerSession && (
-                <div className="rounded-2xl border border-peach/35 bg-kick-soft px-4 py-3 sm:flex sm:items-center sm:gap-4 lg:col-start-1">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-peach/15 text-peach">
-                      <TwitchGlyph className="h-4 w-4" />
-                    </span>
-                    <p className="text-sm font-medium leading-snug text-mist">{t('public.loginNudge')}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => viewerAuthApi.login()}
-                    className={`${btnPrimary} mt-3 w-full shrink-0 px-4 py-2 text-sm sm:mt-0 sm:w-auto`}
-                  >
+            {navAuthResolved && !hasViewerSession && !hasStreamerSession && (
+              <div className="mt-4 rounded-2xl border border-peach/35 bg-kick-soft px-4 py-3 sm:flex sm:items-center sm:gap-4">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-peach/15 text-peach">
                     <TwitchGlyph className="h-4 w-4" />
-                    {t('public.loginTwitch')}
-                  </button>
+                  </span>
+                  <p className="text-sm font-medium leading-snug text-mist">{t('public.loginNudge')}</p>
                 </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => viewerAuthApi.login()}
+                  className={`${btnPrimary} mt-3 w-full shrink-0 px-4 py-2 text-sm sm:mt-0 sm:w-auto`}
+                >
+                  <TwitchGlyph className="h-4 w-4" />
+                  {t('public.loginTwitch')}
+                </button>
+              </div>
+            )}
 
-            <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              {isLoadingStats ? (
-                <div className={`${panel} flex h-full min-h-[320px] items-center justify-center`}>
-                  <div className="h-10 w-10 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
+            {isLoadingStats ? (
+              <div className={`${panel} mt-4 flex h-24 items-center justify-center`}>
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
+              </div>
+            ) : selectedUser && userStats ? (
+              <section className={`${panel} mt-4 overflow-hidden`}>
+                <div className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6">
+                  <img
+                    src={getTwitchAvatarUrl(userStats.avatar, 150)}
+                    alt=""
+                    className="h-12 w-12 shrink-0 rounded-2xl object-cover ring-2 ring-peach/30"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="vl-display truncate text-xl font-semibold text-mist">{userStats.displayName}</h2>
+                    <p className="mt-0.5 truncate font-num text-xs text-shade">@{userStats.username}</p>
+                  </div>
+                  <Link to={`/user/${userStats.username}`} className={`${btnGhost} shrink-0 px-3 py-1.5 text-xs`}>
+                    {t('public.openFullProfile')}
+                  </Link>
                 </div>
-              ) : selectedUser && userStats ? (
-                <div className={`${panel} flex h-full min-h-[320px] flex-col overflow-hidden`}>
-                  <div className="flex items-center gap-4 px-5 py-5 sm:px-6">
-                    <img
-                      src={getTwitchAvatarUrl(userStats.avatar, 150)}
-                      alt=""
-                      className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-2 ring-peach/30"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <h2 className="vl-display truncate text-2xl font-semibold text-mist">{userStats.displayName}</h2>
-                      <p className="mt-0.5 truncate font-num text-xs text-shade">@{userStats.username}</p>
-                    </div>
-                    <Link to={`/user/${userStats.username}`} className={`${btnGhost} shrink-0 px-3 py-1.5 text-xs`}>
-                      {t('public.openFullProfile')}
-                    </Link>
-                  </div>
-                  <div className="flex flex-1 flex-col border-t border-mist/[0.06]">
-                    {dossierRows.map((row) => (
-                      <DossierRow key={row.label} label={row.label} value={row.value} dot={row.dot} color={row.color} />
-                    ))}
-                  </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5">
+                  {dossierRows.map((row) => (
+                    <StatCell key={row.label} label={row.label} value={row.value} color={row.color} />
+                  ))}
                 </div>
-              ) : (
-                <div className={`${panel} flex h-full min-h-[320px] flex-col overflow-hidden`}>
-                  <div className="flex items-center gap-4 px-5 py-5 sm:px-6">
-                    <span className="h-14 w-14 shrink-0 rounded-2xl bg-veil/70" aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block h-4 w-32 max-w-full rounded-full bg-veil/70" aria-hidden />
-                      <span className="mt-2 block h-3 w-16 max-w-full rounded-full bg-veil/45" aria-hidden />
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col border-t border-mist/[0.06]">
-                    {dossierRows.map((row) => (
-                      <DossierRow key={row.label} label={row.label} value="—" dot={row.dot} color={row.color} muted />
-                    ))}
-                  </div>
-                  <p className="border-t border-mist/[0.06] px-5 py-3.5 text-center text-xs text-shade sm:px-6">
-                    {t('public.emptySearchHint')}
-                  </p>
-                </div>
-              )}
-            </div>
+              </section>
+            ) : null}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-start-1 lg:grid-cols-1">
+            <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3">
               <ModeLink
                 to="/draw"
                 tag={t('welcome.modeQuickTag')}
@@ -294,6 +288,7 @@ export default function WelcomePage() {
               />
               <ModeLink
                 to="/auction"
+                unavailable
                 tag={t('auction.modeTag')}
                 title={t('auction.modeTitle')}
                 desc={t('auction.modeDesc')}
@@ -305,7 +300,6 @@ export default function WelcomePage() {
                 desc={t('welcome.modeStreamerDesc')}
               />
             </div>
-          </div>
           </div>
         </Container>
       </main>
