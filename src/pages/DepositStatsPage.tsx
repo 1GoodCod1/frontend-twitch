@@ -1,18 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
+import { format } from 'date-fns';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { depositsApi } from '../api/deposits.api';
-import { winnersApi, WinnerStatus, type Winner } from '../api/winners.api';
 import { ConfirmDialog } from '../components/streamer-dashboard/ConfirmDialog';
 import { btnLaunch, btnQuiet, glassNested, glassPanel, inputDashboard } from '../components/streamer-dashboard/dashboardUi';
+import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { getErrorMessage } from '../utils/errors';
 import {
-  caseIn,
-  caseOut,
-  caseTopups,
+  fetchUsdRubRate,
   formatMoney,
+  inSpan,
+  loadUsdRubRate,
   parseMoney,
+  rangedDeposit,
+  rangedIn,
+  rangedOut,
+  rangedTopups,
+  saveUsdRubRate,
+  toRub,
   type DepositCase,
   type DepositCurrency,
   type WithdrawWho,
@@ -55,11 +62,16 @@ const emptyDraft = (): Draft => ({
 });
 
 export default function DepositStatsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dfLocale = dateFnsLocaleForUi(i18n.language);
   const [cases, setCases] = useState<DepositCase[]>([]);
-  const [winners, setWinners] = useState<Winner[]>([]);
-  const [currency, setCurrency] = useState<DepositCurrency>('RUB');
+  const [rateText, setRateText] = useState(() => {
+    const saved = loadUsdRubRate();
+    return saved ? String(saved) : '';
+  });
   const [filter, setFilter] = useState<Filter>('all');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [countStreamer, setCountStreamer] = useState(true);
   const [wizard, setWizard] = useState<{ nick: string; winnerId: string | null } | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -77,16 +89,32 @@ export default function DepositStatsPage() {
         if (!cancelled) setCases(rows);
       })
       .catch((error) => toast.error(getErrorMessage(error, t('depositStats.saveError'))));
-    winnersApi
-      .getAll()
-      .then((rows) => {
-        if (!cancelled) setWinners(rows);
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  useEffect(() => {
+    if (loadUsdRubRate()) return;
+    let cancelled = false;
+    fetchUsdRubRate()
+      .then((value) => {
+        if (cancelled || value == null) return;
+        setRateText((current) => {
+          if (parseMoney(current) != null) return current;
+          saveUsdRubRate(value);
+          return String(value);
+        });
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, []);
+
+  const usdRate = parseMoney(rateText) ?? 0;
+  const hasUsd = cases.some((item) => item.currency === 'USD');
+  const span = useMemo(() => (from && to && from > to ? { from: to, to: from } : { from, to }), [from, to]);
 
   const knownSites = useMemo(() => {
     const names = new Set<string>();
@@ -98,52 +126,44 @@ export default function DepositStatsPage() {
 
   const visible = useMemo(() => {
     return cases.filter((item) => {
-      if (item.currency !== currency) return false;
-      const put = caseIn(item);
-      const out = caseOut(item, countStreamer);
+      const put = rangedIn(item, span.from, span.to);
+      const out = rangedOut(item, countStreamer, span.from, span.to);
+      if ((span.from || span.to) && put === 0 && out === 0) return false;
       if (filter === 'sitting') return out < put;
       if (filter === 'plus') return out > put;
       if (filter === 'even') return out > 0 && out === put;
       return true;
     });
-  }, [cases, currency, filter, countStreamer]);
+  }, [cases, filter, countStreamer, span]);
 
   const totals = useMemo(() => {
     let deposit = 0;
     let topups = 0;
     let out = 0;
     for (const item of cases) {
-      if (item.currency !== currency) continue;
-      deposit += item.deposit;
-      topups += caseTopups(item);
-      out += caseOut(item, countStreamer);
+      if (item.currency === 'USD' && usdRate <= 0) continue;
+      deposit += toRub(rangedDeposit(item, span.from, span.to), item.currency, usdRate);
+      topups += toRub(rangedTopups(item, span.from, span.to), item.currency, usdRate);
+      out += toRub(rangedOut(item, countStreamer, span.from, span.to), item.currency, usdRate);
     }
     const put = deposit + topups;
     return { deposit, topups, put, out, sitting: Math.max(0, put - out), plus: out - put };
-  }, [cases, currency, countStreamer]);
+  }, [cases, usdRate, countStreamer, span]);
 
   const bySite = useMemo(() => {
     const map = new Map<string, { put: number; out: number }>();
     for (const item of visible) {
+      if (item.currency === 'USD' && usdRate <= 0) continue;
       const key = item.site.trim() || t('depositStats.noSite');
       const row = map.get(key) ?? { put: 0, out: 0 };
-      row.put += caseIn(item);
-      row.out += caseOut(item, countStreamer);
+      row.put += toRub(rangedIn(item, span.from, span.to), item.currency, usdRate);
+      row.out += toRub(rangedOut(item, countStreamer, span.from, span.to), item.currency, usdRate);
       map.set(key, row);
     }
     return [...map.entries()].sort((a, b) => b[1].put - a[1].put);
-  }, [visible, countStreamer, t]);
+  }, [visible, countStreamer, usdRate, span, t]);
 
   const maxSite = bySite.reduce((max, [, row]) => Math.max(max, row.put), 0);
-
-  const covered = useMemo(() => new Set(cases.map((item) => item.winnerId).filter(Boolean)), [cases]);
-  const openWinners = useMemo(
-    () =>
-      winners
-        .filter((winner) => winner.status === WinnerStatus.WON && !covered.has(winner.id))
-        .slice(0, 8),
-    [winners, covered],
-  );
 
   const addCase = async (draft: Draft) => {
     try {
@@ -158,7 +178,6 @@ export default function DepositStatsPage() {
         note: draft.note.trim(),
       });
       setCases((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
-      setCurrency(draft.currency);
       setWizard(null);
     } catch (error) {
       toast.error(getErrorMessage(error, t('depositStats.saveError')));
@@ -179,42 +198,49 @@ export default function DepositStatsPage() {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {(['RUB', 'USD'] as const).map((code) => (
-            <button
-              key={code}
-              type="button"
-              onClick={() => setCurrency(code)}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                currency === code ? 'bg-peach text-dusk' : 'bg-mist/[0.05] text-haze hover:text-mist'
-              }`}
-            >
-              {code === 'RUB' ? t('depositStats.rub') : t('depositStats.usd')}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          {hasUsd && (
+            <label className="flex items-center gap-2 text-sm text-haze">
+              <span>{t('depositStats.rate')}</span>
+              <input
+                inputMode="decimal"
+                value={rateText}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setRateText(next);
+                  const parsed = parseMoney(next);
+                  if (parsed != null) saveUsdRubRate(parsed);
+                }}
+                placeholder="0"
+                className="w-24 rounded-full bg-mist/[0.05] px-3 py-2 font-num text-sm text-mist outline-none"
+              />
+              <span>₽</span>
+            </label>
+          )}
           <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-haze">
             <input
               type="checkbox"
               checked={countStreamer}
               onChange={(e) => setCountStreamer(e.target.checked)}
-              className="h-4 w-4 accent-[#53fc18]"
+              className="h-4 w-4 accent-[#ff3b30]"
             />
             {t('depositStats.countStreamer')}
           </label>
         </div>
 
         <div className={`${glassPanel} grid grid-cols-2 gap-px overflow-hidden bg-mist/[0.06] sm:grid-cols-3 lg:grid-cols-6`}>
-          <Stat label={t('depositStats.deposited')} value={formatMoney(totals.deposit, currency)} />
-          <Stat label={t('depositStats.topups')} value={formatMoney(totals.topups, currency)} />
-          <Stat label={t('depositStats.putIn')} value={formatMoney(totals.put, currency)} />
-          <Stat label={t('depositStats.takenOut')} value={formatMoney(totals.out, currency)} />
-          <Stat label={t('depositStats.sitting')} value={formatMoney(totals.sitting, currency)} />
+          <Stat label={t('depositStats.deposited')} value={formatMoney(totals.deposit, 'RUB')} />
+          <Stat label={t('depositStats.topups')} value={formatMoney(totals.topups, 'RUB')} />
+          <Stat label={t('depositStats.putIn')} value={formatMoney(totals.put, 'RUB')} />
+          <Stat label={t('depositStats.takenOut')} value={formatMoney(totals.out, 'RUB')} />
+          <Stat label={t('depositStats.sitting')} value={formatMoney(totals.sitting, 'RUB')} />
           <Stat
             label={t('depositStats.plus')}
-            value={formatMoney(totals.plus, currency)}
+            value={formatMoney(totals.plus, 'RUB')}
             tone={totals.plus > 0 ? 'mint' : totals.plus < 0 ? 'rose' : 'mist'}
           />
         </div>
+        {hasUsd && usdRate <= 0 && <p className="text-sm text-shade">{t('depositStats.rateMissing')}</p>}
 
         <div className="flex flex-wrap gap-2">
           {(
@@ -238,6 +264,52 @@ export default function DepositStatsPage() {
           ))}
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              ['all', 'depositStats.periodAll', '', ''],
+              ['today', 'depositStats.periodToday', ymd(0), ymd(0)],
+              ['7d', 'depositStats.period7', ymd(-6), ymd(0)],
+              ['30d', 'depositStats.period30', ymd(-29), ymd(0)],
+            ] as const
+          ).map(([id, key, start, end]) => {
+            const active = from === start && to === end;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setFrom(start);
+                  setTo(end);
+                }}
+                className={`rounded-full px-3 py-1.5 text-sm ${
+                  active ? 'bg-mist/10 text-mist' : 'text-shade hover:text-haze'
+                }`}
+              >
+                {t(key)}
+              </button>
+            );
+          })}
+          <label className="flex items-center gap-2 text-sm text-haze">
+            <span>{t('depositStats.from')}</span>
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className="rounded-full bg-mist/[0.05] px-3 py-1.5 font-num text-sm text-mist outline-none [color-scheme:dark]"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-haze">
+            <span>{t('depositStats.to')}</span>
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="rounded-full bg-mist/[0.05] px-3 py-1.5 font-num text-sm text-mist outline-none [color-scheme:dark]"
+            />
+          </label>
+        </div>
+
         {bySite.length > 0 && (
           <section className={`${glassPanel} p-5`}>
             <h2 className="mb-4 text-sm font-medium text-haze">{t('depositStats.bySite')}</h2>
@@ -247,7 +319,7 @@ export default function DepositStatsPage() {
                   <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
                     <span className="truncate text-mist">{site}</span>
                     <span className="shrink-0 font-num tabular-nums text-haze">
-                      {formatMoney(row.out, currency)} / {formatMoney(row.put, currency)}
+                      {formatMoney(row.out, 'RUB')} / {formatMoney(row.put, 'RUB')}
                     </span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-mist/10">
@@ -262,38 +334,25 @@ export default function DepositStatsPage() {
           </section>
         )}
 
-        {openWinners.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium text-haze">{t('depositStats.open')}</h2>
-            <div className="flex flex-wrap gap-2">
-              {openWinners.map((winner) => (
-                <button
-                  key={winner.id}
-                  type="button"
-                  className={`${btnQuiet} px-3 py-1.5`}
-                  onClick={() => setWizard({ nick: winner.twitchUsername, winnerId: winner.id })}
-                >
-                  {winner.twitchUsername}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
         <section className="flex flex-col gap-3">
           <h2 className="text-sm font-medium text-haze">{t('depositStats.records')}</h2>
           {visible.length === 0 ? (
-            <p className={`${glassNested} px-5 py-10 text-center text-sm text-shade`}>{t('depositStats.empty')}</p>
+            <p className={`${glassNested} px-5 py-10 text-center text-sm text-shade`}>
+              {cases.length > 0 ? t('depositStats.emptyPeriod') : t('depositStats.empty')}
+            </p>
           ) : (
             visible.map((item) => {
-              const put = caseIn(item);
-              const out = caseOut(item, countStreamer);
-              const who = statusLabel(item, countStreamer, t);
+              const put = rangedIn(item, span.from, span.to);
+              const out = rangedOut(item, countStreamer, span.from, span.to);
+              const who = statusLabel(item, countStreamer, span.from, span.to, t);
+              const when = format(new Date(item.createdAt), 'd MMM yyyy', { locale: dfLocale });
               return (
                 <article key={item.id} className={`${glassNested} flex flex-col gap-3 p-4 sm:flex-row sm:items-center`}>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-medium text-mist">{item.nick || '—'}</p>
                     <p className="mt-0.5 truncate text-sm text-shade">
+                      {when}
+                      {' · '}
                       {item.site || t('depositStats.noSite')}
                       {' · '}
                       {who}
@@ -374,14 +433,29 @@ export default function DepositStatsPage() {
   );
 }
 
-function statusLabel(item: DepositCase, countStreamer: boolean, t: (key: string) => string): string {
-  const out = caseOut(item, countStreamer);
+function statusLabel(
+  item: DepositCase,
+  countStreamer: boolean,
+  from: string,
+  to: string,
+  t: (key: string) => string,
+): string {
+  const out = rangedOut(item, countStreamer, from, to);
   if (out <= 0) return t('depositStats.still');
-  const winners = item.withdrawals.some((row) => row.who === 'winner');
-  const streamer = countStreamer && item.withdrawals.some((row) => row.who === 'streamer');
+  const rows = item.withdrawals.filter((row) => inSpan(row.at || item.createdAt, from, to));
+  const winners = rows.some((row) => row.who === 'winner');
+  const streamer = countStreamer && rows.some((row) => row.who === 'streamer');
   if (winners && streamer) return t('depositStats.bothOut');
   if (streamer) return t('depositStats.streamerOut');
   return t('depositStats.winnerOut');
+}
+
+function ymd(offsetDays: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 function Stat({ label, value, tone = 'mist' }: { label: string; value: string; tone?: 'mist' | 'mint' | 'rose' }) {
