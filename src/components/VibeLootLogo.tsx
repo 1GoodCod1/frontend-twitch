@@ -8,7 +8,7 @@ export type LogoTone = 'violet' | 'soft';
 
 const TONE_STOPS: Record<LogoTone, [string, string]> = {
   violet: ['#9146FF', '#D926FF'],
-  soft: ['#53fc18', '#45e010'],
+  soft: ['#ff3b30', '#e02218'],
 };
 
 /**
@@ -83,7 +83,7 @@ export interface VibeLootLogoProps {
   tone?: LogoTone;
 }
 
-export function VibeLootLogo({ className = '', showText = true, size = 'md', to, tone = 'violet' }: VibeLootLogoProps) {
+export function VibeLootLogo({ className = '', showText = true, size = 'md', to, tone = 'soft' }: VibeLootLogoProps) {
   const px = ICON_SIZES[size];
   const textSizes = {
     sm: 'text-lg',

@@ -1,42 +1,42 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Палитра как у Kick: графитовый фон + неоновый акцент (#53fc18).
+   Палитра: графитовый фон + яркий красный (#ff3b30).
    Имена dusk/peach/… — исторические алиасы для разметки; канонические токены
    ink/canvas/kick совпадают с kick/web/src/index.css.
    ========================================================================== */
 @theme {
-  --color-ink: #ececef;
-  --color-ink-muted: #a3a3ad;
-  --color-ink-faint: #6e6e7a;
+  --color-ink: #f3f4f6;
+  --color-ink-muted: #c4c4ce;
+  --color-ink-faint: #9a9aa6;
   --color-canvas: #101012;
   --color-elevated: #17171c;
   --color-raised: #1e1e24;
   --color-line: #2a2a32;
   --color-line-soft: #222228;
-  --color-kick: #53fc18;
-  --color-kick-hover: #45e010;
-  --color-kick-soft: rgba(83, 252, 24, 0.1);
-  --color-kick-glow: rgba(83, 252, 24, 0.22);
+  --color-kick: #ff3b30;
+  --color-kick-hover: #e02218;
+  --color-kick-soft: rgba(255, 59, 48, 0.12);
+  --color-kick-glow: rgba(255, 59, 48, 0.28);
   --color-danger: #ef6b6b;
   --color-danger-soft: rgba(239, 107, 107, 0.12);
 
   --color-dusk: #101012;
   --color-plum: #17171c;
   --color-veil: #1e1e24;
-  --color-mist: #ececef;
-  --color-haze: #a3a3ad;
-  --color-shade: #6e6e7a;
-  --color-peach: #53fc18;
-  --color-mint: #45e010;
-  --color-lilac: #53fc18;
+  --color-mist: #f3f4f6;
+  --color-haze: #c4c4ce;
+  --color-shade: #9a9aa6;
+  --color-peach: #ff3b30;
+  --color-mint: #e02218;
+  --color-lilac: #ff3b30;
   --color-rose: #ef6b6b;
 
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --font-display: var(--font-sans);
   --font-ui: var(--font-sans);
-  /* Цифры и подписи — тот же Inter с табular nums (читаемая кириллица на мелком кегле) */
+  /* Цифры и подписи — тот же Manrope с tabular nums (читаемая кириллица на мелком кегле) */
   --font-num: var(--font-sans);
 }
 
@@ -155,27 +155,14 @@ select option {
   background-color: var(--color-canvas);
 }
 
-/* Две дуги за краем экрана. Левая идёт сверху вниз, нижняя — поперёк страницы. */
-.vl-aurora {
-  background-color: #101012;
+/* Один фон: красный свет сверху плавно уходит в чёрный, снизу чуть теплее. */
+.vl-sheet {
+  background-color: #0a0909;
   background-image:
-    radial-gradient(
-      circle at -24% 22%,
-      transparent 46%,
-      rgba(83, 252, 24, 0.05) 50%,
-      rgba(83, 252, 24, 0.28) 51.5%,
-      rgba(83, 252, 24, 0.05) 53%,
-      transparent 57%
-    ),
-    radial-gradient(
-      circle at 62% 128%,
-      transparent 48%,
-      rgba(83, 252, 24, 0.04) 52%,
-      rgba(83, 252, 24, 0.16) 53.3%,
-      rgba(83, 252, 24, 0.04) 54.6%,
-      transparent 58%
-    );
-  background-repeat: no-repeat;
+    radial-gradient(ellipse 68% 46% at 50% -8%, rgba(255, 64, 48, 0.5) 0%, rgba(255, 40, 36, 0.16) 38%, transparent 70%),
+    radial-gradient(ellipse 42% 38% at 0% 115%, rgba(255, 59, 48, 0.16), transparent 68%),
+    radial-gradient(ellipse 36% 32% at 100% 108%, rgba(255, 90, 64, 0.12), transparent 70%),
+    linear-gradient(180deg, #1a1012 0%, #100c0d 34%, #0a0909 100%);
 }
 
 .vl ::selection {
@@ -188,12 +175,10 @@ select option {
   color: var(--color-shade);
 }
 
-/* Заголовки: Inter с optical size (variable opsz).
-   Цвет НЕ задаём: иначе класс перебивал бы утилиты text-* из разметки. */
+/* Заголовки: Manrope. Цвет не задаём, чтобы не перебивать text-* из разметки. */
 .vl-display {
   font-family: var(--font-display);
-  font-variation-settings: 'opsz' 32;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   line-height: 1.08;
   font-weight: 600;
 }
@@ -284,8 +269,8 @@ select option {
 .pubg-eq-bar { transform-origin: bottom; animation: pubg-eq 1s ease-in-out infinite; }
 
 @keyframes pubg-row-in {
-  0%   { opacity: 0; transform: translateX(-8px); box-shadow: inset 0 0 0 999px rgba(83, 252, 24, 0.18); }
-  100% { opacity: 1; transform: translateX(0);    box-shadow: inset 0 0 0 999px rgba(83, 252, 24, 0); }
+  0%   { opacity: 0; transform: translateX(-8px); box-shadow: inset 0 0 0 999px rgba(255, 59, 48, 0.18); }
+  100% { opacity: 1; transform: translateX(0);    box-shadow: inset 0 0 0 999px rgba(255, 59, 48, 0); }
 }
 .pubg-row-in { animation: pubg-row-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
@@ -311,8 +296,7 @@ select option {
 @media (prefers-reduced-motion: reduce) {
   .pubg-glow,
   .pubg-eq-bar,
-  .vl-pulse,
-  .vl-aurora__blob {
+  .vl-pulse {
     animation: none !important;
   }
   .vl-rise { animation-duration: 0.01ms; }

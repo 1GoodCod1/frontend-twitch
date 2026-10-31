@@ -78,7 +78,7 @@ export function AuctionHeader() {
   };
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-mist/[0.08] bg-plum/80 p-5 shadow-xl backdrop-blur-xl">
+    <div className="flex flex-col gap-4 rounded-3xl border border-mist/[0.08] bg-plum p-5">
       {/* Верхняя строка: Таймер слева + Банк справа */}
       <div className="flex items-center justify-between gap-4">
         {/* Таймер + Статус */}

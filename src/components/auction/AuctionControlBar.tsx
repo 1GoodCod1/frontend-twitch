@@ -173,7 +173,7 @@ export function AuctionControlBar({
       {/* Строка 2: Форма добавления нового лота */}
       <form
         onSubmit={handleAddLot}
-        className="flex flex-wrap items-center gap-2 rounded-2xl border border-mist/[0.08] bg-plum/90 p-2 shadow-inner"
+        className="flex flex-wrap items-center gap-2 rounded-2xl border border-mist/[0.08] bg-plum p-2"
       >
         <input
           type="text"

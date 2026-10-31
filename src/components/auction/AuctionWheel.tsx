@@ -414,7 +414,7 @@ export function AuctionWheel() {
   return (
     <>
       {/* Компактный блок на странице */}
-      <div className="flex flex-col gap-3 rounded-3xl border border-mist/[0.08] bg-plum/70 p-4 shadow-md backdrop-blur-md">
+      <div className="flex flex-col gap-3 rounded-3xl border border-mist/[0.08] bg-plum p-4">
         <div className="flex items-center justify-between px-1">
           <span className="flex items-center gap-2 font-bold text-mist text-sm">
             <IconWheel className="text-peach" />

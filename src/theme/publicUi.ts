@@ -62,4 +62,4 @@ export const ledgerValue = 'vl-display text-[2rem] font-semibold text-mist';
 
 export const cardTitle = 'vl-display text-[1.35rem] font-semibold text-mist';
 
-export const CONFETTI_COLORS = ['#53fc18', '#45e010', '#6fd64a', '#ef6b6b', '#ececef', '#9494a0'];
+export const CONFETTI_COLORS = ['#ff3b30', '#e02218', '#ff8a84', '#ef6b6b', '#ececef', '#9494a0'];

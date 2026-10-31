@@ -117,7 +117,7 @@ const StreamerDashboardPage = () => {
               isRestarting={d.isRestarting}
             />
           ) : (
-            <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-mist/10 bg-plum/40 p-12">
+            <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-mist/10 bg-plum p-12">
               <div className="flex flex-col items-center gap-6">
                 <span className="grid h-16 w-16 place-items-center rounded-full bg-lilac/12 text-lilac">
                   <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">

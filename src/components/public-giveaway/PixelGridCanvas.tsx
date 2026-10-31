@@ -6,7 +6,7 @@ const BASE = '#222228';
 /** Уже переразыгранные ячейки — плотный зелёный, ярче обводки. */
 const PAST = '#3dce62';
 /** Текущая ячейка. Не белая. */
-const CURRENT = '#53fc18';
+const CURRENT = '#ff3b30';
 const DPR_CAP = 1.5;
 const CHUNK = 3500;
 

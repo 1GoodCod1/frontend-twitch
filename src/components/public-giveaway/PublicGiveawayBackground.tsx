@@ -1,6 +1,6 @@
 import { PublicBackdrop } from '../public/PublicChrome';
 
-/** Фон публичных страниц: тёплый отсвет, направляющие колонок, зерно бумаги. */
+/** Фон публичных страниц. */
 export function PublicGiveawayBackground() {
   return <PublicBackdrop />;
 }
