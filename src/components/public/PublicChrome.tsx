@@ -18,9 +18,9 @@ const WIDTHS = {
 
 type Width = keyof typeof WIDTHS;
 
-/** Общий фон всех страниц. */
+/** Общий фон всех страниц — всегда ЗА контентом (z-0, pointer-events-none). */
 export function PublicBackdrop() {
-  return <div className="vl-sheet pointer-events-none absolute inset-0 overflow-hidden" aria-hidden />;
+  return <div className="vl-sheet pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden />;
 }
 
 export function PublicPage({

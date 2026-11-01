@@ -19,7 +19,7 @@ export function AuctionWinnerModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Затемняющий фон */}
-      <div className="absolute inset-0 bg-dusk/85 backdrop-blur-md" onClick={resetWinner} />
+      <div className="absolute inset-0 bg-black/45" onClick={resetWinner} />
 
       {/* Конфетти */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
@@ -29,7 +29,7 @@ export function AuctionWinnerModal() {
       </div>
 
       {/* Карточка победы */}
-      <div className="vl-rise relative z-10 w-full max-w-lg overflow-hidden rounded-3xl border border-peach/50 bg-plum p-7 text-center shadow-2xl ring-2 ring-peach/30 sm:p-9">
+      <div className="vl-rise relative z-10 w-full max-w-lg overflow-hidden rounded-xl border border-peach/50 bg-plum p-7 text-center shadow-2xl ring-2 ring-peach/30 sm:p-9">
         {/* Верхняя светящаяся плашка */}
         <span className="inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-3.5 py-1 font-num text-[11px] font-bold uppercase tracking-[0.18em] text-peach">
           <IconTrophy className="h-3.5 w-3.5" />

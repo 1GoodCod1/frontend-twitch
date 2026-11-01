@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { publicGiveawayApi, type PublicGiveawayDrawState } from '../api/public-giveaway.api';
@@ -32,6 +32,15 @@ export function useGiveawayDraw(
   }, [giveaway.id, onSocketDrawState]);
 
   const beginGrid = () => {
+    if (drawingRef.current) return;
+    setLivePick(true);
+    setAwaitingWinner(false);
+    setDrawWinners(null);
+    setDrawNonce((n) => n + 1);
+    setModalOpen(true);
+  };
+
+  const beginTournament = () => {
     if (drawingRef.current) return;
     setLivePick(true);
     setAwaitingWinner(false);
@@ -81,6 +90,7 @@ export function useGiveawayDraw(
     awaitingWinner,
     livePick,
     beginGrid,
+    beginTournament,
     runDraw,
     reopenLastWinners,
     closeModal,

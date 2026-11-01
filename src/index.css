@@ -1,35 +1,36 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Палитра: графитовый фон + яркий красный (#ff3b30).
+   Палитра как на референсе аукциона: тёмный холст, синий акцент (#3b82f6), белый текст.
+
    Имена dusk/peach/… — исторические алиасы для разметки; канонические токены
    ink/canvas/kick совпадают с kick/web/src/index.css.
    ========================================================================== */
 @theme {
-  --color-ink: #f3f4f6;
-  --color-ink-muted: #c4c4ce;
-  --color-ink-faint: #9a9aa6;
-  --color-canvas: #101012;
-  --color-elevated: #17171c;
-  --color-raised: #1e1e24;
-  --color-line: #2a2a32;
-  --color-line-soft: #222228;
-  --color-kick: #ff3b30;
-  --color-kick-hover: #e02218;
-  --color-kick-soft: rgba(255, 59, 48, 0.12);
-  --color-kick-glow: rgba(255, 59, 48, 0.28);
+  --color-ink: #f4f6f8;
+  --color-ink-muted: #aeb6c2;
+  --color-ink-faint: #7e8794;
+  --color-canvas: #14161c;
+  --color-elevated: #1c1f27;
+  --color-raised: #242833;
+  --color-line: #323744;
+  --color-line-soft: #2a2e38;
+  --color-kick: #3b82f6;
+  --color-kick-hover: #2f6fe0;
+  --color-kick-soft: rgba(59, 130, 246, 0.14);
+  --color-kick-glow: rgba(59, 130, 246, 0.28);
   --color-danger: #ef6b6b;
   --color-danger-soft: rgba(239, 107, 107, 0.12);
 
-  --color-dusk: #101012;
-  --color-plum: #17171c;
-  --color-veil: #1e1e24;
-  --color-mist: #f3f4f6;
-  --color-haze: #c4c4ce;
-  --color-shade: #9a9aa6;
-  --color-peach: #ff3b30;
-  --color-mint: #e02218;
-  --color-lilac: #ff3b30;
+  --color-dusk: #14161c;
+  --color-plum: #1c1f27;
+  --color-veil: #242833;
+  --color-mist: #f4f6f8;
+  --color-haze: #aeb6c2;
+  --color-shade: #7e8794;
+  --color-peach: #3b82f6;
+  --color-mint: #2f6fe0;
+  --color-lilac: #60a5fa;
   --color-rose: #ef6b6b;
 
   --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -155,14 +156,13 @@ select option {
   background-color: var(--color-canvas);
 }
 
-/* Один фон: красный свет сверху плавно уходит в чёрный, снизу чуть теплее. */
+/* Свой фон: тёмный холст и своя сеть точек, без чужого рисунка. */
 .vl-sheet {
-  background-color: #0a0909;
-  background-image:
-    radial-gradient(ellipse 68% 46% at 50% -8%, rgba(255, 64, 48, 0.5) 0%, rgba(255, 40, 36, 0.16) 38%, transparent 70%),
-    radial-gradient(ellipse 42% 38% at 0% 115%, rgba(255, 59, 48, 0.16), transparent 68%),
-    radial-gradient(ellipse 36% 32% at 100% 108%, rgba(255, 90, 64, 0.12), transparent 70%),
-    linear-gradient(180deg, #1a1012 0%, #100c0d 34%, #0a0909 100%);
+  background-color: #14161c;
+  background-image: url('/bg-mesh.svg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .vl ::selection {
@@ -269,8 +269,8 @@ select option {
 .pubg-eq-bar { transform-origin: bottom; animation: pubg-eq 1s ease-in-out infinite; }
 
 @keyframes pubg-row-in {
-  0%   { opacity: 0; transform: translateX(-8px); box-shadow: inset 0 0 0 999px rgba(255, 59, 48, 0.18); }
-  100% { opacity: 1; transform: translateX(0);    box-shadow: inset 0 0 0 999px rgba(255, 59, 48, 0); }
+  0%   { opacity: 0; transform: translateX(-8px); box-shadow: inset 0 0 0 999px rgba(59, 130, 246, 0.18); }
+  100% { opacity: 1; transform: translateX(0);    box-shadow: inset 0 0 0 999px rgba(59, 130, 246, 0); }
 }
 .pubg-row-in { animation: pubg-row-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 

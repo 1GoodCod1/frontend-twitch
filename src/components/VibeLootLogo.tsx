@@ -8,7 +8,7 @@ export type LogoTone = 'violet' | 'soft';
 
 const TONE_STOPS: Record<LogoTone, [string, string]> = {
   violet: ['#9146FF', '#D926FF'],
-  soft: ['#ff3b30', '#e02218'],
+  soft: ['#3b82f6', '#2f6fe0'],
 };
 
 /**

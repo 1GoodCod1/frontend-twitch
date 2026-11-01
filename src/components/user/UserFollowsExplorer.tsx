@@ -32,9 +32,9 @@ type Props = {
 };
 
 function insightToneClass(tone: PatternInsightSection['tone']): string {
-  if (tone === 'attention') return 'border-amber-400/40 bg-amber-500/[0.07]';
-  if (tone === 'calm') return 'border-line/55 bg-elevated/40';
-  return 'border-line/65 bg-plum/35';
+  if (tone === 'attention') return 'border-amber-400/35 bg-amber-950/60';
+  if (tone === 'calm') return 'border-line/70 bg-elevated';
+  return 'border-line/80 bg-raised';
 }
 
 function PatternSection({ section }: { section: PatternInsightSection }) {
@@ -66,7 +66,7 @@ export function UserFollowsExplorer({ enriched, analytics, isLoading, error }: P
   const [sortType, setSortType] = useState<SortType>('newest');
   const [showExactDuration, setShowExactDuration] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 20;
+  const pageSize = 60;
 
   const totalCount = enriched.length;
 
@@ -129,7 +129,7 @@ export function UserFollowsExplorer({ enriched, analytics, isLoading, error }: P
     <div className="space-y-6">
       {analytics.totalFollows > 1 && (
         <div className="grid gap-4 lg:grid-cols-[minmax(11rem,14rem)_1fr]">
-          <div className="flex flex-col justify-center rounded-2xl border border-line/60 bg-plum/40 p-5 backdrop-blur-xl font-num">
+          <div className="flex flex-col justify-center rounded-2xl border border-line/70 bg-plum p-5 shadow-sm font-num">
             <p className="text-xs font-semibold text-shade sm:text-sm">{isRu ? 'Средняя пауза' : 'Average gap'}</p>
             <p className="mt-2 text-3xl font-black tabular-nums text-peach sm:text-[2rem]">
               ~{analytics.averageGapDays}
@@ -142,7 +142,7 @@ export function UserFollowsExplorer({ enriched, analytics, isLoading, error }: P
             </p>
           </div>
 
-          <div className="rounded-2xl border border-line/60 bg-plum/40 p-5 backdrop-blur-xl">
+          <div className="rounded-2xl border border-line/70 bg-plum p-5 shadow-sm">
             <p className="font-ui text-xs font-semibold uppercase tracking-[0.14em] text-shade">
               {isRu ? 'Примеры по каналам' : 'Examples by channel'}
             </p>

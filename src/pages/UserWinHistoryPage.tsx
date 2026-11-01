@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 import { publicApi, TwitchUserStats } from '../api/public.api';
 import { getErrorMessage } from '../utils/errors';
@@ -11,6 +11,15 @@ import { btnGhost, panel } from '../theme/publicUi';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { PublicNavAuth } from '../components/public/PublicNavAuth';
 import { giveawayOutcomeLabel } from '../utils/giveawayOutcome';
+
+function SummaryCell({ label, value }: { label: string; value: number }) {
+  return (
+    <div className={`${panel} px-4 py-3`}>
+      <p className="truncate font-num text-[10px] uppercase tracking-[0.14em] text-shade">{label}</p>
+      <p className="mt-1 font-num text-2xl font-semibold tabular-nums text-mist">{value}</p>
+    </div>
+  );
+}
 
 export default function UserWinHistoryPage() {
   const { username } = useParams<{ username: string }>();
@@ -60,6 +69,20 @@ export default function UserWinHistoryPage() {
   }
 
   const wins = userStats.giveawayEvents ?? userStats.winsHistory ?? [];
+  const wonCount = wins.filter((item) => !('status' in item) || item.status === 'WON').length;
+  const rerollCount = wins.filter((item) => 'status' in item && item.status === 'REROLLED').length;
+  const byStreamer = new Map<string, typeof wins>();
+  for (const win of wins) {
+    const name = win.streamerName || '—';
+    const rows = byStreamer.get(name) ?? [];
+    rows.push(win);
+    byStreamer.set(name, rows);
+  }
+  const streamerGroups = [...byStreamer.entries()].sort((a, b) => {
+    const aTime = Math.max(...a[1].map((item) => new Date(item.wonAt).getTime()));
+    const bTime = Math.max(...b[1].map((item) => new Date(item.wonAt).getTime()));
+    return bTime - aTime;
+  });
 
   return (
     <PublicPage>
@@ -82,23 +105,61 @@ export default function UserWinHistoryPage() {
             </div>
 
             {wins.length > 0 ? (
-              <ol className="relative ml-3 border-l border-mist/[0.09] pl-7 sm:ml-4 sm:pl-9">
-                {wins.map((win, idx) => (
-                  <li key={idx} className="relative pb-8 last:pb-0">
-                    <span
-                      className="absolute -left-[calc(1.75rem+5px)] top-1.5 h-2.5 w-2.5 rounded-full bg-mint ring-4 ring-dusk sm:-left-[calc(2.25rem+5px)]"
-                      aria-hidden
-                    />
-                    <p className="font-num text-[11px] uppercase tracking-[0.14em] text-shade">
-                      {format(new Date(win.wonAt), 'dd MMM yyyy, HH:mm', { locale: dfLocale })}
-                    </p>
-                    <p className="mt-2 text-[17px] font-semibold text-mist">{giveawayOutcomeLabel(win, t)}</p>
-                    <p className="mt-1 text-sm text-haze">
-                      {t('userProfile.streamerLabel')} <span className="text-lilac">{win.streamerName}</span>
-                    </p>
-                  </li>
-                ))}
-              </ol>
+              <>
+                <div className="grid grid-cols-3 gap-3">
+                  <SummaryCell label={t('public.statEntries')} value={wins.length} />
+                  <SummaryCell label={t('winnerModal.outcomeWon')} value={wonCount} />
+                  <SummaryCell label={t('winnerModal.outcomeRerolled')} value={rerollCount} />
+                </div>
+                <div className="flex flex-col gap-4">
+                  {streamerGroups.map(([streamer, group]) => {
+                    const rows = [...group].sort(
+                      (a, b) => new Date(b.wonAt).getTime() - new Date(a.wonAt).getTime(),
+                    );
+                    return (
+                    <section key={streamer} className={`${panel} overflow-hidden`}>
+                      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3 sm:px-5">
+                        <h2 className="truncate text-base font-semibold text-mist">{streamer}</h2>
+                        <span className="shrink-0 font-num text-sm tabular-nums text-shade">{rows.length}</span>
+                      </div>
+                      <ul className="divide-y divide-line/70">
+                        {rows.map((win, idx) => {
+                          const status = 'status' in win ? win.status : 'WON';
+                          const badge =
+                            status === 'BLOCKED'
+                              ? 'bg-rose/12 text-rose'
+                              : status === 'REROLLED'
+                                ? 'bg-veil text-haze'
+                                : 'bg-kick-soft text-peach';
+                          const badgeText =
+                            status === 'BLOCKED'
+                              ? t('winnerModal.outcomeBlocked')
+                              : status === 'REROLLED'
+                                ? t('winnerModal.outcomeRerolled')
+                                : t('winnerModal.outcomeWon');
+                          const when = new Date(win.wonAt);
+                          return (
+                            <li key={`${streamer}-${idx}`} className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+                              <span className={`w-fit shrink-0 rounded-md px-2 py-1 font-num text-[11px] font-semibold uppercase tracking-[0.08em] ${badge}`}>
+                                {badgeText}
+                              </span>
+                              <p className="min-w-0 flex-1 truncate text-sm font-medium text-mist">{giveawayOutcomeLabel(win, t)}</p>
+                              <p className="shrink-0 font-num text-xs text-shade sm:text-right">
+                                {format(when, 'd MMM yyyy, HH:mm', { locale: dfLocale })}
+                                <span className="text-haze">
+                                  {' · '}
+                                  {formatDistanceToNow(when, { addSuffix: true, locale: dfLocale })}
+                                </span>
+                              </p>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                    );
+                  })}
+                </div>
+              </>
             ) : (
               <div className={`${panel} flex flex-col items-center gap-5 py-14 text-center`}>
                 <h3 className="vl-display text-[1.4rem] font-semibold text-mist">{t('userProfile.noHistoryTitle')}</h3>

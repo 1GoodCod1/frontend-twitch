@@ -59,7 +59,7 @@ export function AuctionLotsList({ searchQuery = '' }: AuctionLotsListProps) {
 
   if (lots.length === 0) {
     return (
-      <div className="flex h-64 flex-col items-center justify-center rounded-3xl border border-dashed border-mist/[0.1] bg-plum/40 p-8 text-center">
+      <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-mist/[0.1] bg-plum/40 p-8 text-center">
         <IconInbox className="text-shade animate-pulse" />
         <h4 className="vl-display mt-3 text-base font-bold text-mist">{t('auction.emptyLotsTitle')}</h4>
         <p className="mt-1 text-xs text-shade">{t('auction.emptyLotsSubtitle')}</p>
@@ -69,7 +69,7 @@ export function AuctionLotsList({ searchQuery = '' }: AuctionLotsListProps) {
 
   if (filteredLots.length === 0 && cleanQuery) {
     return (
-      <div className="flex h-60 flex-col items-center justify-center rounded-3xl border border-dashed border-mist/[0.08] bg-plum/40 p-8 text-center">
+      <div className="flex h-60 flex-col items-center justify-center rounded-xl border border-dashed border-mist/[0.08] bg-plum/40 p-8 text-center">
         <IconSearch className="h-8 w-8 text-shade" />
         <h4 className="vl-display mt-3 text-base font-semibold text-mist">
           {t('auction.noSearchMatches')}

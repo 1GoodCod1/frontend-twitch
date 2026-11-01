@@ -57,20 +57,20 @@ export default function ActiveGiveawaysSection({
           <button
             type="button"
             onClick={onCreateAnother}
-            className="rounded-full bg-peach/12 px-3.5 py-1.5 text-[12px] font-medium text-peach transition-colors hover:bg-peach/20"
+            className="rounded-md border border-line bg-peach/12 px-3 py-1.5 text-[12px] font-medium text-peach transition-colors hover:bg-peach/20"
           >
             {t('activeGiveaways.createAnother')}
           </button>
         )}
       </PanelHeading>
       {activeGiveaways.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-mist/10 px-6 text-center">
-          <p className="text-sm text-shade">{t('activeGiveaways.empty')}</p>
+        <div className="flex flex-1 items-center justify-center px-6 text-center">
+          <p className="max-w-sm text-sm leading-relaxed text-shade">{t('activeGiveaways.empty')}</p>
         </div>
       ) : (
         <div
           className={`grid min-h-0 flex-1 gap-3 ${
-            activeGiveaways.length > 1 ? 'xl:grid-rows-2' : 'grid-rows-1'
+            activeGiveaways.length > 1 ? 'xl:grid-cols-2' : 'grid-cols-1'
           }`}
         >
           {activeGiveaways.map((g) => {

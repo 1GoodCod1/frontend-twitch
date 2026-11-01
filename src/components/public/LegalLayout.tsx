@@ -66,7 +66,7 @@ export function LegalLayout({ updated, title, intro, sections, homeLabel }: Lega
                 <section
                   key={s.title}
                   id={slug(i)}
-                  className="scroll-mt-28 rounded-3xl border border-mist/[0.06] bg-plum/70 p-6 sm:p-8"
+                  className="scroll-mt-28 rounded-xl border border-mist/[0.06] bg-plum/70 p-6 sm:p-8"
                 >
                   <div className="flex items-baseline gap-4">
                     <span className="font-num text-[13px] text-peach">{String(i + 1).padStart(2, '0')}</span>

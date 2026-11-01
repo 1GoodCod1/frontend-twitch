@@ -6,3 +6,6 @@ export { ParticipantsSection } from './ParticipantsSection';
 export { PublicGiveawayBackground } from './PublicGiveawayBackground';
 export { PublicGiveawayNav } from './PublicGiveawayNav';
 export { WinnerRouletteModal } from './WinnerRouletteModal';
+export { PixelGridDrawModal } from './PixelGridDrawModal';
+export { PublicWinnerDialog } from './PublicWinnerDialog';
+export { TournamentDrawModal } from './TournamentDrawModal';

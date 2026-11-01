@@ -115,7 +115,7 @@ export default function UserProfilePage() {
                 <img
                   src={getTwitchAvatarUrl(userStats.avatar, 150)}
                   alt=""
-                  className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-2 ring-line/80 sm:h-[4.5rem] sm:w-[4.5rem]"
+                  className="h-16 w-16 shrink-0 rounded-2xl bg-elevated object-cover ring-2 ring-line/80 sm:h-[4.5rem] sm:w-[4.5rem]"
                 />
                 <div className="min-w-0">
                   <h1 className="vl-display truncate text-2xl font-semibold text-mist sm:text-3xl">{userStats.displayName}</h1>
@@ -145,7 +145,7 @@ export default function UserProfilePage() {
               {board.map((cell) => (
                 <div
                   key={cell.label}
-                  className="rounded-2xl border border-line/60 bg-elevated/60 px-4 py-5 text-center transition-colors hover:border-line"
+                  className="rounded-2xl border border-line/70 bg-elevated px-4 py-5 text-center shadow-sm transition-colors hover:border-line"
                 >
                   <div className={`vl-display text-2xl font-semibold sm:text-[1.75rem] ${cell.color}`}>{cell.val}</div>
                   <div className="mt-2 font-num text-[10px] uppercase tracking-[0.12em] text-shade sm:text-[11px]">{cell.label}</div>

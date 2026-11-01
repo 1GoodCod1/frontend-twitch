@@ -1,18 +1,13 @@
-import { useState, useEffect, useContext, type SubmitEvent } from 'react';
-import { createPortal } from 'react-dom';
-import Chat from '../components/Chat';
+import { useState, useEffect, type SubmitEvent } from 'react';
 import WinnerInfoModal from '../components/WinnerInfoModal';
-import BlockedUsersModal from '../components/streamer-dashboard/BlockedUsersModal';
 import { ConfirmDialog } from '../components/streamer-dashboard/ConfirmDialog';
 import { btnLaunch, btnQuiet } from '../components/streamer-dashboard/dashboardUi';
 import { StreamerGridModal } from '../components/streamer-dashboard/StreamerGridModal';
 import {
   GiveawayParamsForm,
   ActiveGiveawaysSection,
-  WinnersHistoryPanel,
   WinnerModal,
 } from '../components/streamer-dashboard';
-import { DashboardNavSlotContext } from '../components/DashboardNavSlot';
 import { useStreamerDashboard } from '../hooks/useStreamerDashboard';
 import { useTranslation } from 'react-i18next';
 
@@ -23,10 +18,8 @@ const CONTENT_FADE_MS = 500;
 const StreamerDashboardPage = () => {
   const { t } = useTranslation();
   const d = useStreamerDashboard();
-  const navSlot = useContext(DashboardNavSlotContext);
   const [showLoadingOverlay, setShowLoadingOverlay] = useState(true);
   const [overlayFadingOut, setOverlayFadingOut] = useState(false);
-  const [showBlocklistModal, setShowBlocklistModal] = useState(false);
   const [pickStyleById, setPickStyleById] = useState<Record<string, 'instant' | 'grid'>>({});
   const [grid, setGrid] = useState<{ id: string; count: number } | null>(null);
   const [gridPick, setGridPick] = useState<number | null>(null);
@@ -66,7 +59,7 @@ const StreamerDashboardPage = () => {
       >
         {/* Левая колонка: параметры */}
         <div
-          className={`col-span-full flex min-h-0 min-w-0 flex-col overflow-hidden xl:col-span-3 xl:h-full ${d.pageReady ? 'animate-page-in animate-page-in-delay-1' : ''}`}
+          className={`col-span-full flex min-h-0 min-w-0 flex-col overflow-hidden xl:col-span-4 xl:h-full ${d.pageReady ? 'animate-page-in animate-page-in-delay-1' : ''}`}
         >
           <GiveawayParamsForm
             formData={d.formData}
@@ -78,7 +71,7 @@ const StreamerDashboardPage = () => {
 
         {/* Центр целиком под активные розыгрыши */}
         <div
-          className={`col-span-full flex min-h-[28rem] min-w-0 flex-col xl:col-span-5 xl:h-full xl:min-h-0 ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
+          className={`col-span-full flex min-h-[28rem] min-w-0 flex-col xl:col-span-8 xl:h-full xl:min-h-0 ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
         >
           <ActiveGiveawaysSection
             activeGiveaways={d.activeGiveaways}
@@ -103,34 +96,6 @@ const StreamerDashboardPage = () => {
             onCreateAnother={() => d.handleCreate({ preventDefault: () => {} } as SubmitEvent<HTMLFormElement>)}
           />
         </div>
-
-        {/* Правая панель: чат */}
-        <div
-          className={`col-span-full flex w-full min-w-0 min-h-[min(50vh,28rem)] flex-col overflow-hidden xl:col-span-4 xl:min-h-0 xl:h-full ${d.pageReady ? 'animate-page-in animate-page-in-delay-3' : ''}`}
-        >
-          {d.activeGiveaways.length > 0 || d.isRestarting || (d.showWinnerModal && !!d.giveawayWinner) ? (
-            <Chat
-              unifiedChat
-              isActive={d.activeGiveaways.some((g) => g.status === 'ACTIVE') || d.isRestarting}
-              entryMode={d.entryMode}
-              keyword={d.keyword}
-              isRestarting={d.isRestarting}
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-mist/10 bg-plum p-12">
-              <div className="flex flex-col items-center gap-6">
-                <span className="grid h-16 w-16 place-items-center rounded-full bg-lilac/12 text-lilac">
-                  <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-                  </svg>
-                </span>
-                <p className="max-w-[220px] text-center text-sm leading-relaxed text-shade">
-                  {t('streamerDashboard.chatHint')}
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
       </div>
 
       {d.deletePrompt && (
@@ -145,8 +110,8 @@ const StreamerDashboardPage = () => {
 
       {/* Подтверждение досрочного выбора победителя */}
       {d.showSelectWinnerConfirm && (
-        <div className="vl fixed inset-0 z-[100] flex items-center justify-center bg-dusk/92 p-4">
-          <div className="w-full max-w-md rounded-[2rem] border border-mist/[0.08] bg-plum p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4">
+          <div className="w-full max-w-md rounded-xl border border-mist/[0.08] bg-plum p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]">
             <span className="inline-flex rounded-full bg-peach/12 px-3.5 py-1 font-num text-[10px] uppercase tracking-[0.14em] text-peach">
               {t('streamerDashboard.selectNowTitle')}
             </span>
@@ -194,28 +159,6 @@ const StreamerDashboardPage = () => {
       {d.showWinnerInfoModal && d.infoModalWinner && (
         <WinnerInfoModal winner={d.infoModalWinner} onClose={d.closeWinnerInfo} />
       )}
-
-      {navSlot &&
-        createPortal(
-          <>
-            <WinnersHistoryPanel
-              winnersLoading={d.winnersLoading}
-              recentWinners={d.recentWinners}
-              endedWinners={d.endedWinners}
-              onSelectWinner={d.openWinnerInfo}
-            />
-            <button
-              type="button"
-              onClick={() => setShowBlocklistModal(true)}
-              className="inline-flex shrink-0 items-center rounded-full px-2.5 py-1.5 text-sm text-rose/90 transition-colors hover:bg-rose/10 hover:text-rose"
-            >
-              {t('streamerDashboard.blocklist')}
-            </button>
-          </>,
-          navSlot,
-        )}
-
-      <BlockedUsersModal open={showBlocklistModal} onClose={() => setShowBlocklistModal(false)} />
 
       {grid && (
         <StreamerGridModal

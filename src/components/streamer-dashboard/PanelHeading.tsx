@@ -34,7 +34,7 @@ export function PanelHeading({
 }) {
   return (
     <div className={`flex shrink-0 items-center gap-3 ${className}`}>
-      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${TONES[tone]}`} aria-hidden>
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-md ${TONES[tone]}`} aria-hidden>
         {icon}
       </span>
       <h2 className="vl-display min-w-0 truncate text-[1.05rem] font-semibold text-mist">{title}</h2>

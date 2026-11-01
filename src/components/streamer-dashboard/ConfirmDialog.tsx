@@ -28,11 +28,11 @@ export function ConfirmDialog({
   }, [onCancel]);
 
   return (
-    <div className="vl fixed inset-0 z-[120] flex items-center justify-center bg-dusk/92 p-4" role="presentation" onClick={onCancel}>
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4" role="presentation" onClick={onCancel}>
       <div
         role="alertdialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-[2rem] border border-mist/[0.08] bg-plum p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]"
+        className="w-full max-w-md rounded-xl border border-mist/[0.08] bg-plum p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
         <p className="whitespace-pre-line text-sm leading-relaxed text-haze">{message}</p>

@@ -17,7 +17,7 @@ function Ticket({ stub, children }: { stub: React.ReactNode; children: React.Rea
     <div className="vl relative flex min-h-screen items-center justify-center overflow-hidden p-4 sm:p-6">
       <PublicBackdrop />
       <div className="vl-rise relative z-10 w-full max-w-md">
-        <div className="relative overflow-hidden rounded-[2rem] bg-plum shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] ring-1 ring-mist/[0.08]">
+        <div className="relative overflow-hidden rounded-xl bg-plum shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] ring-1 ring-mist/[0.08]">
           <div className="bg-peach/[0.09] px-7 py-7 sm:px-9">{stub}</div>
 
           {/* Линия отрыва */}

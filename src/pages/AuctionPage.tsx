@@ -205,7 +205,7 @@ export default function AuctionPage() {
               <AuctionWheel />
 
               {/* Быстрые ползунки включения/выключения интеграций */}
-              <div className="flex flex-col gap-2.5 rounded-3xl border border-mist/[0.08] bg-plum p-4">
+              <div className="flex flex-col gap-2.5 rounded-xl border border-mist/[0.08] bg-plum p-4">
                 <div className="flex items-center justify-between px-1">
                   <span className="font-num text-[11px] font-bold uppercase tracking-wider text-shade">
                     Приём ставок
@@ -318,7 +318,7 @@ export default function AuctionPage() {
             </div>
 
             {/* Правая колонка: Список лотов со скроллом */}
-            <div className="flex flex-col gap-3 rounded-3xl border border-mist/[0.08] bg-plum p-4 sm:p-5">
+            <div className="flex flex-col gap-3 rounded-xl border border-mist/[0.08] bg-plum p-4 sm:p-5">
               {/* Верхняя панель управления лотами */}
               <AuctionControlBar
                 onOpenBulk={() => setShowBulkModal(true)}

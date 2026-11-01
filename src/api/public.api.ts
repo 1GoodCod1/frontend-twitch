@@ -166,6 +166,22 @@ export const publicApi = {
     return publicFetch(`/public/twitch/search?q=${encodeURIComponent(query)}`);
   },
 
+  // Статус нескольких стримов батчем (channelIds = массив twitch user id)
+  getStreamsLiveBatch: async (channelIds: string[]): Promise<Record<string, {
+    live: boolean;
+    title?: string;
+    viewerCount?: number;
+    gameName?: string;
+    startedAt?: string;
+  }>> => {
+    if (!channelIds.length) return {};
+    try {
+      return await publicFetch(`/public/streams/live?channelIds=${encodeURIComponent(channelIds.join(','))}`);
+    } catch {
+      return {};
+    }
+  },
+
   // Статус стрима: онлайн/офлайн (channelId = twitch user id стримера)
   getStreamLive: async (channelId: string): Promise<{
     live: boolean;

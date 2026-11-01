@@ -20,7 +20,7 @@ const PALETTE: readonly GiveawayAccent[] = [
     bgSoft: 'bg-kick-soft',
     text: 'text-peach',
     progressFill: 'bg-peach',
-    hex: '#ff3b30',
+    hex: '#3b82f6',
   },
   {
     name: 'kick-hover',
@@ -28,7 +28,7 @@ const PALETTE: readonly GiveawayAccent[] = [
     bgSoft: 'bg-kick-soft',
     text: 'text-mint',
     progressFill: 'bg-mint',
-    hex: '#e02218',
+    hex: '#2f6fe0',
   },
   {
     name: 'kick-bright',
@@ -36,7 +36,7 @@ const PALETTE: readonly GiveawayAccent[] = [
     bgSoft: 'bg-kick-soft',
     text: 'text-lilac',
     progressFill: 'bg-lilac',
-    hex: '#ff8a84',
+    hex: '#60a5fa',
   },
   {
     name: 'ink-muted',

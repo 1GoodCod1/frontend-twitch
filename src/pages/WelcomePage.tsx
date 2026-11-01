@@ -30,53 +30,13 @@ function StatCell({ label, value, color }: { label: string; value: string | numb
   );
 }
 
-function ModeLink({
-  to,
-  tag,
-  title,
-  desc,
-  unavailable = false,
-}: {
-  to: string;
-  tag: string;
-  title: string;
-  desc: string;
-  unavailable?: boolean;
-}) {
-  const { t } = useTranslation();
-
-  if (unavailable) {
-    return (
-      <div
-        aria-disabled="true"
-        className="flex h-full cursor-not-allowed flex-col items-center rounded-3xl border border-dashed border-white/10 bg-plum/60 px-5 py-5 text-center"
-      >
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="rounded-full bg-white/8 px-2.5 py-1 font-num text-[10px] uppercase tracking-[0.16em] text-shade">
-            {tag}
-          </span>
-          <span className="rounded-full border border-white/10 px-2 py-0.5 font-num text-[10px] uppercase tracking-[0.14em] text-haze">
-            {t('welcome.inDevelopment')}
-          </span>
-        </div>
-        <h3 className="vl-display mt-4 text-[1.3rem] font-bold tracking-[-0.03em] text-haze">{title}</h3>
-        <p className="mt-2 text-[13px] leading-6 text-shade">{desc}</p>
-      </div>
-    );
-  }
-
+function ModeLink({ to, tag, title, desc }: { to: string; tag: string; title: string; desc: string }) {
   return (
     <Link
       to={to}
-      className="group relative flex h-full flex-col items-center rounded-3xl border border-white/[0.06] bg-plum px-5 py-5 text-center transition-[border-color,box-shadow] duration-200 hover:border-peach/40 hover:shadow-[inset_3px_0_0_#ff3b30]"
+      className="flex h-full flex-col items-center rounded-xl border border-line/80 bg-plum px-5 py-5 text-center hover:border-kick"
     >
-      <span
-        className="absolute right-4 top-4 text-shade transition-transform duration-200 group-hover:translate-x-1 group-hover:text-peach"
-        aria-hidden
-      >
-        →
-      </span>
-      <span className="rounded-full bg-peach/15 px-2.5 py-1 font-num text-[10px] font-semibold uppercase tracking-[0.16em] text-peach">
+      <span className="rounded-md bg-kick-soft px-2.5 py-1 font-num text-[10px] font-semibold uppercase tracking-[0.16em] text-peach">
         {tag}
       </span>
       <h3 className="vl-display mt-4 text-[1.3rem] font-bold tracking-[-0.03em] text-mist">{title}</h3>
@@ -184,7 +144,7 @@ export default function WelcomePage() {
             </h1>
 
             <form onSubmit={handleSearch} className="group mt-5" role="search">
-              <div className="flex h-[4.75rem] items-center gap-3 rounded-[1.6rem] border border-peach/45 bg-plum px-3 pl-5 shadow-[0_0_0_1px_rgba(255,59,48,0.16),0_0_56px_-16px_rgba(255,59,48,0.7)] transition-shadow focus-within:border-peach focus-within:shadow-[0_0_0_1px_rgba(255,59,48,0.4),0_0_72px_-12px_rgba(255,59,48,0.85)] sm:pl-6">
+              <div className="flex h-14 items-center gap-3 rounded-lg border border-line/80 bg-plum px-3 pl-4 transition-colors focus-within:border-kick sm:pl-5">
                 <svg
                   className="h-6 w-6 shrink-0 text-peach"
                   fill="none"
@@ -210,7 +170,7 @@ export default function WelcomePage() {
                 <button
                   type="submit"
                   disabled={isLoadingStats || searchQuery.length < 3}
-                  className="flex h-14 shrink-0 items-center justify-center rounded-2xl bg-peach px-6 text-base font-semibold text-dusk transition-colors hover:bg-kick-hover disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[8.5rem]"
+                  className="flex h-10 shrink-0 items-center justify-center rounded-md bg-peach px-4 text-sm font-semibold text-white transition-colors hover:bg-kick-hover disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7.5rem]"
                 >
                   {isLoadingStats ? '…' : t('public.searchSubmit')}
                 </button>
@@ -279,19 +239,12 @@ export default function WelcomePage() {
               </section>
             ) : null}
 
-            <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="mx-auto mt-8 grid w-full max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
               <ModeLink
                 to="/draw"
                 tag={t('welcome.modeQuickTag')}
                 title={t('welcome.modeQuickTitle')}
                 desc={t('welcome.modeQuickDesc')}
-              />
-              <ModeLink
-                to="/auction"
-                unavailable
-                tag={t('auction.modeTag')}
-                title={t('auction.modeTitle')}
-                desc={t('auction.modeDesc')}
               />
               <ModeLink
                 to={hasStreamerSession ? '/streamer/dashboard' : '/streamer/login'}

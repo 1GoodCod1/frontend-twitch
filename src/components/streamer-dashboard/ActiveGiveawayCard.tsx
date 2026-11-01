@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Giveaway } from '../../api/giveaways.api';
 import { formatParticipantCount } from '../../utils/participantCountUi';
-import { btnLaunch, glassNested } from './dashboardUi';
+import { btnLaunch } from './dashboardUi';
 import { WinnerStatsPrompt, type StatsWinner } from './WinnerStatsPrompt';
 
 interface ActiveGiveawayCardProps {
@@ -75,33 +75,19 @@ export default function ActiveGiveawayCard({
   const joinedLabel = formatParticipantCount(participantJoined, countLocale);
 
   return (
-    <article className={`${glassNested} @container flex h-full min-h-[18rem] flex-col p-5`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 truncate text-sm text-haze">
-          {formatEntryMode(giveaway.settings)}
-          {hasDuration ? ` · ${t('activeGiveawayCard.durationSuffix', { n: giveaway.duration })}` : ''}
-        </p>
-        <button
-          type="button"
-          onClick={onEnd}
-          disabled={actionDisabled || isExtending}
-          className="inline-flex shrink-0 items-center justify-center rounded-full bg-rose px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-rose/80 disabled:pointer-events-none disabled:opacity-50"
-        >
-          {isEnding ? t('winnerModal.ending') : t('winnerModal.finish')}
-        </button>
+    <article className="flex h-full min-h-[18rem] flex-col rounded-lg border border-line/80 bg-dusk/40 p-5">
+      <p className="truncate text-center text-sm font-medium text-mist">
+        {formatEntryMode(giveaway.settings)}
+        {hasDuration ? ` · ${t('activeGiveawayCard.durationSuffix', { n: giveaway.duration })}` : ''}
+      </p>
+
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
+        <span className="vl-display font-semibold leading-none text-mist tabular-nums text-[clamp(6rem,14vw,10rem)]">{joinedLabel}</span>
+        <p className="mt-3 font-num text-sm uppercase tracking-[0.2em] text-shade">{t('chat.participantsLabel')}</p>
+        {hasDuration && <p className="mt-1 font-num text-sm tabular-nums text-peach">{timerRemaining || '0:00'}</p>}
       </div>
 
-      <div className="flex min-h-0 flex-1 items-center justify-center">
-        <span className="vl-display text-center font-semibold leading-none text-mist tabular-nums [font-size:clamp(5.5rem,min(34cqi,46cqh),13rem)]">
-          {joinedLabel}
-        </span>
-      </div>
-
-      {hasDuration && (
-        <p className="text-center font-num text-sm tabular-nums text-peach">{timerRemaining || '0:00'}</p>
-      )}
-
-      <div className="mt-4 flex flex-col gap-2">
+      <div className="mx-auto flex w-full max-w-md flex-col gap-2">
         <WinnerStatsPrompt winners={wonWinners} hiddenWinnerId={hiddenStatsWinnerId} />
         {hasTimerNotExpired && (
           <div className="grid grid-cols-4 gap-1.5">
@@ -111,45 +97,48 @@ export default function ActiveGiveawayCard({
                 type="button"
                 disabled={isExtending || actionDisabled}
                 onClick={() => onExtend(mins)}
-                className="rounded-xl border border-mist/10 bg-black/20 py-2 text-[12px] font-medium text-haze transition-colors hover:border-peach/40 hover:text-peach disabled:opacity-30"
+                className="rounded-md border border-line bg-veil/60 py-2 text-[12px] font-medium text-haze hover:border-kick/50 hover:text-peach disabled:opacity-30"
               >
                 {t('activeGiveawayCard.extendMin', { n: mins })}
               </button>
             ))}
           </div>
         )}
-
-        <div
-              className="grid grid-cols-2 gap-1 rounded-2xl border border-mist/10 bg-black/35 p-1"
-              role="radiogroup"
-              aria-label={t('activeGiveawayCard.pickWinner')}
-            >
-              {(['instant', 'grid'] as const).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={pickStyle === id}
-                  onClick={() => onPickStyle(id)}
-                  className={`min-w-0 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors ${
-                    pickStyle === id ? 'bg-peach text-dusk' : 'text-haze hover:bg-mist/[0.04] hover:text-mist'
-                  }`}
-                >
-                  {t(id === 'grid' ? 'activeGiveawayCard.pickGrid' : 'activeGiveawayCard.pickNow')}
-                </button>
-              ))}
-            </div>
+        <div className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-veil p-1" role="radiogroup" aria-label={t('activeGiveawayCard.pickWinner')}>
+          {(['instant', 'grid'] as const).map((id) => (
             <button
+              key={id}
               type="button"
-              onClick={() => {
-                if (pickStyle === 'grid') onOpenGrid();
-                else onSelectWinner();
-              }}
-              disabled={actionDisabled || (pickStyle === 'grid' && participantJoined < 1)}
-              className={`${btnLaunch} py-3.5`}
+              role="radio"
+              aria-checked={pickStyle === id}
+              onClick={() => onPickStyle(id)}
+              className={`min-w-0 rounded-md px-3 py-2 text-[13px] font-medium ${
+                pickStyle === id ? 'bg-kick text-white' : 'text-mist'
+              }`}
             >
-              {buttonLabel}
+              {t(id === 'grid' ? 'activeGiveawayCard.pickGrid' : 'activeGiveawayCard.pickNow')}
             </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (pickStyle === 'grid') onOpenGrid();
+            else onSelectWinner();
+          }}
+          disabled={actionDisabled || (pickStyle === 'grid' && participantJoined < 1)}
+          className={`${btnLaunch} py-3.5`}
+        >
+          {buttonLabel}
+        </button>
+        <button
+          type="button"
+          onClick={onEnd}
+          disabled={actionDisabled || isExtending}
+          className="inline-flex w-full items-center justify-center rounded-md border border-rose/40 bg-rose/10 px-3 py-2.5 text-sm font-semibold text-rose hover:bg-rose/20 disabled:pointer-events-none disabled:opacity-50"
+        >
+          {isEnding ? t('winnerModal.ending') : t('winnerModal.finish')}
+        </button>
       </div>
     </article>
   );

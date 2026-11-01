@@ -51,7 +51,7 @@ export default function GiveawayParamsForm({
     <section
       className={`${glassPanel} relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-6`}
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-peach/20 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-px bg-line" />
       <PanelHeading
         icon={<BoltIcon className="h-4 w-4" />}
         tone="peach"
@@ -63,49 +63,49 @@ export default function GiveawayParamsForm({
           <div className="space-y-4">
             <div>
               <label className={labelClass}>{t('giveawayForm.entryMode')}</label>
-              <div className="flex flex-col gap-2.5" role="radiogroup" aria-label={t('giveawayForm.entryMode')}>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('giveawayForm.entryMode')}>
                 {entryModes.map((mode) => {
                   const active = formData.entryMode === mode.id;
                   return (
                     <label
                       key={mode.id}
-                      className={`cursor-pointer rounded-2xl border px-4 py-4 transition-colors ${
+                      className={`cursor-pointer rounded-lg border px-3 py-3 transition-colors ${
                         active
-                          ? 'border-peach bg-peach/[0.08]'
-                          : 'border-mist/10 bg-mist/[0.03] hover:border-mist/25'
+                          ? 'border-kick bg-kick-soft'
+                          : 'border-line bg-veil/40 hover:border-line'
                       }`}
                     >
-                      <span className="flex items-center gap-3.5">
-                        <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
+                      <span className="flex items-center gap-2.5">
+                        <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
                           <input
                             type="radio"
                             name="entryMode"
                             checked={active}
                             onChange={() => setFormData({ ...formData, entryMode: mode.id })}
-                            className="peer h-6 w-6 appearance-none rounded-full border-2 border-mist/25 bg-transparent transition-colors checked:border-peach checked:bg-peach"
+                            className="peer h-4 w-4 appearance-none rounded-full border border-line bg-transparent transition-colors checked:border-kick checked:bg-kick"
                           />
-                          <span className="pointer-events-none absolute h-2 w-2 scale-0 rounded-full bg-dusk transition-transform peer-checked:scale-100" />
+                          <span className="pointer-events-none absolute h-1.5 w-1.5 scale-0 rounded-full bg-white transition-transform peer-checked:scale-100" />
                         </span>
-                        <span className={`text-base font-semibold ${active ? 'text-mist' : 'text-haze'}`}>
+                        <span className={`text-sm font-semibold ${active ? 'text-mist' : 'text-haze'}`}>
                           {mode.label}
                         </span>
                       </span>
-                      {mode.id === 'keyword' && active && (
-                        <input
-                          type="text"
-                          value={formData.keyword}
-                          onChange={(e) => setFormData({ ...formData, keyword: e.target.value })}
-                          onClick={(e) => e.stopPropagation()}
-                          className={`${inputDashboard} mt-3.5`}
-                          placeholder={t('giveawayForm.keywordPlaceholder')}
-                        />
-                      )}
                     </label>
                   );
                 })}
               </div>
+              {formData.entryMode === 'keyword' && (
+                <input
+                  type="text"
+                  value={formData.keyword}
+                  onChange={(e) => setFormData({ ...formData, keyword: e.target.value })}
+                  className={`${inputDashboard} mt-2.5`}
+                  placeholder={t('giveawayForm.keywordPlaceholder')}
+                />
+              )}
             </div>
 
+            <div className="grid grid-cols-2 gap-3">
             <div className="w-full">
               <label className={labelClass}>{t('giveawayForm.winnersCount')}</label>
               <input
@@ -138,6 +138,7 @@ export default function GiveawayParamsForm({
                 }}
                 className={inputDashboard}
               />
+            </div>
             </div>
           </div>
 
@@ -304,8 +305,8 @@ export default function GiveawayParamsForm({
             </button>
           )}
           {activeGiveawaysCount === 1 && (
-            <div className="rounded-xl bg-peach/5 border border-peach/10 p-4 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-peach">
+            <div className="rounded-lg border border-line bg-veil/50 p-3 text-center">
+              <p className="text-xs font-medium normal-case tracking-normal text-haze">
                 {t('giveawayForm.hintCreateAnother')}
               </p>
             </div>

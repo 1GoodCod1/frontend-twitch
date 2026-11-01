@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DashboardNavSlotContext } from './DashboardNavSlot';
-import { Outlet, Link, NavLink } from 'react-router-dom';
+import { Outlet, NavLink } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useGiveawaysStore } from '../store/giveawaysStore';
 import { useWinnersStore } from '../store/winnersStore';
@@ -92,6 +92,13 @@ const LayoutContent = () => {
         <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex h-14 w-full items-center gap-2 sm:gap-3">
             <NavLink
+              to="/"
+              end
+              className={({ isActive }) => `${dockButton} ${isActive ? 'text-mist' : ''}`}
+            >
+              {t('layout.navSearch')}
+            </NavLink>
+            <NavLink
               to="/streamer/dashboard"
               className={({ isActive }) => `${dockButton} ${isActive ? 'text-mist' : ''}`}
             >
@@ -102,6 +109,24 @@ const LayoutContent = () => {
               className={({ isActive }) => `${dockButton} ${isActive ? 'text-mist' : ''}`}
             >
               {t('depositStats.nav')}
+            </NavLink>
+            <NavLink
+              to="/streamer/winners"
+              className={({ isActive }) =>
+                `${dockButton} ${isActive ? 'bg-mist/[0.08] text-mist font-semibold' : ''}`
+              }
+            >
+              {t('winnersHistory.title')}
+            </NavLink>
+            <NavLink
+              to="/streamer/blocklist"
+              className={({ isActive }) =>
+                `inline-flex shrink-0 items-center rounded-full px-2.5 py-1.5 text-sm transition-colors ${
+                  isActive ? 'bg-rose/15 text-rose font-medium' : 'text-rose/90 hover:bg-rose/10 hover:text-rose'
+                }`
+              }
+            >
+              {t('streamerDashboard.blocklist')}
             </NavLink>
             <div ref={setNavSlot} className="flex min-w-0 flex-1 items-center gap-2" />
             <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
@@ -118,6 +143,7 @@ const LayoutContent = () => {
                   <span className="hidden max-w-[10rem] truncate text-sm text-mist sm:inline">{user.displayName || user.twitchChannelName}</span>
                 </div>
               )}
+              <LanguageSwitcher tone="soft" />
               <button
                 type="button"
                 onClick={handleLogout}
@@ -134,47 +160,9 @@ const LayoutContent = () => {
         <Outlet />
       </main>
 
-      <footer className="shrink-0 border-t border-mist/[0.06] bg-dusk">
-        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <nav
-            className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs sm:text-sm"
-            aria-label={t('layout.footerNavAria')}
-          >
-            <Link
-              to="/"
-              className="text-shade transition-colors hover:text-peach"
-            >
-              {t('layout.navSearch')}
-            </Link>
-            <span className="hidden select-none text-shade/60 sm:inline" aria-hidden>
-              ·
-            </span>
-            <Link
-              to="/privacy"
-              className="text-shade transition-colors hover:text-peach"
-            >
-              {t('layout.privacy')}
-            </Link>
-            <span className="hidden select-none text-shade/60 sm:inline" aria-hidden>
-              ·
-            </span>
-            <Link
-              to="/privacy#privacy-cookies-session"
-              className="text-shade transition-colors hover:text-peach"
-            >
-              {t('layout.cookiesSession')}
-            </Link>
-            <span className="select-none text-shade/60" aria-hidden>
-              ·
-            </span>
-            <LanguageSwitcher tone="inline" />
-          </nav>
-        </div>
-      </footer>
-
       {showLogoutConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-dusk/92 p-4">
-          <div className="w-full max-w-md rounded-[2rem] border border-mist/[0.08] bg-plum p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <div className="w-full max-w-md rounded-xl border border-mist/[0.08] bg-plum p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]">
             <span className="inline-flex items-center gap-2 rounded-full bg-peach/12 px-3.5 py-1 font-num text-[10px] uppercase tracking-[0.14em] text-peach">
               {t('layout.logoutConfirmTitle')}
             </span>

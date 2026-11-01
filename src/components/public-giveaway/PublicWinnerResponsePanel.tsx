@@ -3,8 +3,6 @@ import type { ReactNode } from 'react';
 import type { PublicGiveawayDrawState } from '../../api/public-giveaway.api';
 import { safeHref } from '../../utils/sanitize';
 import WinnerModalTimer from '../WinnerModalTimer';
-import LottieChatIcon from '../LottieChatIcon';
-import LottieScrollingIcon from '../LottieScrollingIcon';
 
 interface PublicWinnerResponsePanelProps {
   drawState: PublicGiveawayDrawState;
@@ -56,9 +54,13 @@ export function PublicWinnerResponsePanel({ drawState, active }: PublicWinnerRes
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-veil/40">
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-mist/[0.08] px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-mist/[0.08] px-5 py-3.5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <LottieChatIcon size={28} className="shrink-0 opacity-90" />
+          <div className="grid h-7 w-7 place-items-center rounded-lg bg-peach/15 text-peach">
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          </div>
           <h3 className="truncate text-sm font-semibold text-mist">{t('publicGiveaway.responseHeading')}</h3>
         </div>
         <WinnerModalTimer
@@ -70,35 +72,41 @@ export function PublicWinnerResponsePanel({ drawState, active }: PublicWinnerRes
         />
       </div>
 
-      <div className="vl-scroll min-h-0 flex-1 overflow-y-auto p-3">
+      <div className="vl-scroll min-h-0 flex-1 overflow-y-auto p-4">
         {!hasResponse ? (
-          <div className="flex h-full min-h-[16rem] flex-col items-center justify-center gap-4 px-4 text-center">
-            <div className="shrink-0 opacity-90 [filter:invert(0.82)_sepia(0.3)_saturate(3)_hue-rotate(320deg)]" aria-hidden>
-              <LottieScrollingIcon size={84} />
+          <div className="flex h-full min-h-[16rem] flex-col items-center justify-center gap-3.5 px-4 text-center">
+            <div className="relative grid h-16 w-16 place-items-center rounded-2xl border border-peach/30 bg-peach/10 text-peach shadow-[0_0_24px_-6px_rgba(59,130,246,0.35)]">
+              <span className="absolute inset-0 rounded-2xl bg-peach/20 animate-ping opacity-30" />
+              <svg className="h-8 w-8 text-peach" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
             </div>
-            <p className="max-w-[18rem] text-sm leading-relaxed text-shade">{t('publicGiveaway.responseWaiting')}</p>
+            <p className="text-sm font-medium text-mist">Ожидание сообщения в чате...</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2">
             {lines.map((line, lineIndex) => {
               const parsed = parseChatLogLine(line);
               if (parsed) {
                 return (
                   <div
                     key={lineIndex}
-                    className="flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm leading-snug hover:bg-mist/[0.07]"
+                    className="flex items-start gap-2.5 rounded-xl border border-mist/[0.06] bg-veil/50 px-3.5 py-2.5 text-sm leading-snug transition-colors hover:bg-mist/[0.07]"
                   >
                     <span className="shrink-0 pt-0.5 font-num text-[11px] tabular-nums text-shade">{parsed.time}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="font-semibold text-lilac">{parsed.username}</span>
+                      <span className="font-semibold text-peach">{parsed.username}</span>
                       <span className="text-shade">: </span>
-                      <span className="break-words text-haze">{linkifyText(parsed.message)}</span>
+                      <span className="break-words text-mist">{linkifyText(parsed.message)}</span>
                     </span>
                   </div>
                 );
               }
               return (
-                <div key={lineIndex} className="rounded-lg px-2 py-1.5 text-sm leading-snug text-haze hover:bg-mist/[0.07]">
+                <div
+                  key={lineIndex}
+                  className="rounded-xl border border-mist/[0.06] bg-veil/50 px-3.5 py-2.5 text-sm leading-snug text-mist"
+                >
                   {linkifyText(line)}
                 </div>
               );

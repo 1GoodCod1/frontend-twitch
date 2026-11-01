@@ -38,7 +38,7 @@ export function AuctionDonationAlert() {
     <div className="fixed bottom-6 right-6 z-50 flex max-w-sm flex-col gap-2">
       <div
         key={current.id}
-        className="vl-rise flex flex-col gap-2.5 rounded-3xl border border-peach/40 bg-plum/95 p-4 shadow-2xl backdrop-blur-xl ring-1 ring-peach/20"
+        className="vl-rise flex flex-col gap-2.5 rounded-xl border border-peach/40 bg-plum/95 p-4 shadow-2xl backdrop-blur-xl ring-1 ring-peach/20"
       >
         <div className="flex items-start gap-3.5">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-peach/15 text-peach">

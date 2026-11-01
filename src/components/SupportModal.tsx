@@ -50,11 +50,11 @@ export default function SupportModal({ onClose }: SupportModalProps) {
 
   return (
     <div
-      className="vl fixed inset-0 z-[100] flex items-center justify-center bg-dusk/92 p-4 animate-page-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-mist/[0.08] bg-plum shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]"
+        className="relative w-full max-w-lg overflow-hidden rounded-xl border border-mist/[0.08] bg-plum shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button

@@ -131,34 +131,8 @@ export function ControlPanel({
     />
   );
 
-  // Отбор идёт: поля всё равно заблокированы, поэтому вместо ряда серых
-  // инпутов — одна строка-сводка. Освободившаяся высота уходит списку.
-  if (hasActive) {
-    return (
-      <section className={`${panel} relative shrink-0 overflow-hidden`}>
-        {honeypot}
-        <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:py-3.5">
-          {title}
-
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {channel.trim() && (
-              <span className="truncate rounded-full bg-veil/70 px-3 py-1 font-num text-[12px] text-mist">
-                @{channel.trim()}
-              </span>
-            )}
-            <span className="rounded-full bg-veil/70 px-3 py-1 font-num text-[12px] text-haze">
-              {t('publicGiveaway.winnersLabel')}: <span className="text-mist">{winnersCount}</span>
-            </span>
-          </div>
-
-          <div className="sm:ml-auto">{status}</div>
-        </div>
-      </section>
-    );
-  }
-
   return (
-    <section className={`${panel} shrink-0`}>
+    <section className={`${panel} flex h-full shrink-0 flex-col`}>
       {/* Строка-шапка пульта: название слева, живой статус справа */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-mist/[0.06] px-5 py-3.5">
         {title}
@@ -166,10 +140,10 @@ export function ControlPanel({
       </div>
 
       {/* Пульт одной строкой: поля в ряд, кнопка в конце */}
-      <form onSubmit={onSubmit} className="relative flex flex-wrap items-start gap-x-5 gap-y-4 px-5 py-5">
+      <form onSubmit={onSubmit} className="relative flex flex-1 flex-col gap-4 px-5 py-5">
         {honeypot}
 
-        <Cell label={t('publicGiveaway.channelLabel')} className="min-w-[13rem] flex-[1_1_13rem]">
+        <Cell label={t('publicGiveaway.channelLabel')}>
           <div className="relative">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-num text-[15px] text-shade">
               @
@@ -185,16 +159,16 @@ export function ControlPanel({
           </div>
         </Cell>
 
-        <Cell label={t('publicGiveaway.entryModeLabel')} className="min-w-[15rem] flex-[1_1_15rem]">
-          <div className="grid grid-cols-2 gap-1 rounded-full border border-mist/[0.07] bg-veil/50 p-1">
+        <Cell label={t('publicGiveaway.entryModeLabel')}>
+          <div className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-veil/50 p-1">
             {(['keyword', 'any'] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 disabled={hasActive}
                 onClick={() => onEntryModeChange(m)}
-                className={`rounded-full px-3 py-2 text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-lilac/50 disabled:opacity-50 ${
-                  entryMode === m ? 'bg-peach text-dusk' : 'text-haze hover:text-mist'
+                className={`rounded-md px-3 py-2 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-lilac/50 disabled:opacity-50 ${
+                  entryMode === m ? 'bg-peach text-white' : 'text-haze hover:text-mist'
                 }`}
               >
                 {t(m === 'keyword' ? 'publicGiveaway.entryModeKeyword' : 'publicGiveaway.entryModeAny')}
@@ -203,13 +177,14 @@ export function ControlPanel({
           </div>
 
           {entryMode === 'keyword' && (
-            <label className="group mt-3 flex w-fit cursor-pointer items-center gap-2.5">
+            <label className={`group mt-3 flex w-fit items-center gap-2.5 ${hasActive ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
               <span className="relative flex h-[18px] w-[18px] shrink-0 items-center justify-center">
                 <input
                   type="checkbox"
                   checked={doubleMode}
                   onChange={(e) => onDoubleModeChange(e.target.checked)}
-                  className="peer h-[18px] w-[18px] appearance-none rounded-md border border-mist/15 bg-veil/60 outline-none transition-colors checked:border-lilac checked:bg-lilac focus-visible:ring-2 focus-visible:ring-lilac/50"
+                  disabled={hasActive}
+                  className="peer h-[18px] w-[18px] appearance-none rounded-md border border-mist/15 bg-veil/60 outline-none transition-colors checked:border-lilac checked:bg-lilac focus-visible:ring-2 focus-visible:ring-lilac/50 disabled:opacity-50"
                 />
                 <svg
                   className="pointer-events-none absolute h-2.5 w-2.5 scale-0 text-dusk transition-transform peer-checked:scale-100"
@@ -231,7 +206,7 @@ export function ControlPanel({
         {entryMode === 'keyword' && (
           <Cell
             label={showSecondKeyword ? t('publicGiveaway.keyword1Label') : t('publicGiveaway.keywordLabel')}
-            className="min-w-[11rem] flex-[1_1_11rem]"
+            className="w-full"
           >
             <input
               type="text"
@@ -245,7 +220,7 @@ export function ControlPanel({
         )}
 
         {entryMode === 'keyword' && showSecondKeyword && (
-          <Cell label={t('publicGiveaway.keyword2Label')} className="vl-rise min-w-[11rem] flex-[1_1_11rem]">
+          <Cell label={t('publicGiveaway.keyword2Label')} className="vl-rise w-full">
             <input
               type="text"
               value={keyword2Value}
@@ -257,7 +232,8 @@ export function ControlPanel({
           </Cell>
         )}
 
-        <Cell label={t('publicGiveaway.timerLabel')} className="w-[7.5rem] shrink-0">
+        <div className="grid grid-cols-2 gap-3">
+        <Cell label={t('publicGiveaway.timerLabel')}>
           {showTimer ? (
             <div
               className={`flex h-[50px] items-center justify-center rounded-xl border px-3 ${
@@ -286,7 +262,7 @@ export function ControlPanel({
           )}
         </Cell>
 
-        <Cell label={t('publicGiveaway.winnersLabel')} className="w-[9rem] shrink-0">
+        <Cell label={t('publicGiveaway.winnersLabel')}>
           <input
             type="number"
             min={1}
@@ -300,9 +276,10 @@ export function ControlPanel({
             {t('publicGiveaway.winnersLimit')}
           </p>
         </Cell>
+        </div>
 
-        <Cell label=" " className="min-w-[11rem] flex-[1_1_11rem]">
-          <button type="submit" disabled={isStarting} className={`${btnPrimary} h-[50px] w-full px-6`}>
+        <Cell label=" " className="mt-auto">
+          <button type="submit" disabled={isStarting || hasActive} className={`${btnPrimary} h-[50px] w-full px-6`}>
             {isStarting ? '…' : (
               <>
                 <BoltIcon className="h-4 w-4" />

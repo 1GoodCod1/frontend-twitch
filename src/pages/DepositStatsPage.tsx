@@ -38,18 +38,6 @@ export interface Draft {
   note: string;
 }
 
-type WizardStep =
-  | 'nick'
-  | 'site'
-  | 'currency'
-  | 'deposit'
-  | 'topupAsk'
-  | 'topupAmount'
-  | 'withdrawAsk'
-  | 'who'
-  | 'withdrawAmount'
-  | 'summary';
-
 const emptyDraft = (): Draft => ({
   winnerId: null,
   nick: '',
@@ -190,45 +178,15 @@ export default function DepositStatsPage() {
 
   return (
     <div className="vl-scroll h-full overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-12">
           <h1 className="vl-display text-3xl font-semibold text-mist">{t('depositStats.title')}</h1>
-          <button type="button" onClick={() => setWizard({ nick: '', winnerId: null })} className={`${btnLaunch} w-auto px-6`}>
+          <button type="button" onClick={() => setWizard({ nick: '', winnerId: null })} className={`${btnLaunch} !w-auto px-6`}>
             {t('depositStats.add')}
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {hasUsd && (
-            <label className="flex items-center gap-2 text-sm text-haze">
-              <span>{t('depositStats.rate')}</span>
-              <input
-                inputMode="decimal"
-                value={rateText}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setRateText(next);
-                  const parsed = parseMoney(next);
-                  if (parsed != null) saveUsdRubRate(parsed);
-                }}
-                placeholder="0"
-                className="w-24 rounded-full bg-mist/[0.05] px-3 py-2 font-num text-sm text-mist outline-none"
-              />
-              <span>₽</span>
-            </label>
-          )}
-          <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-haze">
-            <input
-              type="checkbox"
-              checked={countStreamer}
-              onChange={(e) => setCountStreamer(e.target.checked)}
-              className="h-4 w-4 accent-[#ff3b30]"
-            />
-            {t('depositStats.countStreamer')}
-          </label>
-        </div>
-
-        <div className={`${glassPanel} grid grid-cols-2 gap-px overflow-hidden bg-mist/[0.06] sm:grid-cols-3 lg:grid-cols-6`}>
+        <div className={`${glassPanel} grid grid-cols-2 gap-px overflow-hidden bg-line/60 sm:grid-cols-3 lg:col-span-12 lg:grid-cols-6`}>
           <Stat label={t('depositStats.deposited')} value={formatMoney(totals.deposit, 'RUB')} />
           <Stat label={t('depositStats.topups')} value={formatMoney(totals.topups, 'RUB')} />
           <Stat label={t('depositStats.putIn')} value={formatMoney(totals.put, 'RUB')} />
@@ -240,101 +198,138 @@ export default function DepositStatsPage() {
             tone={totals.plus > 0 ? 'mint' : totals.plus < 0 ? 'rose' : 'mist'}
           />
         </div>
-        {hasUsd && usdRate <= 0 && <p className="text-sm text-shade">{t('depositStats.rateMissing')}</p>}
 
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ['all', 'depositStats.filterAll'],
-              ['sitting', 'depositStats.filterSitting'],
-              ['plus', 'depositStats.filterPlus'],
-              ['even', 'depositStats.filterEven'],
-            ] as const
-          ).map(([id, key]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setFilter(id)}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                filter === id ? 'bg-mist/10 text-mist' : 'text-shade hover:text-haze'
-              }`}
-            >
-              {t(key)}
-            </button>
-          ))}
-        </div>
+        <aside className={`${glassPanel} flex flex-col gap-5 p-4 lg:col-span-4`}>
+          <div className="flex flex-col gap-3">
+            {hasUsd && (
+              <label className="flex items-center gap-2 text-sm text-haze">
+                <span className="shrink-0">{t('depositStats.rate')}</span>
+                <input
+                  inputMode="decimal"
+                  value={rateText}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setRateText(next);
+                    const parsed = parseMoney(next);
+                    if (parsed != null) saveUsdRubRate(parsed);
+                  }}
+                  placeholder="0"
+                  className="w-full rounded-md border border-line bg-veil/70 px-3 py-2 font-num text-sm text-mist outline-none"
+                />
+                <span>₽</span>
+              </label>
+            )}
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-haze">
+              <input
+                type="checkbox"
+                checked={countStreamer}
+                onChange={(e) => setCountStreamer(e.target.checked)}
+                className="h-4 w-4 accent-[#3b82f6]"
+              />
+              {t('depositStats.countStreamer')}
+            </label>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              ['all', 'depositStats.periodAll', '', ''],
-              ['today', 'depositStats.periodToday', ymd(0), ymd(0)],
-              ['7d', 'depositStats.period7', ymd(-6), ymd(0)],
-              ['30d', 'depositStats.period30', ymd(-29), ymd(0)],
-            ] as const
-          ).map(([id, key, start, end]) => {
-            const active = from === start && to === end;
-            return (
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ['all', 'depositStats.filterAll'],
+                ['sitting', 'depositStats.filterSitting'],
+                ['plus', 'depositStats.filterPlus'],
+                ['even', 'depositStats.filterEven'],
+              ] as const
+            ).map(([id, key]) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => {
-                  setFrom(start);
-                  setTo(end);
-                }}
-                className={`rounded-full px-3 py-1.5 text-sm ${
-                  active ? 'bg-mist/10 text-mist' : 'text-shade hover:text-haze'
+                onClick={() => setFilter(id)}
+                className={`rounded-md px-3 py-2 text-sm ${
+                  filter === id ? 'bg-kick text-white' : 'bg-veil/70 text-shade hover:text-mist'
                 }`}
               >
                 {t(key)}
               </button>
-            );
-          })}
-          <label className="flex items-center gap-2 text-sm text-haze">
-            <span>{t('depositStats.from')}</span>
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className="rounded-full bg-mist/[0.05] px-3 py-1.5 font-num text-sm text-mist outline-none [color-scheme:dark]"
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm text-haze">
-            <span>{t('depositStats.to')}</span>
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="rounded-full bg-mist/[0.05] px-3 py-1.5 font-num text-sm text-mist outline-none [color-scheme:dark]"
-            />
-          </label>
-        </div>
+            ))}
+          </div>
 
-        {bySite.length > 0 && (
-          <section className={`${glassPanel} p-5`}>
-            <h2 className="mb-4 text-sm font-medium text-haze">{t('depositStats.bySite')}</h2>
-            <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ['all', 'depositStats.periodAll', '', ''],
+                ['today', 'depositStats.periodToday', ymd(0), ymd(0)],
+                ['7d', 'depositStats.period7', ymd(-6), ymd(0)],
+                ['30d', 'depositStats.period30', ymd(-29), ymd(0)],
+              ] as const
+            ).map(([id, key, start, end]) => {
+              const active = from === start && to === end;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setFrom(start);
+                    setTo(end);
+                  }}
+                  className={`rounded-md px-3 py-2 text-sm ${
+                    active ? 'bg-kick text-white' : 'bg-veil/70 text-shade hover:text-mist'
+                  }`}
+                >
+                  {t(key)}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 gap-2">
+            <label className="flex items-center justify-between gap-2 text-sm text-haze">
+              <span>{t('depositStats.from')}</span>
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                className="rounded-md border border-line bg-veil/70 px-3 py-1.5 font-num text-sm text-mist outline-none [color-scheme:dark]"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 text-sm text-haze">
+              <span>{t('depositStats.to')}</span>
+              <input
+                type="date"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+                className="rounded-md border border-line bg-veil/70 px-3 py-1.5 font-num text-sm text-mist outline-none [color-scheme:dark]"
+              />
+            </label>
+          </div>
+          {hasUsd && usdRate <= 0 && <p className="text-sm text-shade">{t('depositStats.rateMissing')}</p>}
+        </aside>
+
+        <section className={`${glassPanel} flex flex-col p-5 lg:col-span-8`}>
+          <h2 className="mb-4 text-sm font-medium text-haze">{t('depositStats.bySite')}</h2>
+          {bySite.length === 0 ? (
+            <p className="flex flex-1 items-center justify-center text-sm text-shade">{t('depositStats.empty')}</p>
+          ) : (
+            <div className="flex flex-col gap-4">
               {bySite.map(([site, row]) => (
                 <div key={site}>
-                  <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                    <span className="truncate text-mist">{site}</span>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="truncate font-medium text-mist">{site}</span>
                     <span className="shrink-0 font-num tabular-nums text-haze">
                       {formatMoney(row.out, 'RUB')} / {formatMoney(row.put, 'RUB')}
                     </span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-mist/10">
+                  <div className="h-1.5 overflow-hidden rounded-md bg-mist/10">
                     <div
-                      className="h-full rounded-full bg-peach"
+                      className="h-full rounded-md bg-peach"
                       style={{ width: `${maxSite > 0 ? Math.max(6, (row.put / maxSite) * 100) : 0}%` }}
                     />
                   </div>
                 </div>
               ))}
             </div>
-          </section>
-        )}
+          )}
+        </section>
 
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3 lg:col-span-12">
           <h2 className="text-sm font-medium text-haze">{t('depositStats.records')}</h2>
           {visible.length === 0 ? (
             <p className={`${glassNested} px-5 py-10 text-center text-sm text-shade`}>
@@ -484,201 +479,212 @@ export function DepositWizard({
 }) {
   const { t } = useTranslation();
   const lockedNick = Boolean(seed?.nick);
-  const [step, setStep] = useState<WizardStep>(lockedNick ? 'site' : 'nick');
   const [draft, setDraft] = useState<Draft>({
     ...emptyDraft(),
     nick: seed?.nick ?? '',
     winnerId: seed?.winnerId ?? null,
   });
-  const [text, setText] = useState('');
-  const [pendingWho, setPendingWho] = useState<WithdrawWho>('winner');
+  const [depositText, setDepositText] = useState('');
+  const [topupText, setTopupText] = useState('');
+  const [withdrawText, setWithdrawText] = useState('');
+  const [withdrawWho, setWithdrawWho] = useState<WithdrawWho>('winner');
+  const depositAmount = parseMoney(depositText);
+  const topupAmount = parseMoney(topupText);
+  const withdrawAmount = parseMoney(withdrawText);
 
-  const amount = parseMoney(text);
-
-  const goAmount = (next: WizardStep) => {
-    setText('');
-    setStep(next);
+  const addTopup = () => {
+    if (topupAmount == null) return;
+    setDraft({ ...draft, topups: [...draft.topups, topupAmount] });
+    setTopupText('');
   };
-
-  const back = () => {
-    const order: WizardStep[] = ['nick', 'site', 'currency', 'deposit', 'topupAsk'];
-    if (step === 'topupAmount') return setStep('topupAsk');
-    if (step === 'withdrawAsk') return setStep('topupAsk');
-    if (step === 'who') return setStep('withdrawAsk');
-    if (step === 'withdrawAmount') return setStep('who');
-    if (step === 'summary') return setStep('withdrawAsk');
-    const index = order.indexOf(step);
-    if (index <= 0) return;
-    if (lockedNick && order[index - 1] === 'nick') return onClose();
-    const prev = order[index - 1];
-    if (prev === 'nick') setText(draft.nick);
-    if (prev === 'site') setText(draft.site);
-    setStep(prev);
+  const addWithdraw = () => {
+    if (withdrawAmount == null) return;
+    setDraft({ ...draft, withdrawals: [...draft.withdrawals, { amount: withdrawAmount, who: withdrawWho }] });
+    setWithdrawText('');
   };
 
   return createPortal(
-    <div className="vl fixed inset-0 z-[130] flex items-center justify-center bg-dusk/92 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
       <div
-        className={`${glassPanel} w-full max-w-md p-6`}
+        className={`${glassPanel} max-h-[90vh] w-full max-w-2xl overflow-y-auto p-8`}
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="vl-display text-2xl font-semibold text-mist">{questionTitle(step, draft, t)}</p>
-        {initialOnly && step === 'deposit' && (
-          <p className="mt-2 text-sm text-haze">{t('depositStats.laterHint')}</p>
-        )}
+        <p className="vl-display text-3xl font-semibold text-mist">{t('depositStats.add')}</p>
+        {initialOnly && <p className="mt-2 text-sm text-haze">{t('depositStats.laterHint')}</p>}
 
-        <div className="mt-6">
-          {step === 'nick' && (
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-sm text-haze">
+            {t('depositStats.nickQ')}
             <input
-              autoFocus
-              value={text}
-              onChange={(e) => setText(e.target.value)}
+              autoFocus={!lockedNick}
+              value={draft.nick}
+              readOnly={lockedNick}
+              onChange={(e) => setDraft({ ...draft, nick: e.target.value })}
               placeholder={t('depositStats.nickPh')}
               className={inputDashboard}
             />
-          )}
-          {step === 'site' && (
-            <>
-              <input
-                autoFocus
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={t('depositStats.sitePh')}
-                className={inputDashboard}
-              />
-              {sites.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {sites.map((site) => (
-                    <button key={site} type="button" className={`${btnQuiet} px-3 py-1.5`} onClick={() => setText(site)}>
-                      {site}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-          {step === 'currency' && (
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm text-haze">
+            {t('depositStats.siteQ')}
+            <input
+              autoFocus={lockedNick}
+              value={draft.site}
+              onChange={(e) => setDraft({ ...draft, site: e.target.value })}
+              placeholder={t('depositStats.sitePh')}
+              className={inputDashboard}
+            />
+          </label>
+        </div>
+        {sites.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {sites.map((site) => (
+              <button key={site} type="button" className={`${btnQuiet} px-3 py-1.5`} onClick={() => setDraft({ ...draft, site })}>
+                {site}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5 text-sm text-haze">
+            {t('depositStats.currencyQ')}
             <div className="grid grid-cols-2 gap-2">
               {(['RUB', 'USD'] as const).map((code) => (
                 <button
                   key={code}
                   type="button"
-                  onClick={() => {
-                    setDraft({ ...draft, currency: code });
-                    setStep('deposit');
-                  }}
-                  className={`rounded-2xl border px-4 py-6 text-base font-medium ${
-                    draft.currency === code ? 'border-peach bg-peach/10 text-mist' : 'border-mist/10 text-haze'
+                  onClick={() => setDraft({ ...draft, currency: code })}
+                  className={`rounded-lg border px-3 py-2.5 text-sm font-medium ${
+                    draft.currency === code ? 'border-kick bg-kick-soft text-mist' : 'border-line text-haze'
                   }`}
                 >
                   {code === 'RUB' ? t('depositStats.rub') : t('depositStats.usd')}
                 </button>
               ))}
             </div>
-          )}
-          {(step === 'deposit' || step === 'topupAmount' || step === 'withdrawAmount') && (
+          </div>
+          <label className="flex flex-col gap-1.5 text-sm text-haze">
+            {t('depositStats.depositQ')}
             <input
-              autoFocus
               inputMode="decimal"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
+              value={depositText}
+              onChange={(e) => setDepositText(e.target.value)}
               placeholder={t('depositStats.amountPh')}
-              className={`${inputDashboard} font-num text-2xl`}
+              className={`${inputDashboard} font-num`}
             />
-          )}
-          {(step === 'topupAsk' || step === 'withdrawAsk') && (
-            <Choice
-              yes={t('depositStats.yes')}
-              no={t('depositStats.no')}
-              onYes={() => (step === 'topupAsk' ? goAmount('topupAmount') : setStep('who'))}
-              onNo={() => setStep(step === 'topupAsk' ? 'withdrawAsk' : 'summary')}
-            />
-          )}
-          {step === 'who' && (
-            <Choice
-              yes={t('depositStats.whoWinner')}
-              no={t('depositStats.whoStreamer')}
-              onYes={() => {
-                setPendingWho('winner');
-                goAmount('withdrawAmount');
-              }}
-              onNo={() => {
-                setPendingWho('streamer');
-                goAmount('withdrawAmount');
-              }}
-            />
-          )}
-          {step === 'summary' && (
-            <Summary draft={draft} note={draft.note} onNote={(note) => setDraft({ ...draft, note })} />
-          )}
+          </label>
         </div>
 
-        <div className="mt-6 flex justify-between gap-3">
+        {!initialOnly && (
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-haze">{t('depositStats.topupQ')}</p>
+              {draft.topups.map((amount, index) => (
+                <div key={`top-${index}`} className="flex items-center justify-between gap-2 text-sm text-mist">
+                  <span className="font-num">{formatMoney(amount, draft.currency)}</span>
+                  <button
+                    type="button"
+                    className="text-xs text-rose"
+                    onClick={() => setDraft({ ...draft, topups: draft.topups.filter((_, i) => i !== index) })}
+                  >
+                    {t('depositStats.delete')}
+                  </button>
+                </div>
+              ))}
+              <div className="flex gap-2">
+                <input
+                  inputMode="decimal"
+                  value={topupText}
+                  onChange={(e) => setTopupText(e.target.value)}
+                  placeholder={t('depositStats.amountPh')}
+                  className={inputDashboard}
+                />
+                <button type="button" className={`${btnQuiet} shrink-0 px-3`} disabled={topupAmount == null} onClick={addTopup}>
+                  {t('depositStats.addTopup')}
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-haze">{t('depositStats.withdrawQ')}</p>
+              {draft.withdrawals.map((row, index) => (
+                <div key={`out-${index}`} className="flex items-center justify-between gap-2 text-sm text-mist">
+                  <span className="font-num">
+                    {formatMoney(row.amount, draft.currency)} · {row.who === 'winner' ? t('depositStats.whoWinner') : t('depositStats.whoStreamer')}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-xs text-rose"
+                    onClick={() => setDraft({ ...draft, withdrawals: draft.withdrawals.filter((_, i) => i !== index) })}
+                  >
+                    {t('depositStats.delete')}
+                  </button>
+                </div>
+              ))}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setWithdrawWho('winner')}
+                  className={`rounded-lg border px-3 py-2 text-sm ${withdrawWho === 'winner' ? 'border-kick bg-kick-soft text-mist' : 'border-line text-haze'}`}
+                >
+                  {t('depositStats.whoWinner')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWithdrawWho('streamer')}
+                  className={`rounded-lg border px-3 py-2 text-sm ${withdrawWho === 'streamer' ? 'border-kick bg-kick-soft text-mist' : 'border-line text-haze'}`}
+                >
+                  {t('depositStats.whoStreamer')}
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  inputMode="decimal"
+                  value={withdrawText}
+                  onChange={(e) => setWithdrawText(e.target.value)}
+                  placeholder={t('depositStats.amountPh')}
+                  className={inputDashboard}
+                />
+                <button type="button" className={`${btnQuiet} shrink-0 px-3`} disabled={withdrawAmount == null} onClick={addWithdraw}>
+                  {t('depositStats.addWithdraw')}
+                </button>
+              </div>
+            </div>
+            <label className="flex flex-col gap-1.5 text-sm text-haze sm:col-span-2">
+              {t('depositStats.notePh')}
+              <input
+                value={draft.note}
+                onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+                placeholder={t('depositStats.notePh')}
+                className={inputDashboard}
+              />
+            </label>
+          </div>
+        )}
+
+        <div className="mt-6 flex justify-end gap-3">
+          <button type="button" className={`${btnQuiet} px-4 py-2`} onClick={onClose}>
+            {t('common.cancel')}
+          </button>
           <button
             type="button"
-            className={`${btnQuiet} px-4 py-2`}
-            onClick={step === 'nick' || (lockedNick && step === 'site') ? onClose : back}
+            className={`${btnLaunch} !w-auto px-5`}
+            disabled={!draft.nick.trim() || depositAmount == null}
+            onClick={() =>
+              onSave({
+                ...draft,
+                nick: draft.nick.trim(),
+                site: draft.site.trim(),
+                deposit: depositAmount ?? 0,
+              })
+            }
           >
-            {step === 'nick' || (lockedNick && step === 'site') ? t('common.cancel') : t('depositStats.back')}
+            {t('depositStats.save')}
           </button>
-          {step !== 'currency' && step !== 'topupAsk' && step !== 'withdrawAsk' && step !== 'who' && (
-            <button
-              type="button"
-              className={`${btnLaunch} w-auto px-5`}
-              disabled={needsAmount(step) ? amount == null : step === 'nick' && !text.trim()}
-              onClick={() => {
-                if (step === 'nick') {
-                  setDraft({ ...draft, nick: text.trim() });
-                  setText('');
-                  setStep('site');
-                } else if (step === 'site') {
-                  setDraft({ ...draft, site: text.trim() });
-                  setText('');
-                  setStep('currency');
-                } else if (step === 'deposit' && amount != null) {
-                  const next = { ...draft, deposit: amount };
-                  setDraft(next);
-                  setText('');
-                  if (initialOnly) onSave(next);
-                  else setStep('topupAsk');
-                } else if (step === 'topupAmount' && amount != null) {
-                  setDraft({ ...draft, topups: [...draft.topups, amount] });
-                  setText('');
-                  setStep('topupAsk');
-                } else if (step === 'withdrawAmount' && amount != null) {
-                  setDraft({ ...draft, withdrawals: [...draft.withdrawals, { amount, who: pendingWho }] });
-                  setText('');
-                  setStep('withdrawAsk');
-                } else if (step === 'summary') {
-                  onSave(draft);
-                }
-              }}
-            >
-              {step === 'summary' || (initialOnly && step === 'deposit') ? t('depositStats.save') : t('depositStats.next')}
-            </button>
-          )}
         </div>
       </div>
     </div>,
     document.body,
   );
-}
-
-function needsAmount(step: WizardStep): boolean {
-  return step === 'deposit' || step === 'topupAmount' || step === 'withdrawAmount';
-}
-
-function questionTitle(step: WizardStep, draft: Draft, t: (key: string) => string): string {
-  if (step === 'nick') return t('depositStats.nickQ');
-  if (step === 'site') return t('depositStats.siteQ');
-  if (step === 'currency') return t('depositStats.currencyQ');
-  if (step === 'deposit') return t('depositStats.depositQ');
-  if (step === 'topupAsk') return draft.topups.length ? t('depositStats.topupMoreQ') : t('depositStats.topupQ');
-  if (step === 'topupAmount') return t('depositStats.topupAmountQ');
-  if (step === 'withdrawAsk') return draft.withdrawals.length ? t('depositStats.withdrawMoreQ') : t('depositStats.withdrawQ');
-  if (step === 'who') return t('depositStats.whoQ');
-  if (step === 'withdrawAmount') return t('depositStats.withdrawAmountQ');
-  return t('depositStats.summary');
 }
 
 function Choice({ yes, no, onYes, onNo }: { yes: string; no: string; onYes: () => void; onNo: () => void }) {
@@ -690,31 +696,6 @@ function Choice({ yes, no, onYes, onNo }: { yes: string; no: string; onYes: () =
       <button type="button" onClick={onNo} className="rounded-2xl border border-mist/10 px-4 py-6 text-base font-medium text-haze">
         {no}
       </button>
-    </div>
-  );
-}
-
-function Summary({ draft, note, onNote }: { draft: Draft; note: string; onNote: (note: string) => void }) {
-  const { t } = useTranslation();
-  const put = draft.deposit + draft.topups.reduce((sum, n) => sum + n, 0);
-  const out = draft.withdrawals.reduce((sum, row) => sum + row.amount, 0);
-  return (
-    <div className="flex flex-col gap-3 text-sm text-haze">
-      <p className="text-mist">
-        {draft.nick} · {draft.site || '—'}
-      </p>
-      <p>
-        {t('depositStats.putIn')} {formatMoney(put, draft.currency)}
-      </p>
-      <p>
-        {t('depositStats.takenOut')} {formatMoney(out, draft.currency)}
-      </p>
-      <input
-        value={note}
-        onChange={(e) => onNote(e.target.value)}
-        placeholder={t('depositStats.notePh')}
-        className={inputDashboard}
-      />
     </div>
   );
 }
@@ -738,9 +719,9 @@ export function FollowUp({
   const askWho = kind === 'withdraw' && !who;
 
   return createPortal(
-    <div className="vl fixed inset-0 z-[130] flex items-center justify-center bg-dusk/92 p-4" onClick={onClose}>
-      <div className={`${glassPanel} w-full max-w-md p-6`} onClick={(e) => e.stopPropagation()}>
-        <p className="vl-display text-2xl font-semibold text-mist">
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
+      <div className={`${glassPanel} w-full max-w-xl p-8`} onClick={(e) => e.stopPropagation()}>
+        <p className="vl-display text-3xl font-semibold text-mist">
           {askWho ? t('depositStats.whoQ') : kind === 'topup' ? t('depositStats.topupAmountQ') : t('depositStats.withdrawAmountQ')}
         </p>
         <div className="mt-6">

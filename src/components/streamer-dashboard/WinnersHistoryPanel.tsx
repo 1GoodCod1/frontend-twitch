@@ -42,7 +42,7 @@ export default function WinnersHistoryPanel({
 
       {open && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-dusk/80 p-4"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4"
           role="presentation"
           onClick={close}
         >

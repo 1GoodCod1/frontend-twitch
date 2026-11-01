@@ -17,10 +17,11 @@ const WinnerResponsePage = lazy(() => import('./pages/WinnerResponsePage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
-const WinnerSubscriptionsPage = lazy(() => import('./pages/WinnerSubscriptionsPage'));
 const ViewerDashboardPage = lazy(() => import('./pages/ViewerDashboardPage'));
 const UserWinHistoryPage = lazy(() => import('./pages/UserWinHistoryPage'));
 const DepositStatsPage = lazy(() => import('./pages/DepositStatsPage'));
+const StreamerWinnersPage = lazy(() => import('./pages/StreamerWinnersPage'));
+const StreamerBlocklistPage = lazy(() => import('./pages/StreamerBlocklistPage'));
 
 function UserFollowsLegacyRedirect() {
   const { username } = useParams<{ username: string }>();
@@ -56,6 +57,8 @@ function DocumentTitle() {
 function documentTitleFor(pathname: string, streamerName: string, t: (key: string) => string): string {
   if (pathname === '/streamer/dashboard' || pathname === '/dashboard') return streamerName;
   if (pathname === '/streamer/deposits') return t('depositStats.title');
+  if (pathname === '/streamer/winners' || pathname === '/winners') return t('winnersHistory.title');
+  if (pathname === '/streamer/blocklist' || pathname === '/blocklist') return t('blockedUsers.title');
   if (pathname === '/' || pathname === '/search' || pathname === '/welcome' || pathname === '/stats') {
     return t('layout.navSearch');
   }
@@ -69,7 +72,6 @@ function documentTitleFor(pathname: string, streamerName: string, t: (key: strin
   const profile = pathname.match(/^\/user\/([^/]+)\/?$/);
   if (profile) return decodeURIComponent(profile[1]);
   if (pathname === '/viewer/dashboard') return t('viewerDashboard.title');
-  if (pathname.includes('/subscriptions')) return t('winnerModal.subscriptions');
   if (pathname === '/auth/callback' || pathname === '/viewer/callback') return t('app.redirecting');
   return t('notFound.title');
 }
@@ -237,16 +239,17 @@ function App() {
             <Route index element={<Navigate to="/streamer/dashboard" replace />} />
             <Route path="dashboard" element={<StreamerDashboardPage />} />
             <Route path="deposits" element={<DepositStatsPage />} />
-            <Route path="winner/:winnerId/subscriptions" element={<WinnerSubscriptionsPage />} />
+            <Route path="winners" element={<StreamerWinnersPage />} />
+            <Route path="blocklist" element={<StreamerBlocklistPage />} />
             <Route path="giveaways" element={<Navigate to="/streamer/dashboard?tab=giveaways" replace />} />
             <Route path="giveaways/:id" element={<Navigate to="/streamer/dashboard?tab=giveaways" replace />} />
-            <Route path="winners" element={<Navigate to="/streamer/dashboard?tab=winners" replace />} />
           </Route>
 
           <Route path="/dashboard" element={<Navigate to="/streamer/dashboard" replace />} />
           <Route path="/giveaways" element={<Navigate to="/streamer/giveaways" replace />} />
           <Route path="/giveaways/:id" element={<Navigate to="/streamer/giveaways/:id" replace />} />
           <Route path="/winners" element={<Navigate to="/streamer/winners" replace />} />
+          <Route path="/blocklist" element={<Navigate to="/streamer/blocklist" replace />} />
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

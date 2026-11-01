@@ -109,10 +109,10 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Затемняющий фон */}
-      <div className="absolute inset-0 bg-dusk/80 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/45" onClick={onClose} />
 
       {/* Модалка */}
-      <div className="vl-rise relative z-10 w-full max-w-xl rounded-3xl border border-mist/[0.1] bg-plum p-6 shadow-2xl sm:p-8 max-h-[90vh] overflow-y-auto">
+      <div className="vl-rise relative z-10 w-full max-w-xl rounded-xl border border-mist/[0.1] bg-plum p-6 shadow-2xl sm:p-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-mist/[0.07] pb-4">
           <div className="flex items-center gap-3">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-peach/15 text-peach">

@@ -90,7 +90,7 @@ export default function WinnerModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-dusk/92 p-3 sm:p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4">
         <div className={`${glassPanel} relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden`}>
           <header className="flex items-center gap-3 px-5 pt-4">
             <p className={`min-w-0 flex-1 truncate text-sm font-semibold ${accent.text}`}>
@@ -246,9 +246,9 @@ export default function WinnerModal({
         </div>
       </div>
       {pending === 'reroll' && (
-        <div className="vl fixed inset-0 z-[120] flex items-center justify-center bg-dusk/92 p-4" onClick={() => setPending(null)}>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4" onClick={() => setPending(null)}>
           <div
-            className="w-full max-w-md rounded-[2rem] border border-mist/[0.08] bg-plum p-7"
+            className="w-full max-w-md rounded-xl border border-mist/[0.08] bg-plum p-7"
             onClick={(e) => e.stopPropagation()}
           >
             <p className="text-lg font-semibold text-mist">{t('winnerModal.rerollWhy')}</p>
