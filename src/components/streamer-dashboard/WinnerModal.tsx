@@ -224,7 +224,7 @@ export default function WinnerModal({
               {lastEvent && (
                 <div
                   className={`mt-2 rounded-2xl border px-4 py-3 ${
-                    lastIsReroll ? 'border-amber-400/30 bg-amber-400/[0.06]' : 'border-mist/10 bg-mist/[0.03]'
+                    lastIsReroll ? 'border-amber-400/30 bg-amber-400/[0.06]' : 'border-emerald-500/30 bg-emerald-500/[0.06]'
                   }`}
                 >
                   <div className="flex items-baseline justify-between gap-3">
@@ -234,7 +234,7 @@ export default function WinnerModal({
                     </p>
                   </div>
                   <div className="mt-2 flex items-baseline justify-between gap-3">
-                    <p className={`text-sm font-semibold ${lastIsReroll ? 'text-amber-300' : 'text-peach'}`}>{lastOutcome}</p>
+                    <p className={`text-sm font-semibold ${lastIsReroll ? 'text-amber-300' : 'text-emerald-400'}`}>{lastOutcome}</p>
                     <p className="shrink-0 font-num text-sm font-semibold tabular-nums text-mist">
                       {t('winnerModal.lastWinAgo', { time: lastAgo })}
                     </p>
@@ -255,12 +255,12 @@ export default function WinnerModal({
             <div className="mt-5 grid grid-cols-1 gap-2">
               {(
                 [
-                  ['COOLDOWN', 'winnerModal.reasonCooldown'],
-                  ['TWINK', 'winnerModal.reasonTwink'],
-                  ['NO_RESPONSE', 'winnerModal.reasonNoResponse'],
-                  ['SUSPICIOUS', 'winnerModal.reasonSuspicious'],
+                  ['COOLDOWN', 'winnerModal.reasonCooldown', 'border-amber-500/20 hover:border-amber-500/50 hover:bg-amber-500/10 text-amber-300', 'bg-amber-400'],
+                  ['NO_RESPONSE', 'winnerModal.reasonNoResponse', 'border-orange-500/20 hover:border-orange-500/50 hover:bg-orange-500/10 text-orange-300', 'bg-orange-400'],
+                  ['SUSPICIOUS', 'winnerModal.reasonSuspicious', 'border-purple-500/20 hover:border-purple-500/50 hover:bg-purple-500/10 text-purple-300', 'bg-purple-400'],
+                  ['TWINK', 'winnerModal.reasonTwink', 'border-rose-500/20 hover:border-rose-500/50 hover:bg-rose-500/10 text-rose-300', 'bg-rose-400'],
                 ] as const
-              ).map(([reason, key]) => (
+              ).map(([reason, key, colorClasses, dotColor]) => (
                 <button
                   key={reason}
                   type="button"
@@ -268,9 +268,10 @@ export default function WinnerModal({
                     onReroll(winner.id, reason);
                     setPending(null);
                   }}
-                  className="rounded-2xl border border-mist/10 px-4 py-3 text-left text-sm font-medium text-mist transition-colors hover:border-amber-400/40 hover:bg-amber-400/10"
+                  className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-left text-sm font-medium transition-colors ${colorClasses}`}
                 >
-                  {t(key)}
+                  <span className={`h-2 w-2 rounded-full ${dotColor}`} />
+                  <span>{t(key)}</span>
                 </button>
               ))}
             </div>

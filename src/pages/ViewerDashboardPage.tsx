@@ -12,6 +12,7 @@ import { btnGhost, btnPrimary } from '../theme/publicUi';
 import { glassNested, glassPanel, inputDashboard } from '../components/streamer-dashboard/dashboardUi';
 import { giveawayOutcomeLabel } from '../utils/giveawayOutcome';
 import { UserAvatar } from '../components/common/UserAvatar';
+import { WinnerStatusBadge } from '../components/common/WinnerStatusBadge';
 
 type DashboardTab = 'wins' | 'follows';
 
@@ -186,14 +187,14 @@ export default function ViewerDashboardPage() {
                       <p className="font-num text-[10px] uppercase tracking-wider text-shade">
                         {t('viewerDashboard.wins')}
                       </p>
-                      <p className="mt-1 font-num text-lg font-bold tabular-nums text-lilac">
+                      <p className="mt-1 font-num text-lg font-bold tabular-nums text-emerald-400">
                         {isLoadingStats ? '…' : wins.length}
                       </p>
                     </div>
 
                     <div className={`${glassNested} p-3 text-center`}>
                       <p className="font-num text-[10px] uppercase tracking-wider text-shade">
-                        Подписок
+                        {t('viewerDashboard.tabFollows')}
                       </p>
                       <p className="mt-1 font-num text-lg font-bold tabular-nums text-mint">
                         {isLoadingFollows ? '…' : edges.length}
@@ -256,9 +257,8 @@ export default function ViewerDashboardPage() {
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {wins.map((win, i) => {
                       const wonDate = format(new Date(win.wonAt), 'd MMM yyyy, HH:mm', { locale: dfLocale });
-                      const outcome = giveawayOutcomeLabel(win, t);
-                      const isRerolled = 'status' in win && win.status === 'REROLLED';
-                      const isBlocked = 'status' in win && win.status === 'BLOCKED';
+                      const winStatus = 'status' in win ? (win.status as string) : 'WON';
+                      const winRerollReason = 'rerollReason' in win ? (win.rerollReason as string | null) : null;
 
                       return (
                         <div
@@ -274,17 +274,10 @@ export default function ViewerDashboardPage() {
                                 <span className="truncate font-semibold">{win.giveawayTitle}</span>
                               </div>
 
-                              <span
-                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                  isBlocked
-                                    ? 'border border-rose/30 bg-rose/10 text-rose'
-                                    : isRerolled
-                                      ? 'border border-peach/30 bg-peach/10 text-peach'
-                                      : 'border border-lilac/30 bg-lilac/10 text-lilac'
-                                }`}
-                              >
-                                {outcome}
-                              </span>
+                              <WinnerStatusBadge
+                                status={winStatus}
+                                rerollReason={winRerollReason}
+                              />
                             </div>
 
                             <p className="font-num text-[11px] text-shade">{wonDate}</p>

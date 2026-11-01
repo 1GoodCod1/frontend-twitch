@@ -10,13 +10,13 @@ import { Container, PublicFooter, PublicNav, PublicPage } from '../components/pu
 import { btnGhost, panel } from '../theme/publicUi';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { PublicNavAuth } from '../components/public/PublicNavAuth';
-import { giveawayOutcomeLabel } from '../utils/giveawayOutcome';
+import { WinnerStatusBadge } from '../components/common/WinnerStatusBadge';
 
-function SummaryCell({ label, value }: { label: string; value: number }) {
+function SummaryCell({ label, value, valueClassName = 'text-mist' }: { label: string; value: number; valueClassName?: string }) {
   return (
     <div className={`${panel} px-4 py-3`}>
       <p className="truncate font-num text-[10px] uppercase tracking-[0.14em] text-shade">{label}</p>
-      <p className="mt-1 font-num text-2xl font-semibold tabular-nums text-mist">{value}</p>
+      <p className={`mt-1 font-num text-2xl font-semibold tabular-nums ${valueClassName}`}>{value}</p>
     </div>
   );
 }
@@ -108,8 +108,8 @@ export default function UserWinHistoryPage() {
               <>
                 <div className="grid grid-cols-3 gap-3">
                   <SummaryCell label={t('public.statEntries')} value={wins.length} />
-                  <SummaryCell label={t('winnerModal.outcomeWon')} value={wonCount} />
-                  <SummaryCell label={t('winnerModal.outcomeRerolled')} value={rerollCount} />
+                  <SummaryCell label={t('winnerModal.outcomeWon')} value={wonCount} valueClassName="text-emerald-400" />
+                  <SummaryCell label={t('winnerModal.outcomeRerolled')} value={rerollCount} valueClassName="text-amber-400" />
                 </div>
                 <div className="flex flex-col gap-4">
                   {streamerGroups.map(([streamer, group]) => {
@@ -124,26 +124,22 @@ export default function UserWinHistoryPage() {
                       </div>
                       <ul className="divide-y divide-line/70">
                         {rows.map((win, idx) => {
-                          const status = 'status' in win ? win.status : 'WON';
-                          const badge =
-                            status === 'BLOCKED'
-                              ? 'bg-rose/12 text-rose'
-                              : status === 'REROLLED'
-                                ? 'bg-veil text-haze'
-                                : 'bg-kick-soft text-peach';
-                          const badgeText =
-                            status === 'BLOCKED'
-                              ? t('winnerModal.outcomeBlocked')
-                              : status === 'REROLLED'
-                                ? t('winnerModal.outcomeRerolled')
-                                : t('winnerModal.outcomeWon');
+                          const status = 'status' in win ? (win.status as string) : 'WON';
+                          const rerollReason = 'rerollReason' in win ? (win.rerollReason as string | null) : null;
+                          const title =
+                            'giveaway' in win && (win as any).giveaway?.title
+                              ? (win as any).giveaway.title
+                              : 'giveawayTitle' in win && (win as any).giveawayTitle
+                                ? (win as any).giveawayTitle
+                                : t('winnersHistory.defaultTitle', 'Розыгрыш');
                           const when = new Date(win.wonAt);
                           return (
                             <li key={`${streamer}-${idx}`} className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
-                              <span className={`w-fit shrink-0 rounded-md px-2 py-1 font-num text-[11px] font-semibold uppercase tracking-[0.08em] ${badge}`}>
-                                {badgeText}
-                              </span>
-                              <p className="min-w-0 flex-1 truncate text-sm font-medium text-mist">{giveawayOutcomeLabel(win, t)}</p>
+                              <WinnerStatusBadge
+                                status={status}
+                                rerollReason={rerollReason}
+                              />
+                              <p className="min-w-0 flex-1 truncate text-sm font-medium text-mist">{title}</p>
                               <p className="shrink-0 font-num text-xs text-shade sm:text-right">
                                 {format(when, 'd MMM yyyy, HH:mm', { locale: dfLocale })}
                                 <span className="text-haze">

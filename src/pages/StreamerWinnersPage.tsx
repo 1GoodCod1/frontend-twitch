@@ -14,6 +14,7 @@ import {
 } from '../components/streamer-dashboard/dashboardUi';
 import WinnerInfoModal from '../components/WinnerInfoModal';
 import { UserAvatar } from '../components/common/UserAvatar';
+import { WinnerStatusBadge } from '../components/common/WinnerStatusBadge';
 
 type StatusFilter = 'all' | 'WON' | 'REROLLED' | 'BLOCKED';
 
@@ -85,22 +86,6 @@ export default function StreamerWinnersPage() {
       });
   }, [winners, search, statusFilter, sortOrder]);
 
-  const getRerollReasonLabel = (reason?: Winner['rerollReason']) => {
-    if (!reason) return null;
-    switch (reason) {
-      case 'COOLDOWN':
-        return t('winnersHistory.rerollReasonCooldown');
-      case 'TWINK':
-        return t('winnersHistory.rerollReasonTwink');
-      case 'NO_RESPONSE':
-        return t('winnersHistory.rerollReasonNoResponse');
-      case 'SUSPICIOUS':
-        return t('winnersHistory.rerollReasonSuspicious');
-      default:
-        return reason;
-    }
-  };
-
   return (
     <div className="vl-scroll h-full overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
@@ -120,7 +105,7 @@ export default function StreamerWinnersPage() {
               type="button"
               onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
               className={`${btnQuiet} px-3 py-1.5 text-xs`}
-              title="Сортировка"
+              title={t('winnersHistory.sortLabel', 'Сортировка')}
             >
               <span>{sortOrder === 'desc' ? t('winnersHistory.sortNewest') : t('winnersHistory.sortOldest')}</span>
               <svg className="h-3 w-3 text-shade" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -163,31 +148,50 @@ export default function StreamerWinnersPage() {
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                ['all', 'winnersHistory.filterAll', counts.total],
-                ['WON', 'winnersHistory.filterWon', counts.won],
-                ['REROLLED', 'winnersHistory.filterRerolled', counts.rerolled],
-                ['BLOCKED', 'winnersHistory.filterBlocked', counts.blocked],
+                { id: 'all', key: 'winnersHistory.filterAll', count: counts.total, tone: 'neutral' },
+                { id: 'WON', key: 'winnersHistory.filterWon', count: counts.won, tone: 'won' },
+                { id: 'REROLLED', key: 'winnersHistory.filterRerolled', count: counts.rerolled, tone: 'rerolled' },
+                { id: 'BLOCKED', key: 'winnersHistory.filterBlocked', count: counts.blocked, tone: 'blocked' },
               ] as const
-            ).map(([id, key, count]) => {
-              const isActive = statusFilter === id;
+            ).map((tab) => {
+              const isActive = statusFilter === tab.id;
+              let tabClasses = 'border border-transparent bg-veil/70 text-shade hover:bg-veil hover:text-mist';
+              let countClasses = 'bg-canvas/50 text-shade';
+
+              if (isActive) {
+                if (tab.tone === 'won') {
+                  tabClasses = 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 font-semibold';
+                  countClasses = 'bg-emerald-500/25 text-emerald-200';
+                } else if (tab.tone === 'rerolled') {
+                  tabClasses = 'border border-amber-500/40 bg-amber-500/15 text-amber-300 font-semibold';
+                  countClasses = 'bg-amber-500/25 text-amber-200';
+                } else if (tab.tone === 'blocked') {
+                  tabClasses = 'border border-rose-500/40 bg-rose-500/15 text-rose-300 font-semibold';
+                  countClasses = 'bg-rose-500/25 text-rose-200';
+                } else {
+                  tabClasses = 'border border-peach/50 bg-peach text-white font-semibold';
+                  countClasses = 'bg-white/20 text-white';
+                }
+              } else {
+                if (tab.tone === 'won') {
+                  countClasses = 'bg-emerald-500/10 text-emerald-400';
+                } else if (tab.tone === 'rerolled') {
+                  countClasses = 'bg-amber-500/10 text-amber-400';
+                } else if (tab.tone === 'blocked') {
+                  countClasses = 'bg-rose-500/10 text-rose-400';
+                }
+              }
+
               return (
                 <button
-                  key={id}
+                  key={tab.id}
                   type="button"
-                  onClick={() => setStatusFilter(id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'bg-peach text-white'
-                      : 'bg-veil/70 text-shade hover:bg-veil hover:text-mist'
-                  }`}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${tabClasses}`}
                 >
-                  <span>{t(key)}</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.2 font-num text-[10px] tabular-nums ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-canvas/50 text-shade'
-                    }`}
-                  >
-                    {count}
+                  <span>{t(tab.key)}</span>
+                  <span className={`rounded-full px-1.5 py-0.2 font-num text-[10px] tabular-nums ${countClasses}`}>
+                    {tab.count}
                   </span>
                 </button>
               );
@@ -204,7 +208,7 @@ export default function StreamerWinnersPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Поиск по нику…"
+              placeholder={t('winnersHistory.searchPlaceholder', 'Поиск по нику или названию розыгрыша…')}
               className={`${inputDashboard} !py-1.5 pl-8 pr-7 text-xs`}
             />
             {search && (
@@ -229,7 +233,7 @@ export default function StreamerWinnersPage() {
         ) : filteredWinners.length === 0 ? (
           <div className={`${glassPanel} flex flex-col items-center justify-center py-16 text-center`}>
             <p className="text-sm font-medium text-mist">
-              {search || statusFilter !== 'all' ? 'Ничего не найдено' : t('winnersHistory.empty')}
+              {search || statusFilter !== 'all' ? t('winnersHistory.emptySearch', 'Ничего не найдено') : t('winnersHistory.empty')}
             </p>
             {(search || statusFilter !== 'all') && (
               <button
@@ -240,7 +244,7 @@ export default function StreamerWinnersPage() {
                 }}
                 className={`${btnQuiet} mt-3 px-3 py-1 text-xs`}
               >
-                Сбросить фильтры
+                {t('winnersHistory.resetSearch', 'Сбросить фильтры')}
               </button>
             )}
           </div>
@@ -248,11 +252,6 @@ export default function StreamerWinnersPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filteredWinners.map((winner) => {
               const wonDate = format(new Date(winner.wonAt), 'd MMM yyyy, HH:mm', { locale: dfLocale });
-              const rerollReason = getRerollReasonLabel(winner.rerollReason);
-              const isWon = winner.status === WinnerStatus.WON;
-              const isRerolled = winner.status === WinnerStatus.REROLLED;
-              const isBlocked = winner.status === WinnerStatus.BLOCKED;
-
               const entryMode = winner.giveaway?.settings?.entryMode;
               const keyword = winner.giveaway?.settings?.keyword;
 
@@ -280,7 +279,7 @@ export default function StreamerWinnersPage() {
                               target="_blank"
                               rel="noreferrer"
                               className="text-shade transition-colors hover:text-peach"
-                              title="Twitch профиль"
+                              title={t('winnersHistory.twitchProfile', 'Twitch профиль')}
                             >
                               <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
@@ -291,25 +290,11 @@ export default function StreamerWinnersPage() {
                         </div>
                       </div>
 
-                      {/* Бейдж статуса */}
-                      {isWon && (
-                        <span className="shrink-0 rounded-full border border-lilac/30 bg-lilac/10 px-2 py-0.5 text-[10px] font-semibold text-lilac">
-                          {t('winnersHistory.statusWon')}
-                        </span>
-                      )}
-                      {isRerolled && (
-                        <span
-                          className="shrink-0 rounded-full border border-peach/30 bg-peach/10 px-2 py-0.5 text-[10px] font-semibold text-peach"
-                          title={rerollReason || undefined}
-                        >
-                          {rerollReason ? `Реролл: ${rerollReason}` : t('winnersHistory.statusRerolled')}
-                        </span>
-                      )}
-                      {isBlocked && (
-                        <span className="shrink-0 rounded-full border border-rose/30 bg-rose/10 px-2 py-0.5 text-[10px] font-semibold text-rose">
-                          {t('winnersHistory.statusBlocked')}
-                        </span>
-                      )}
+                      {/* Бейдж статуса с четкой иерархией */}
+                      <WinnerStatusBadge
+                        status={winner.status}
+                        rerollReason={winner.rerollReason}
+                      />
                     </div>
 
                     {/* Название розыгрыша */}

@@ -7,6 +7,7 @@ import type { Winner } from '../api/winners.api';
 import type { StreamerNote } from '../api/notes.api';
 import { notesApi } from '../api/notes.api';
 import { UserAvatar } from './common/UserAvatar';
+import { WinnerStatusBadge } from './common/WinnerStatusBadge';
 import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { glassNested, glassPanel, inputDashboardSm, btnQuiet } from './streamer-dashboard/dashboardUi';
 
@@ -107,19 +108,23 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
                 size="lg"
               />
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <p className="truncate text-lg font-semibold tracking-tight text-mist">{winner.twitchUsername}</p>
                   <a
                     href={`https://twitch.tv/${winner.twitchUsername}`}
                     target="_blank"
                     rel="noreferrer"
                     className="text-shade transition-colors hover:text-peach"
-                    title="Открыть профиль на Twitch"
+                    title={t('winnersHistory.twitchProfile', 'Открыть профиль Twitch')}
                   >
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                   </a>
+                  <WinnerStatusBadge
+                    status={winner.status}
+                    rerollReason={winner.rerollReason}
+                  />
                 </div>
                 <p className="text-xs text-shade">{t('winnerInfoModal.wonOn', { date: wonWhen })}</p>
               </div>
