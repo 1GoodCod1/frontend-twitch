@@ -10,7 +10,7 @@ import { avatarStyle, initialOf } from '../../utils/deterministicAvatar';
 import { getDurationSegments } from '../../utils/duration';
 import WinnerModalTimer from '../WinnerModalTimer';
 import WinnerModalResponse from '../streamer-dashboard/WinnerModalResponse';
-import { SparkIcon } from './PublicGiveawayIcons';
+import { SparkIcon, TrophyIcon } from './PublicGiveawayIcons';
 
 export interface PublicWinnerDialogProps {
   giveawayId?: string;
@@ -56,7 +56,7 @@ export function PublicWinnerDialog({
     }
   }, [drawState?.responseMessage, drawState?.respondedAt]);
 
-  // Непрерывный опрос ответа победителя (точно так же, как в кабинете стримера)
+  // Непрерывный опрос ответа победителя
   useEffect(() => {
     if (!giveawayId) return;
     const interval = setInterval(() => {
@@ -74,7 +74,7 @@ export function PublicWinnerDialog({
     return () => clearInterval(interval);
   }, [giveawayId]);
 
-  // Подгружаем статистику Twitch для победителя (аватарка, бейджи, возраст аккаунта)
+  // Подгружаем статистику Twitch для победителя
   useEffect(() => {
     if (!activeWinner?.twitchUserId) {
       setWinnerStats(null);
@@ -120,7 +120,7 @@ export function PublicWinnerDialog({
     };
   }, [activeWinner, giveawayId, wonAtIso, responseMsg, respAtIso, winnerStats?.avatar]);
 
-  // Длительность возраста аккаунта (берём до 3 значимых сегментов, без секунд и минут)
+  // Длительность возраста аккаунта
   const durationSegments = useMemo(() => {
     if (!winnerStats?.createdAt) return [];
     const all = getDurationSegments(winnerStats.createdAt, {
@@ -136,12 +136,12 @@ export function PublicWinnerDialog({
 
   if (!revealed) {
     return (
-      <div className="pubg-pop pointer-events-auto relative flex w-full max-w-sm flex-col items-center justify-center overflow-hidden rounded-2xl border border-mist/[0.1] bg-[#14131b]/95 p-8 text-center shadow-[0_32px_90px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
-        <div className="relative mb-5 grid h-20 w-20 place-items-center rounded-3xl border border-mist/[0.08] bg-veil/60 text-peach">
-          <span className="absolute inset-0 rounded-3xl bg-peach/10 animate-ping opacity-25" />
-          <SparkIcon className="h-8 w-8 animate-spin" />
+      <div className="pubg-pop pointer-events-auto relative flex w-full max-w-sm flex-col items-center justify-center overflow-hidden rounded-3xl border border-line/80 bg-[#161822]/95 p-8 text-center shadow-[0_32px_90px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
+        <div className="relative mb-5 grid h-20 w-20 place-items-center rounded-3xl border border-peach/30 bg-peach/10 text-peach shadow-[0_0_30px_rgba(37,101,255,0.25)]">
+          <span className="absolute inset-0 rounded-3xl bg-peach/20 animate-ping opacity-35" />
+          <SparkIcon className="h-9 w-9 animate-spin" />
         </div>
-        <span className="font-num text-[11px] font-semibold uppercase tracking-[0.2em] text-peach">
+        <span className="font-num text-[11px] font-bold uppercase tracking-[0.2em] text-peach">
           {t('publicGiveaway.rolling')}
         </span>
         <h3 className="vl-display mt-2 text-xl font-bold text-mist">
@@ -152,22 +152,17 @@ export function PublicWinnerDialog({
   }
 
   const avatarUrl = winnerStats?.avatar;
+  const hasResponse = !!responseMsg || !!respAt;
 
   return (
-    <div className="pubg-pop pointer-events-auto relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-mist/[0.12] bg-[#12141c]/95 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
-      {/* Шапка в стиле кабинета стримера */}
-      <header className="flex items-center gap-3 border-b border-mist/[0.08] px-5 py-3.5 sm:px-6">
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-peach">
-          {t('winnerModal.giveawayHeading')}
-        </p>
-        <span className="shrink-0 font-num text-xs tabular-nums text-haze">
-          {winnerList.length > 1 ? `${selectedWinnerIndex + 1}/${winnerList.length}` : '1/1'}
-        </span>
+    <div className="pubg-pop pointer-events-auto relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line/90 bg-[#151722]/95 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.95),0_0_60px_rgba(37,101,255,0.08)] backdrop-blur-2xl">
+      {/* Кнопки управления в верхнем правом углу (без лишней шапки и линии) */}
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-2 sm:top-5 sm:right-5">
         {onToggleGrid && (
           <button
             type="button"
             onClick={onToggleGrid}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-haze transition-colors hover:bg-mist/[0.06] hover:text-mist"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line/70 bg-veil/70 px-3 py-1.5 text-xs font-medium text-haze transition-colors hover:border-peach/50 hover:text-mist backdrop-blur-sm"
             title="Свернуть окно и посмотреть сетку"
           >
             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -176,112 +171,126 @@ export function PublicWinnerDialog({
             <span>{t('publicGiveaway.drawStyleGrid')}</span>
           </button>
         )}
+
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-xs text-haze transition-colors hover:bg-mist/[0.06] hover:text-mist"
-          aria-label={t('winnerModal.closeAria')}
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-line/70 bg-veil/70 text-haze transition-colors hover:border-line hover:bg-veil hover:text-mist backdrop-blur-sm"
+          aria-label={t('winnerModal.close')}
+          title={t('winnerModal.close')}
         >
-          <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
-          {t('winnerModal.close')}
         </button>
-      </header>
+      </div>
 
-      {/* Несколько победителей: переключатель табов */}
+      {/* Если несколько победителей — удобные переключатели вкладок */}
       {!single && (
-        <div className="flex gap-2 overflow-x-auto border-b border-mist/[0.08] bg-veil/40 px-5 py-2">
+        <div className="flex gap-2 overflow-x-auto px-6 pt-5 pb-0">
           {winnerList.map((w, idx) => (
             <button
               key={w.twitchUserId || w.username || idx}
               type="button"
               onClick={() => setSelectedWinnerIndex(idx)}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+              className={`flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
                 selectedWinnerIndex === idx
-                  ? 'bg-peach text-white shadow-sm'
-                  : 'bg-mist/5 text-shade hover:text-mist'
+                  ? 'bg-peach text-white shadow-md'
+                  : 'border border-line/60 bg-veil/50 text-haze hover:border-line hover:text-mist'
               }`}
             >
-              {w.username}
+              <span>#{idx + 1}</span>
+              <span>{w.username}</span>
             </button>
           ))}
         </div>
       )}
 
-      {/* Основной контент модалки */}
-      <div className="vl-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-5 sm:px-6">
+      {/* Основной контент */}
+      <div className="vl-scroll min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-7 sm:py-7">
         {/* Карточка профиля победителя */}
-        <div className="flex items-start gap-3.5">
-          {avatarUrl ? (
-            <img
-              src={avatarUrl}
-              alt=""
-              className="h-12 w-12 shrink-0 rounded-full object-cover shadow-sm ring-1 ring-mist/10"
-            />
-          ) : (
-            <span
-              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl font-num text-lg font-bold text-dusk shadow-sm"
-              style={avatarStyle(activeWinner.username)}
-            >
-              {initialOf(activeWinner.username)}
-            </span>
-          )}
-
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <p className="truncate text-2xl font-semibold leading-none tracking-tight text-mist">
-                {activeWinner.username}
-              </p>
-              {winnerStats?.badges?.map((badge, idx) => (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="relative shrink-0">
+              {avatarUrl ? (
                 <img
-                  key={`${badge.setID}-${badge.version}-${idx}`}
-                  src={badge.imageURL}
-                  alt={badge.title}
-                  title={badge.title}
-                  className="h-4 w-4 shrink-0"
+                  src={avatarUrl}
+                  alt={activeWinner.username}
+                  className="h-16 w-16 rounded-2xl object-cover ring-2 ring-peach/50 shadow-[0_8px_24px_rgba(37,101,255,0.25)] sm:h-20 sm:w-20"
                 />
-              ))}
+              ) : (
+                <span
+                  className="grid h-16 w-16 place-items-center rounded-2xl font-num text-2xl font-bold text-dusk shadow-[0_8px_24px_rgba(37,101,255,0.2)] ring-2 ring-peach/40 sm:h-20 sm:w-20"
+                  style={avatarStyle(activeWinner.username)}
+                >
+                  {initialOf(activeWinner.username)}
+                </span>
+              )}
+              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-peach text-white shadow-md">
+                <TrophyIcon className="h-3 w-3" />
+              </span>
             </div>
-            {wonAt && (
-              <p className="mt-1 text-xs text-shade">
-                {format(wonAt, 'dd MMM yyyy HH:mm', { locale: dfLocale })}
-              </p>
-            )}
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="truncate font-sans text-2xl font-extrabold tracking-tight text-mist sm:text-3xl">
+                  {activeWinner.username}
+                </h3>
+                {winnerStats?.badges?.map((badge, idx) => (
+                  <img
+                    key={`${badge.setID}-${badge.version}-${idx}`}
+                    src={badge.imageURL}
+                    alt={badge.title}
+                    title={badge.title}
+                    className="h-4 w-4 shrink-0"
+                  />
+                ))}
+              </div>
+              {wonAt && (
+                <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-shade">
+                  <svg className="h-3.5 w-3.5 text-shade" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>{format(wonAt, 'dd MMMM yyyy, HH:mm', { locale: dfLocale })}</span>
+                </p>
+              )}
+            </div>
           </div>
 
-          <WinnerModalTimer
-            wonAt={wonAtIso}
-            responseMessage={responseMsg}
-            respondedAt={respAtIso}
-            active={revealed && !responseMsg && !respAtIso}
-            tone="soft"
-          />
+          <div className="shrink-0 self-start sm:self-center">
+            <WinnerModalTimer
+              wonAt={wonAtIso}
+              responseMessage={responseMsg}
+              respondedAt={respAtIso}
+              active={revealed && !responseMsg && !respAtIso}
+              tone="soft"
+            />
+          </div>
         </div>
 
-        {/* Кнопки действий: Профиль, Подписки, Переиграть */}
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {/* Кнопки действий: Профиль, Подписки, Реролл */}
+        <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <a
             href={`https://www.twitch.tv/${activeWinner.username}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-peach/30 bg-peach/10 px-3.5 py-2 text-sm font-medium text-peach transition-colors hover:bg-peach/20"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#9146FF]/35 bg-[#9146FF]/15 px-4 font-ui text-xs font-semibold text-[#cbb0ff] transition-all hover:border-[#9146FF]/60 hover:bg-[#9146FF]/25 hover:text-white hover:shadow-[0_0_20px_rgba(145,70,255,0.2)]"
           >
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
               <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
             </svg>
-            {t('winnerModal.profile')}
+            <span>{t('winnerModal.profile')}</span>
           </a>
 
           <button
             type="button"
             onClick={() => navigate(`/user/${activeWinner.username}#channels`)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose/35 bg-rose/10 px-3.5 py-2 text-sm font-medium text-rose transition-colors hover:bg-rose/20"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/15 px-4 font-ui text-xs font-semibold text-rose-300 transition-all hover:border-rose-500/50 hover:bg-rose-500/25 hover:text-white hover:shadow-[0_0_20px_rgba(244,63,94,0.18)]"
           >
             <svg className="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
             </svg>
-            {t('winnerModal.subscriptions')}
+            <span>{t('winnerModal.subscriptions')}</span>
           </button>
 
           <button
@@ -289,9 +298,9 @@ export function PublicWinnerDialog({
             onClick={onReroll}
             disabled={busy}
             title={t('winnerModal.rerollTitle')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-sm font-medium text-amber-300 transition-colors hover:bg-amber-400/20 disabled:opacity-50"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/15 px-4 font-ui text-xs font-semibold text-amber-300 transition-all hover:border-amber-500/60 hover:bg-amber-500/25 hover:text-white hover:shadow-[0_0_20px_rgba(245,158,11,0.18)] disabled:opacity-40"
           >
-            <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className={`h-4 w-4 shrink-0 ${busy ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -299,11 +308,11 @@ export function PublicWinnerDialog({
                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
               />
             </svg>
-            {busy ? t('publicGiveaway.gridWaiting') : t('winnerModal.rerollThis')}
+            <span>{busy ? t('publicGiveaway.gridWaiting') : t('winnerModal.rerollThis')}</span>
           </button>
         </div>
 
-        {/* Единственная стильная плашка — Возраст аккаунта */}
+        {/* Стильная плашка: Возраст аккаунта (в оригинальной палитре индиго/фиолетовый) */}
         {statsLoading && !winnerStats ? (
           <div className="mt-5 flex items-center justify-center rounded-2xl border border-mist/[0.08] bg-veil/40 p-4">
             <span className="text-xs text-shade">Загрузка информации об аккаунте…</span>
@@ -355,12 +364,45 @@ export function PublicWinnerDialog({
           </div>
         ) : null}
 
-        {/* Секция ответа победителя в чате */}
-        <section className="mt-5 border-t border-mist/10 pt-4">
-          <h3 className="mb-2 text-xs font-semibold text-shade">
-            {t('winnerModal.responseHeading')}
-          </h3>
-          <WinnerModalResponse winner={winnerObj} />
+        {/* Плашка общения (ответ победителя в чате трансляции) в цветах модалок */}
+        <section className="mt-5 rounded-2xl border border-mist/10 bg-veil/50 p-4 shadow-sm backdrop-blur-sm sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="grid h-8 w-8 place-items-center rounded-lg border border-mist/10 bg-veil/80 text-haze">
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                  />
+                </svg>
+              </div>
+              <h4 className="font-num text-[11px] font-bold uppercase tracking-[0.16em] text-shade">
+                {t('winnerModal.responseHeading')}
+              </h4>
+            </div>
+
+            {hasResponse ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-num text-[11px] font-medium text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Получен ответ
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-mist/15 bg-veil/80 px-2.5 py-0.5 font-num text-[11px] font-medium text-shade">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-peach opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-peach" />
+                </span>
+                Ожидание в чате
+              </span>
+            )}
+          </div>
+
+          <div className="mt-3.5 rounded-xl border border-mist/[0.06] bg-[#12141d]/70 px-4 py-3 min-h-[52px] flex items-center">
+            <div className="w-full">
+              <WinnerModalResponse winner={winnerObj} />
+            </div>
+          </div>
         </section>
       </div>
     </div>
