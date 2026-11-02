@@ -7,7 +7,7 @@ import { getErrorMessage } from '../utils/errors';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { UserFollowsExplorer } from '../components/user/UserFollowsExplorer';
 import { Container, PublicFooter, PublicNav, PublicPage } from '../components/public/PublicChrome';
-import { btnGhost, btnLilac } from '../theme/publicUi';
+import { btnGhost, btnLilac, panel } from '../theme/publicUi';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { PublicNavAuth } from '../components/public/PublicNavAuth';
 import { analyzeAndEnrichFollows } from '../utils/followPatterns';
@@ -72,20 +72,24 @@ export default function UserProfilePage() {
 
   if (loading) {
     return (
-      <div className="vl flex min-h-screen items-center justify-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
-      </div>
+      <PublicPage>
+        <div className="flex flex-1 items-center justify-center">
+          <div className="h-12 w-12 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
+        </div>
+      </PublicPage>
     );
   }
 
   if (!userStats) {
     return (
-      <div className="vl flex min-h-screen flex-col items-center justify-center gap-5 p-4 text-center">
-        <h1 className="vl-display text-2xl font-semibold text-mist">{t('userProfile.notFoundTitle')}</h1>
-        <Link to="/" className={`${btnGhost} px-6 py-3`}>
-          {t('userProfile.backHome')}
-        </Link>
-      </div>
+      <PublicPage>
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 p-4 text-center">
+          <h1 className="vl-display text-2xl font-semibold text-mist">{t('userProfile.notFoundTitle')}</h1>
+          <Link to="/" className={`${btnGhost} px-6 py-3`}>
+            {t('userProfile.backHome')}
+          </Link>
+        </div>
+      </PublicPage>
     );
   }
 
@@ -108,50 +112,49 @@ export default function UserProfilePage() {
       </PublicNav>
 
       <main className="flex-1">
-        <Container width="full" className="py-8 sm:py-12 lg:px-10">
-          <div className="vl-rise flex flex-col gap-10">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-5">
+        <Container width="full" className="py-6 sm:py-10 lg:px-10">
+          <div className="vl-rise flex flex-col gap-8">
+            <section className={`${panel} overflow-hidden`}>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4 px-5 py-5 sm:px-7 sm:py-6">
                 <img
                   src={getTwitchAvatarUrl(userStats.avatar, 150)}
                   alt=""
-                  className="h-16 w-16 shrink-0 rounded-2xl bg-elevated object-cover ring-2 ring-line/80 sm:h-[4.5rem] sm:w-[4.5rem]"
+                  className="h-16 w-16 shrink-0 rounded-2xl bg-elevated object-cover ring-1 ring-line sm:h-20 sm:w-20"
                 />
-                <div className="min-w-0">
-                  <h1 className="vl-display truncate text-2xl font-semibold text-mist sm:text-3xl">{userStats.displayName}</h1>
-                  <p className="font-num text-sm text-shade sm:text-base">@{userStats.username}</p>
+                <div className="min-w-0 flex-1">
+                  <h1 className="vl-display truncate text-2xl font-semibold text-mist sm:text-[2rem]">{userStats.displayName}</h1>
+                  <p className="mt-1 font-mono text-sm text-shade">@{userStats.username}</p>
+                </div>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <Link
+                    to={`/user/${userStats.username}/history`}
+                    className={`${btnLilac} flex-1 text-sm sm:flex-none`}
+                  >
+                    {t('userProfile.participationHistory')}
+                    {winCount > 0 && (
+                      <span className="rounded bg-kick/20 px-1.5 font-num text-xs tabular-nums">{winCount}</span>
+                    )}
+                  </Link>
+                  <a
+                    href={`https://twitch.tv/${userStats.username}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${btnGhost} px-4 py-2.5 text-sm`}
+                  >
+                    Twitch ↗
+                  </a>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Link
-                  to={`/user/${userStats.username}/history`}
-                  className={`${btnLilac} text-sm`}
-                >
-                  {t('userProfile.participationHistory')}
-                  {winCount > 0 ? ` (${winCount})` : ''}
-                </Link>
-                <a
-                  href={`https://twitch.tv/${userStats.username}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${btnGhost} px-4 py-2.5 text-sm`}
-                >
-                  Twitch ↗
-                </a>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {board.map((cell) => (
-                <div
-                  key={cell.label}
-                  className="rounded-2xl border border-line/70 bg-elevated px-4 py-5 text-center shadow-sm transition-colors hover:border-line"
-                >
-                  <div className={`vl-display text-2xl font-semibold sm:text-[1.75rem] ${cell.color}`}>{cell.val}</div>
-                  <div className="mt-2 font-num text-[10px] uppercase tracking-[0.12em] text-shade sm:text-[11px]">{cell.label}</div>
-                </div>
-              ))}
-            </div>
+              <dl className="grid grid-cols-2 gap-px border-t border-line/70 bg-line/70 sm:grid-cols-3 lg:grid-cols-6">
+                {board.map((cell) => (
+                  <div key={cell.label} className="bg-plum px-5 py-4 sm:px-7">
+                    <dt className="truncate font-num text-[10px] uppercase tracking-[0.14em] text-shade">{cell.label}</dt>
+                    <dd className={`vl-display mt-1.5 text-2xl font-semibold tabular-nums ${cell.color}`}>{cell.val}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
 
             <section id="channels" className="scroll-mt-24">
               <UserFollowsExplorer

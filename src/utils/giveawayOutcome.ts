@@ -1,6 +1,6 @@
 export function giveawayOutcomeLabel(
   event: { status?: string; rerollReason?: string | null; wonAt?: string | Date },
-  t: (key: string, defaultVal?: string) => string,
+  t: (key: any, defaultVal?: any) => any,
 ): string {
   if (event.status === 'BLOCKED') return t('winnerModal.outcomeBlocked', 'Заблокирован');
   if (event.status === 'REROLLED') {

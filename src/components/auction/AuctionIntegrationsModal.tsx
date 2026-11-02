@@ -114,10 +114,8 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
       {/* Модалка */}
       <div className="vl-rise relative z-10 w-full max-w-xl rounded-xl border border-mist/[0.1] bg-plum p-6 shadow-2xl sm:p-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-mist/[0.07] pb-4">
-          <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-peach/15 text-peach">
-              <IconLink className="h-5 w-5" />
-            </span>
+          <div className="flex items-center gap-2.5">
+            <IconLink className="h-5 w-5 text-peach shrink-0" />
             <div>
               <h3 className="vl-display text-lg font-bold text-mist">{t('auction.integrationsTitle')}</h3>
               <p className="text-xs text-shade">{t('auction.integrationsSubtitle')}</p>

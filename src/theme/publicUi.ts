@@ -33,6 +33,10 @@ export const btnPrimary =
 export const btnPrimaryStatic =
   'inline-flex items-center justify-center gap-2 rounded-md bg-peach font-ui text-sm font-semibold text-white transition-colors hover:bg-kick-hover disabled:opacity-40';
 
+/** Фирменная кнопка входа через Twitch */
+export const btnTwitch =
+  'vl-hover inline-flex items-center justify-center gap-2 rounded-xl bg-[#9146FF] font-ui text-sm font-semibold text-white shadow-[0_4px_14px_rgba(145,70,255,0.35)] transition-all hover:bg-[#772CE8] active:scale-95 disabled:pointer-events-none disabled:opacity-40';
+
 /** Второстепенная кнопка: контур. */
 export const btnGhost =
   'vl-hover inline-flex items-center justify-center gap-2 rounded-md border border-line bg-transparent font-ui text-sm font-medium text-mist hover:border-kick/50 hover:bg-kick-soft disabled:pointer-events-none disabled:opacity-40';
@@ -62,4 +66,4 @@ export const ledgerValue = 'vl-display text-[2rem] font-semibold text-mist';
 
 export const cardTitle = 'vl-display text-[1.35rem] font-semibold text-mist';
 
-export const CONFETTI_COLORS = ['#3b82f6', '#2f6fe0', '#60a5fa', '#ef6b6b', '#f4f6f8', '#7e8794'];
+export const CONFETTI_COLORS = ['#2565ff', '#1b52e0', '#598bff', '#ef6b6b', '#f4f6f8', '#7e8794'];

@@ -6,7 +6,7 @@ const BASE = '#222228';
 /** Уже переразыгранные ячейки — плотный зелёный, ярче обводки. */
 const PAST = '#3dce62';
 /** Текущая ячейка. Не белая. */
-const CURRENT = '#3b82f6';
+const CURRENT = '#2565FF';
 const DPR_CAP = 1.5;
 const CHUNK = 3500;
 
@@ -23,10 +23,13 @@ export function PixelGridCanvas({ count, lockedIndex, revealed, onCell }: PixelG
   const onCellRef = useRef(onCell);
   onCellRef.current = onCell;
   const lockedRef = useRef(lockedIndex);
+  const revealedRef = useRef(revealed);
+  revealedRef.current = revealed;
   const paintHotRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     lockedRef.current = lockedIndex;
+    revealedRef.current = revealed;
     paintHotRef.current();
   }, [lockedIndex, revealed]);
 
@@ -65,10 +68,21 @@ export function PixelGridCanvas({ count, lockedIndex, revealed, onCell }: PixelG
 
     const paintHot = () => {
       const locked = lockedRef.current ?? -1;
-      if (shownLocked >= 0 && shownLocked !== locked && past.indexOf(shownLocked) === -1) past.push(shownLocked);
+      const isRev = revealedRef.current;
+
+      // Добавляем в past (зелёный цвет) только если победитель действительно был раскрыт/подтверждён
+      if (isRev && shownLocked >= 0 && shownLocked !== locked && past.indexOf(shownLocked) === -1) {
+        past.push(shownLocked);
+      }
       for (let i = 0; i < past.length; i++) {
         if (past[i] !== locked) paintIndex(past[i], PAST);
       }
+
+      // Если клик сбросился (ошибка сервера), перерисовываем ячейку обратно в базовый цвет
+      if (locked < 0 && !isRev && shownLocked >= 0) {
+        paintRange(shownLocked, shownLocked + 1);
+      }
+
       shownLocked = locked;
       if (locked >= 0) paintIndex(locked, CURRENT);
     };

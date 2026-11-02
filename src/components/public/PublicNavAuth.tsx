@@ -5,7 +5,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useViewerAuthStore } from '../../store/viewerAuthStore';
 import { viewerAuthApi } from '../../api/viewerAuth.api';
 import { getTwitchAvatarUrl } from '../../utils/avatar';
-import { btnPrimary } from '../../theme/publicUi';
+import { btnTwitch } from '../../theme/publicUi';
 
 function TwitchGlyph() {
   return (
@@ -99,7 +99,7 @@ export function PublicNavAuth() {
     <button
       type="button"
       onClick={() => viewerAuthApi.login()}
-      className={`${btnPrimary} px-4 py-2 text-xs font-bold shadow-md shadow-peach/20`}
+      className={`${btnTwitch} px-4 py-2 text-xs font-bold`}
     >
       <TwitchGlyph />
       <span>{t('public.loginTwitch')}</span>

@@ -11,7 +11,6 @@ import { getErrorMessage } from '../utils/errors';
 import {
   fetchUsdRubRate,
   formatMoney,
-  inSpan,
   loadUsdRubRate,
   parseMoney,
   rangedDeposit,
@@ -25,7 +24,7 @@ import {
   type WithdrawWho,
 } from '../utils/depositLedger';
 
-type Filter = 'all' | 'sitting' | 'plus' | 'even';
+type Filter = 'all' | 'plus' | 'minus';
 
 export interface Draft {
   winnerId: string | null;
@@ -60,13 +59,11 @@ export default function DepositStatsPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [countStreamer, setCountStreamer] = useState(true);
   const [wizard, setWizard] = useState<{ nick: string; winnerId: string | null } | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [follow, setFollow] = useState<
     | null
-    | { caseId: string; kind: 'topup' }
-    | { caseId: string; kind: 'withdraw'; who: WithdrawWho | null }
+    | { caseId: string; kind: 'topup' | 'withdraw'; currency: DepositCurrency }
   >(null);
 
   useEffect(() => {
@@ -115,14 +112,13 @@ export default function DepositStatsPage() {
   const visible = useMemo(() => {
     return cases.filter((item) => {
       const put = rangedIn(item, span.from, span.to);
-      const out = rangedOut(item, countStreamer, span.from, span.to);
+      const out = rangedOut(item, true, span.from, span.to);
       if ((span.from || span.to) && put === 0 && out === 0) return false;
-      if (filter === 'sitting') return out < put;
       if (filter === 'plus') return out > put;
-      if (filter === 'even') return out > 0 && out === put;
+      if (filter === 'minus') return out < put;
       return true;
     });
-  }, [cases, filter, countStreamer, span]);
+  }, [cases, filter, span]);
 
   const totals = useMemo(() => {
     let deposit = 0;
@@ -132,11 +128,11 @@ export default function DepositStatsPage() {
       if (item.currency === 'USD' && usdRate <= 0) continue;
       deposit += toRub(rangedDeposit(item, span.from, span.to), item.currency, usdRate);
       topups += toRub(rangedTopups(item, span.from, span.to), item.currency, usdRate);
-      out += toRub(rangedOut(item, countStreamer, span.from, span.to), item.currency, usdRate);
+      out += toRub(rangedOut(item, true, span.from, span.to), item.currency, usdRate);
     }
     const put = deposit + topups;
     return { deposit, topups, put, out, sitting: Math.max(0, put - out), plus: out - put };
-  }, [cases, usdRate, countStreamer, span]);
+  }, [cases, usdRate, span]);
 
   const bySite = useMemo(() => {
     const map = new Map<string, { put: number; out: number }>();
@@ -145,11 +141,11 @@ export default function DepositStatsPage() {
       const key = item.site.trim() || t('depositStats.noSite');
       const row = map.get(key) ?? { put: 0, out: 0 };
       row.put += toRub(rangedIn(item, span.from, span.to), item.currency, usdRate);
-      row.out += toRub(rangedOut(item, countStreamer, span.from, span.to), item.currency, usdRate);
+      row.out += toRub(rangedOut(item, true, span.from, span.to), item.currency, usdRate);
       map.set(key, row);
     }
     return [...map.entries()].sort((a, b) => b[1].put - a[1].put);
-  }, [visible, countStreamer, usdRate, span, t]);
+  }, [visible, usdRate, span, t]);
 
   const maxSite = bySite.reduce((max, [, row]) => Math.max(max, row.put), 0);
 
@@ -178,15 +174,19 @@ export default function DepositStatsPage() {
 
   return (
     <div className="vl-scroll h-full overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-12">
-          <h1 className="vl-display text-3xl font-semibold text-mist">{t('depositStats.title')}</h1>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-baseline gap-3">
+            <h1 className="vl-display text-3xl font-semibold text-mist">{t('depositStats.title')}</h1>
+            <span className="font-num text-lg font-semibold tabular-nums text-shade">{cases.length}</span>
+          </div>
           <button type="button" onClick={() => setWizard({ nick: '', winnerId: null })} className={`${btnLaunch} !w-auto px-6`}>
             {t('depositStats.add')}
           </button>
         </div>
 
-        <div className={`${glassPanel} grid grid-cols-2 gap-px overflow-hidden bg-line/60 sm:grid-cols-3 lg:col-span-12 lg:grid-cols-6`}>
+        {/* 6 стат-карточек как в оригинале */}
+        <div className={`${glassPanel} grid grid-cols-2 gap-px overflow-hidden bg-line/60 sm:grid-cols-3 lg:grid-cols-6`}>
           <Stat label={t('depositStats.deposited')} value={formatMoney(totals.deposit, 'RUB')} />
           <Stat label={t('depositStats.topups')} value={formatMoney(totals.topups, 'RUB')} />
           <Stat label={t('depositStats.putIn')} value={formatMoney(totals.put, 'RUB')} />
@@ -199,52 +199,23 @@ export default function DepositStatsPage() {
           />
         </div>
 
-        <aside className={`${glassPanel} flex flex-col gap-5 p-4 lg:col-span-4`}>
-          <div className="flex flex-col gap-3">
-            {hasUsd && (
-              <label className="flex items-center gap-2 text-sm text-haze">
-                <span className="shrink-0">{t('depositStats.rate')}</span>
-                <input
-                  inputMode="decimal"
-                  value={rateText}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setRateText(next);
-                    const parsed = parseMoney(next);
-                    if (parsed != null) saveUsdRubRate(parsed);
-                  }}
-                  placeholder="0"
-                  className="w-full rounded-md border border-line bg-veil/70 px-3 py-2 font-num text-sm text-mist outline-none"
-                />
-                <span>₽</span>
-              </label>
-            )}
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-haze">
-              <input
-                type="checkbox"
-                checked={countStreamer}
-                onChange={(e) => setCountStreamer(e.target.checked)}
-                className="h-4 w-4 accent-[#3b82f6]"
-              />
-              {t('depositStats.countStreamer')}
-            </label>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
+        {/* Панель фильтров и периодов */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Фильтры: Все, В плюсе, В минусе */}
+          <div className="flex flex-wrap gap-2">
             {(
               [
                 ['all', 'depositStats.filterAll'],
-                ['sitting', 'depositStats.filterSitting'],
                 ['plus', 'depositStats.filterPlus'],
-                ['even', 'depositStats.filterEven'],
+                ['minus', 'depositStats.filterMinus'],
               ] as const
             ).map(([id, key]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setFilter(id)}
-                className={`rounded-md px-3 py-2 text-sm ${
-                  filter === id ? 'bg-kick text-white' : 'bg-veil/70 text-shade hover:text-mist'
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  filter === id ? 'bg-peach text-white' : 'border border-line/60 bg-veil/60 text-haze hover:text-mist'
                 }`}
               >
                 {t(key)}
@@ -252,7 +223,8 @@ export default function DepositStatsPage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          {/* Периоды и календарь */}
+          <div className="flex flex-wrap items-center gap-2">
             {(
               [
                 ['all', 'depositStats.periodAll', '', ''],
@@ -270,67 +242,96 @@ export default function DepositStatsPage() {
                     setFrom(start);
                     setTo(end);
                   }}
-                  className={`rounded-md px-3 py-2 text-sm ${
-                    active ? 'bg-kick text-white' : 'bg-veil/70 text-shade hover:text-mist'
+                  className={`rounded-full px-3 py-1 font-num text-xs transition-colors ${
+                    active ? 'bg-peach text-white' : 'border border-line/60 bg-veil/60 text-shade hover:text-mist'
                   }`}
                 >
                   {t(key)}
                 </button>
               );
             })}
-          </div>
 
-          <div className="grid grid-cols-1 gap-2">
-            <label className="flex items-center justify-between gap-2 text-sm text-haze">
-              <span>{t('depositStats.from')}</span>
+            <div className="flex items-center gap-1.5 rounded-full border border-line/60 bg-veil/60 px-3 py-1 font-num text-xs text-haze">
               <input
                 type="date"
                 value={from}
+                aria-label={t('depositStats.from')}
                 onChange={(e) => setFrom(e.target.value)}
-                className="rounded-md border border-line bg-veil/70 px-3 py-1.5 font-num text-sm text-mist outline-none [color-scheme:dark]"
+                className="bg-transparent text-xs text-mist outline-none [color-scheme:dark]"
               />
-            </label>
-            <label className="flex items-center justify-between gap-2 text-sm text-haze">
-              <span>{t('depositStats.to')}</span>
+              <span className="text-shade">—</span>
               <input
                 type="date"
                 value={to}
+                aria-label={t('depositStats.to')}
                 onChange={(e) => setTo(e.target.value)}
-                className="rounded-md border border-line bg-veil/70 px-3 py-1.5 font-num text-sm text-mist outline-none [color-scheme:dark]"
+                className="bg-transparent text-xs text-mist outline-none [color-scheme:dark]"
               />
-            </label>
+            </div>
           </div>
-          {hasUsd && usdRate <= 0 && <p className="text-sm text-shade">{t('depositStats.rateMissing')}</p>}
-        </aside>
 
-        <section className={`${glassPanel} flex flex-col p-5 lg:col-span-8`}>
-          <h2 className="mb-4 text-sm font-medium text-haze">{t('depositStats.bySite')}</h2>
-          {bySite.length === 0 ? (
-            <p className="flex flex-1 items-center justify-center text-sm text-shade">{t('depositStats.empty')}</p>
-          ) : (
-            <div className="flex flex-col gap-4">
+          {/* Курс доллара к рублю */}
+          {hasUsd && (
+            <div className="flex items-center gap-2 text-xs text-haze">
+              <span className="font-num uppercase tracking-wider text-shade">{t('depositStats.rate')}</span>
+              <span className="flex items-center gap-1 font-num">
+                <input
+                  inputMode="decimal"
+                  value={rateText}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setRateText(next);
+                    const parsed = parseMoney(next);
+                    if (parsed != null) saveUsdRubRate(parsed);
+                  }}
+                  placeholder="0"
+                  className="w-20 rounded-md border border-line bg-veil/70 px-2 py-1 text-right text-mist outline-none focus:border-peach"
+                />
+                <span className="text-shade">₽</span>
+              </span>
+              {usdRate <= 0 && <span className="text-xs text-rose">{t('depositStats.rateMissing')}</span>}
+            </div>
+          )}
+        </div>
+
+        {/* ПО САЙТАМ (сверху записей) */}
+        {bySite.length > 0 && (
+          <section className={`${glassPanel} p-5`}>
+            <h2 className="mb-4 text-sm font-medium text-haze">{t('depositStats.bySite')}</h2>
+            <div className="flex flex-col gap-3">
               {bySite.map(([site, row]) => (
                 <div key={site}>
                   <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
                     <span className="truncate font-medium text-mist">{site}</span>
                     <span className="shrink-0 font-num tabular-nums text-haze">
-                      {formatMoney(row.out, 'RUB')} / {formatMoney(row.put, 'RUB')}
+                      <span className={row.out > row.put ? 'text-mint' : 'text-mist'}>
+                        {formatMoney(row.out, 'RUB')}
+                      </span>
+                      <span className="mx-1 text-shade">/</span>
+                      {formatMoney(row.put, 'RUB')}
                     </span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-md bg-mist/10">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-veil">
                     <div
-                      className="h-full rounded-md bg-peach"
+                      className="h-full rounded-full bg-peach"
                       style={{ width: `${maxSite > 0 ? Math.max(6, (row.put / maxSite) * 100) : 0}%` }}
                     />
                   </div>
                 </div>
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
-        <section className="flex flex-col gap-3 lg:col-span-12">
-          <h2 className="text-sm font-medium text-haze">{t('depositStats.records')}</h2>
+        {/* ЗАПИСИ (отдельные карточки как в оригинальном прототипе) */}
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-medium text-haze">{t('depositStats.records')}</h2>
+            <span className="rounded-full border border-line px-2.5 py-0.5 font-num text-xs tabular-nums text-shade">
+              {visible.length}
+            </span>
+          </div>
+
           {visible.length === 0 ? (
             <p className={`${glassNested} px-5 py-10 text-center text-sm text-shade`}>
               {cases.length > 0 ? t('depositStats.emptyPeriod') : t('depositStats.empty')}
@@ -338,40 +339,107 @@ export default function DepositStatsPage() {
           ) : (
             visible.map((item) => {
               const put = rangedIn(item, span.from, span.to);
-              const out = rangedOut(item, countStreamer, span.from, span.to);
-              const who = statusLabel(item, countStreamer, span.from, span.to, t);
+              const out = rangedOut(item, true, span.from, span.to);
               const when = format(new Date(item.createdAt), 'd MMM yyyy', { locale: dfLocale });
+              const hasTopups = item.topups && item.topups.length > 0;
+
               return (
-                <article key={item.id} className={`${glassNested} flex flex-col gap-3 p-4 sm:flex-row sm:items-center`}>
+                <article
+                  key={item.id}
+                  className={`${glassNested} relative group flex flex-col gap-3 p-4 hover:border-line hover:z-30 transition-colors sm:flex-row sm:items-center sm:justify-between`}
+                >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-base font-medium text-mist">{item.nick || '—'}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-base font-medium text-mist">{item.nick || '—'}</span>
+                      <span className="rounded-md border border-line-soft bg-veil/70 px-2 py-0.5 font-num text-[11px] text-haze">
+                        {item.site || t('depositStats.noSite')}
+                      </span>
+                    </div>
                     <p className="mt-0.5 truncate text-sm text-shade">
                       {when}
-                      {' · '}
-                      {item.site || t('depositStats.noSite')}
-                      {' · '}
-                      {who}
                     </p>
                     {item.note && <p className="mt-1 text-sm text-haze">{item.note}</p>}
                   </div>
-                  <div className="font-num text-sm tabular-nums text-haze sm:text-right">
-                    <div>{formatMoney(put, item.currency)}</div>
-                    <div className={out > put ? 'text-mint' : 'text-mist'}>{formatMoney(out, item.currency)}</div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" className={`${btnQuiet} px-3 py-1.5`} onClick={() => setFollow({ caseId: item.id, kind: 'topup' })}>
-                      {t('depositStats.addTopup')}
-                    </button>
-                    <button
-                      type="button"
-                      className={`${btnQuiet} px-3 py-1.5`}
-                      onClick={() => setFollow({ caseId: item.id, kind: 'withdraw', who: null })}
-                    >
-                      {t('depositStats.addWithdraw')}
-                    </button>
-                    <button type="button" className={`${btnQuiet} px-3 py-1.5 text-rose`} onClick={() => setDeleteId(item.id)}>
-                      {t('depositStats.delete')}
-                    </button>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 sm:justify-end">
+                    {/* Суммы и hover-окно деталей додепов */}
+                    <div className="relative group/dep font-num text-sm tabular-nums sm:text-right">
+                      <div className="flex items-center gap-1.5 cursor-pointer sm:justify-end">
+                        <span className="text-xs text-shade hover:text-mist transition-colors">
+                          {formatMoney(put, item.currency)}
+                        </span>
+                        {hasTopups && (
+                          <span className="inline-flex items-center rounded bg-kick/15 px-1.5 py-0.5 font-num text-[10px] font-semibold text-lilac hover:bg-kick/25 transition-colors">
+                            +{item.topups.length} {item.topups.length === 1 ? 'додеп' : 'додепа'}
+                          </span>
+                        )}
+                      </div>
+                      <div className={`font-semibold ${out > put ? 'text-mint' : out < put ? 'text-rose' : 'text-mist'}`}>
+                        {formatMoney(out, item.currency)}
+                      </div>
+
+                      {/* Всплывающее Hover-окно детализации депов */}
+                      <div className="pointer-events-none invisible group-hover/dep:visible group-hover/dep:pointer-events-auto absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-line bg-plum p-4 shadow-[0_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-md opacity-0 group-hover/dep:opacity-100 transition-all duration-150">
+                        <div className="flex items-center justify-between border-b border-line/60 pb-2">
+                          <span className="font-ui text-xs font-semibold text-mist">Детализация депа</span>
+                          <span className="font-num text-[11px] text-shade">{item.currency}</span>
+                        </div>
+                        <div className="mt-2.5 flex flex-col gap-1.5 font-num text-xs">
+                          <div className="flex items-center justify-between text-haze">
+                            <span>Первый деп:</span>
+                            <span className="font-semibold text-mist">{formatMoney(item.deposit, item.currency)}</span>
+                          </div>
+                          {item.topups.map((t, idx) => (
+                            <div key={t.id || idx} className="flex items-center justify-between text-lilac">
+                              <span>Додеп #{idx + 1}:</span>
+                              <span className="font-semibold">+{formatMoney(t.amount, item.currency)}</span>
+                            </div>
+                          ))}
+                          <div className="mt-1 flex items-center justify-between border-t border-line/50 pt-1.5 text-mist">
+                            <span className="font-semibold">Всего зашло:</span>
+                            <span className="font-bold text-mist">{formatMoney(put, item.currency)}</span>
+                          </div>
+                          {item.withdrawals.length > 0 && (
+                            <div className="flex items-center justify-between text-mint">
+                              <span>Выведено:</span>
+                              <span className="font-bold">+{formatMoney(out, item.currency)}</span>
+                            </div>
+                          )}
+                          <div className="flex items-center justify-between border-t border-line/50 pt-1.5 text-xs font-bold">
+                            <span>Итог:</span>
+                            <span className={out > put ? 'text-mint' : out < put ? 'text-rose' : 'text-mist'}>
+                              {out >= put
+                                ? `+${formatMoney(out - put, item.currency)}`
+                                : `-${formatMoney(put - out, item.currency)}`}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className={`${btnQuiet} px-3 py-1.5 text-xs`}
+                        onClick={() => setFollow({ caseId: item.id, kind: 'topup', currency: item.currency })}
+                      >
+                        {t('depositStats.addTopup')}
+                      </button>
+                      <button
+                        type="button"
+                        className={`${btnQuiet} px-3 py-1.5 text-xs`}
+                        onClick={() => setFollow({ caseId: item.id, kind: 'withdraw', currency: item.currency })}
+                      >
+                        {t('depositStats.addWithdraw')}
+                      </button>
+                      <button
+                        type="button"
+                        className={`${btnQuiet} px-3 py-1.5 text-xs text-rose hover:border-rose/40 hover:bg-rose/10`}
+                        onClick={() => setDeleteId(item.id)}
+                      >
+                        {t('depositStats.delete')}
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
@@ -387,17 +455,13 @@ export default function DepositStatsPage() {
       {follow && (
         <FollowUp
           kind={follow.kind}
-          who={follow.kind === 'withdraw' ? follow.who : null}
-          onWho={(who) => setFollow({ ...follow, kind: 'withdraw', who })}
+          currency={follow.currency}
           onClose={() => setFollow(null)}
           onAmount={(amount) => {
             const body =
               follow.kind === 'topup'
                 ? { addTopup: amount }
-                : follow.who
-                  ? { addWithdrawal: { amount, who: follow.who } }
-                  : null;
-            if (!body) return;
+                : { addWithdrawal: { amount, who: 'winner' as const } };
             void depositsApi
               .patch(follow.caseId, body)
               .then(applySaved)
@@ -428,23 +492,6 @@ export default function DepositStatsPage() {
   );
 }
 
-function statusLabel(
-  item: DepositCase,
-  countStreamer: boolean,
-  from: string,
-  to: string,
-  t: (key: string) => string,
-): string {
-  const out = rangedOut(item, countStreamer, from, to);
-  if (out <= 0) return t('depositStats.still');
-  const rows = item.withdrawals.filter((row) => inSpan(row.at || item.createdAt, from, to));
-  const winners = rows.some((row) => row.who === 'winner');
-  const streamer = countStreamer && rows.some((row) => row.who === 'streamer');
-  if (winners && streamer) return t('depositStats.bothOut');
-  if (streamer) return t('depositStats.streamerOut');
-  return t('depositStats.winnerOut');
-}
-
 function ymd(offsetDays: number): string {
   const date = new Date();
   date.setDate(date.getDate() + offsetDays);
@@ -456,9 +503,9 @@ function ymd(offsetDays: number): string {
 function Stat({ label, value, tone = 'mist' }: { label: string; value: string; tone?: 'mist' | 'mint' | 'rose' }) {
   const color = tone === 'mint' ? 'text-mint' : tone === 'rose' ? 'text-rose' : 'text-mist';
   return (
-    <div className="bg-plum px-4 py-4">
-      <div className="text-[11px] uppercase tracking-[0.14em] text-shade">{label}</div>
-      <div className={`mt-1 font-num text-lg tabular-nums ${color}`}>{value}</div>
+    <div className="flex flex-col gap-1 bg-plum p-4 sm:p-5">
+      <span className="truncate font-num text-[11px] uppercase tracking-[0.12em] text-shade">{label}</span>
+      <span className={`font-num text-xl sm:text-2xl font-semibold tabular-nums ${color}`}>{value}</span>
     </div>
   );
 }
@@ -487,7 +534,6 @@ export function DepositWizard({
   const [depositText, setDepositText] = useState('');
   const [topupText, setTopupText] = useState('');
   const [withdrawText, setWithdrawText] = useState('');
-  const [withdrawWho, setWithdrawWho] = useState<WithdrawWho>('winner');
   const depositAmount = parseMoney(depositText);
   const topupAmount = parseMoney(topupText);
   const withdrawAmount = parseMoney(withdrawText);
@@ -499,7 +545,7 @@ export function DepositWizard({
   };
   const addWithdraw = () => {
     if (withdrawAmount == null) return;
-    setDraft({ ...draft, withdrawals: [...draft.withdrawals, { amount: withdrawAmount, who: withdrawWho }] });
+    setDraft({ ...draft, withdrawals: [...draft.withdrawals, { amount: withdrawAmount, who: 'winner' }] });
     setWithdrawText('');
   };
 
@@ -609,7 +655,7 @@ export function DepositWizard({
               {draft.withdrawals.map((row, index) => (
                 <div key={`out-${index}`} className="flex items-center justify-between gap-2 text-sm text-mist">
                   <span className="font-num">
-                    {formatMoney(row.amount, draft.currency)} · {row.who === 'winner' ? t('depositStats.whoWinner') : t('depositStats.whoStreamer')}
+                    {formatMoney(row.amount, draft.currency)}
                   </span>
                   <button
                     type="button"
@@ -620,22 +666,6 @@ export function DepositWizard({
                   </button>
                 </div>
               ))}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setWithdrawWho('winner')}
-                  className={`rounded-lg border px-3 py-2 text-sm ${withdrawWho === 'winner' ? 'border-kick bg-kick-soft text-mist' : 'border-line text-haze'}`}
-                >
-                  {t('depositStats.whoWinner')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWithdrawWho('streamer')}
-                  className={`rounded-lg border px-3 py-2 text-sm ${withdrawWho === 'streamer' ? 'border-kick bg-kick-soft text-mist' : 'border-line text-haze'}`}
-                >
-                  {t('depositStats.whoStreamer')}
-                </button>
-              </div>
               <div className="flex gap-2">
                 <input
                   inputMode="decimal"
@@ -687,66 +717,60 @@ export function DepositWizard({
   );
 }
 
-function Choice({ yes, no, onYes, onNo }: { yes: string; no: string; onYes: () => void; onNo: () => void }) {
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      <button type="button" onClick={onYes} className="rounded-2xl bg-peach px-4 py-6 text-base font-semibold text-dusk">
-        {yes}
-      </button>
-      <button type="button" onClick={onNo} className="rounded-2xl border border-mist/10 px-4 py-6 text-base font-medium text-haze">
-        {no}
-      </button>
-    </div>
-  );
-}
-
 export function FollowUp({
   kind,
-  who,
-  onWho,
+  currency,
   onAmount,
   onClose,
 }: {
   kind: 'topup' | 'withdraw';
-  who: WithdrawWho | null;
-  onWho: (who: WithdrawWho) => void;
+  currency: DepositCurrency;
   onAmount: (amount: number) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
   const amount = parseMoney(text);
-  const askWho = kind === 'withdraw' && !who;
+  const symbol = currency === 'RUB' ? '₽' : '$';
 
   return createPortal(
     <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
-      <div className={`${glassPanel} w-full max-w-xl p-8`} onClick={(e) => e.stopPropagation()}>
-        <p className="vl-display text-3xl font-semibold text-mist">
-          {askWho ? t('depositStats.whoQ') : kind === 'topup' ? t('depositStats.topupAmountQ') : t('depositStats.withdrawAmountQ')}
-        </p>
-        <div className="mt-6">
-          {askWho ? (
-            <Choice yes={t('depositStats.whoWinner')} no={t('depositStats.whoStreamer')} onYes={() => onWho('winner')} onNo={() => onWho('streamer')} />
-          ) : (
-            <input
-              autoFocus
-              inputMode="decimal"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={t('depositStats.amountPh')}
-              className={`${inputDashboard} font-num text-2xl`}
-            />
-          )}
+      <div className={`${glassPanel} w-full max-w-md p-6 sm:p-8`} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="vl-display text-2xl font-semibold text-mist">
+            {kind === 'topup' ? t('depositStats.topupAmountQ') : t('depositStats.withdrawAmountQ')}
+          </p>
+          <span className="rounded-md border border-line bg-veil/80 px-2 py-1 font-num text-xs font-semibold text-haze">
+            {currency} ({symbol})
+          </span>
         </div>
+
+        <div className="relative mt-6 flex items-center">
+          <input
+            autoFocus
+            inputMode="decimal"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={currency === 'RUB' ? '1 000' : '100'}
+            className={`${inputDashboard} font-num text-2xl pr-10`}
+          />
+          <span className="pointer-events-none absolute right-4 font-num text-xl font-bold text-shade">
+            {symbol}
+          </span>
+        </div>
+
         <div className="mt-6 flex justify-between">
           <button type="button" className={`${btnQuiet} px-4 py-2`} onClick={onClose}>
             {t('common.cancel')}
           </button>
-          {!askWho && (
-            <button type="button" disabled={amount == null} className={`${btnLaunch} w-auto px-5`} onClick={() => amount != null && onAmount(amount)}>
-              {t('depositStats.save')}
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={amount == null}
+            className={`${btnLaunch} w-auto px-5`}
+            onClick={() => amount != null && onAmount(amount)}
+          >
+            {t('depositStats.save')}
+          </button>
         </div>
       </div>
     </div>,

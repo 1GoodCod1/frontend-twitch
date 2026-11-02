@@ -72,6 +72,7 @@ function documentTitleFor(pathname: string, streamerName: string, t: (key: strin
   const profile = pathname.match(/^\/user\/([^/]+)\/?$/);
   if (profile) return decodeURIComponent(profile[1]);
   if (pathname === '/viewer/dashboard') return t('viewerDashboard.title');
+  if (pathname.startsWith('/fairness/')) return 'Честность розыгрыша — VibeLoot';
   if (pathname === '/auth/callback' || pathname === '/viewer/callback') return t('app.redirecting');
   return t('notFound.title');
 }
@@ -226,6 +227,7 @@ function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/viewer/callback" element={<ViewerCallback />} />
           <Route path="/viewer/dashboard" element={<ViewerDashboardPage />} />
+          <Route path="/fairness/:giveawayId" element={<Navigate to="/" replace />} />
           <Route path="/user/:username/follows" element={<UserFollowsLegacyRedirect />} />
           <Route path="/user/:username/history" element={<UserWinHistoryPage />} />
           <Route

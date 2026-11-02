@@ -56,11 +56,9 @@ export function PublicWinnerResponsePanel({ drawState, active }: PublicWinnerRes
     <div className="flex h-full min-h-0 flex-1 flex-col bg-veil/40">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-mist/[0.08] px-5 py-3.5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="grid h-7 w-7 place-items-center rounded-lg bg-peach/15 text-peach">
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-            </svg>
-          </div>
+          <svg className="h-4 w-4 shrink-0 text-peach" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+          </svg>
           <h3 className="truncate text-sm font-semibold text-mist">{t('publicGiveaway.responseHeading')}</h3>
         </div>
         <WinnerModalTimer
@@ -74,13 +72,10 @@ export function PublicWinnerResponsePanel({ drawState, active }: PublicWinnerRes
 
       <div className="vl-scroll min-h-0 flex-1 overflow-y-auto p-4">
         {!hasResponse ? (
-          <div className="flex h-full min-h-[16rem] flex-col items-center justify-center gap-3.5 px-4 text-center">
-            <div className="relative grid h-16 w-16 place-items-center rounded-2xl border border-peach/30 bg-peach/10 text-peach shadow-[0_0_24px_-6px_rgba(59,130,246,0.35)]">
-              <span className="absolute inset-0 rounded-2xl bg-peach/20 animate-ping opacity-30" />
-              <svg className="h-8 w-8 text-peach" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-              </svg>
-            </div>
+          <div className="flex h-full min-h-[16rem] flex-col items-center justify-center gap-3 px-4 text-center">
+            <svg className="h-9 w-9 text-peach" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
             <p className="text-sm font-medium text-mist">Ожидание сообщения в чате...</p>
           </div>
         ) : (

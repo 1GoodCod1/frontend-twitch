@@ -79,8 +79,9 @@ const WinnerResponsePage = () => {
 
   if (loading) {
     return (
-      <div className="vl flex min-h-screen items-center justify-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
+      <div className="vl relative flex min-h-screen items-center justify-center overflow-hidden">
+        <PublicBackdrop />
+        <div className="relative z-10 h-12 w-12 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
       </div>
     );
   }

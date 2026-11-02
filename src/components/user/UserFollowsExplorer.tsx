@@ -10,12 +10,10 @@ import type {
 
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className={`${panel} vl-rise flex flex-col items-center gap-4 py-16`}>
-      <span className="grid h-14 w-14 place-items-center rounded-full bg-lilac/12 text-lilac">
-        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-      </span>
+    <div className={`${panel} vl-rise flex flex-col items-center gap-3 py-16`}>
+      <svg className="h-8 w-8 text-peach" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
       <p className="mx-auto max-w-xs text-center text-sm text-shade">{message}</p>
     </div>
   );
@@ -107,7 +105,7 @@ export function UserFollowsExplorer({ enriched, analytics, isLoading, error }: P
   };
 
   const arrow =
-    'grid h-10 w-10 place-items-center rounded-full border border-mist/[0.08] text-haze transition-colors hover:border-mist/20 hover:text-mist disabled:opacity-25';
+    'grid h-10 w-10 place-items-center rounded-lg border border-line/70 text-haze transition-colors hover:border-kick/50 hover:text-mist disabled:opacity-25';
 
   if (isLoading) {
     return <FollowedChannelsGrid isLoading edges={[]} />;
@@ -125,82 +123,89 @@ export function UserFollowsExplorer({ enriched, analytics, isLoading, error }: P
     );
   }
 
+  const filters = [
+    ['all', isRu ? 'Все' : 'All', totalCount, 'bg-peach text-plum'],
+    ['rapid', isRu ? 'Серии' : 'Rapid', analytics.rapidFollowsCount, 'bg-amber-400 text-plum'],
+    ['veterans', isRu ? 'Ветераны (1+ год)' : 'Veterans (1y+)', null, 'bg-peach text-dusk'],
+    ['recent', isRu ? 'Свежие (< 1 мес)' : 'Recent (< 1m)', null, 'bg-teal-500 text-plum'],
+  ] as const;
+
   return (
-    <div className="space-y-6">
-      {analytics.totalFollows > 1 && (
-        <div className="grid gap-4 lg:grid-cols-[minmax(11rem,14rem)_1fr]">
-          <div className="flex flex-col justify-center rounded-2xl border border-line/70 bg-plum p-5 shadow-sm font-num">
-            <p className="text-xs font-semibold text-shade sm:text-sm">{isRu ? 'Средняя пауза' : 'Average gap'}</p>
-            <p className="mt-2 text-3xl font-black tabular-nums text-peach sm:text-[2rem]">
-              ~{analytics.averageGapDays}
-            </p>
-            <p className="text-sm text-haze">{isRu ? 'дней между шагами' : 'days between steps'}</p>
-            <p className="mt-3 text-xs leading-relaxed text-shade">
-              {isRu
-                ? `${analytics.gapCount} интервалов · ${analytics.totalFollows} каналов`
-                : `${analytics.gapCount} gaps · ${analytics.totalFollows} channels`}
-            </p>
+    <div className="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)]">
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-[86px] lg:max-h-[calc(100vh-102px)] lg:overflow-y-auto lg:pr-1 vl-scroll">
+        <div className={`${panel} p-2`}>
+          <div className="flex flex-wrap gap-1 font-num text-sm lg:flex-col" role="radiogroup">
+            {filters.map(([key, label, count, activeCls]) => {
+              const active = filterType === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setFilterType(key)}
+                  className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left font-semibold transition-colors ${
+                    active ? `${activeCls} shadow-sm` : 'text-haze hover:bg-mist/[0.05] hover:text-mist'
+                  }`}
+                >
+                  <span className="truncate">{label}</span>
+                  {count !== null && (
+                    <span className={`shrink-0 tabular-nums ${active ? 'opacity-70' : 'text-shade'}`}>{count}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-
-          <div className="rounded-2xl border border-line/70 bg-plum p-5 shadow-sm">
-            <p className="font-ui text-xs font-semibold uppercase tracking-[0.14em] text-shade">
-              {isRu ? 'Примеры по каналам' : 'Examples by channel'}
-            </p>
-            <div className="mt-4 flex flex-col gap-3">
-              {analytics.patternReport.sections.map((section) => (
-                <PatternSection key={section.id} section={section} />
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/50 pb-5 font-num text-sm">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              ['all', isRu ? `Все (${totalCount})` : `All (${totalCount})`, 'bg-peach text-plum'],
-              ['rapid', isRu ? `Серии (${analytics.rapidFollowsCount})` : `Rapid (${analytics.rapidFollowsCount})`, 'bg-amber-400 text-plum'],
-              ['veterans', isRu ? 'Ветераны (1+ год)' : 'Veterans (1y+)', 'bg-peach text-dusk'],
-              ['recent', isRu ? 'Свежие (< 1 мес)' : 'Recent (< 1m)', 'bg-teal-500 text-plum'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilterType(key)}
-              className={`rounded-xl px-3.5 py-2 font-semibold transition-colors ${
-                filterType === key
-                  ? `${key === 'all' ? 'bg-peach text-plum' : key === 'rapid' ? 'bg-amber-400 text-plum' : key === 'veterans' ? 'bg-peach text-dusk' : 'bg-teal-500 text-plum'} shadow-sm`
-                  : 'bg-mist/[0.05] text-haze hover:bg-mist/[0.09] hover:text-mist'
-              }`}
+          <div className="mt-2 flex items-center gap-2 border-t border-line/60 px-1 pt-2 font-num text-sm">
+            <select
+              value={sortType}
+              onChange={(e) => setSortType(e.target.value as SortType)}
+              className="min-w-0 flex-1 cursor-pointer rounded-lg border border-line/70 bg-veil/60 px-2.5 py-1.5 text-xs text-mist outline-none focus:border-peach/40"
             >
-              {label}
+              <option value="newest">{isRu ? 'Сначала новые' : 'Newest first'}</option>
+              <option value="oldest">{isRu ? 'Сначала старые' : 'Oldest first'}</option>
+              <option value="gap_asc">{isRu ? 'По минимальной паузе' : 'Smallest gap first'}</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setShowExactDuration(!showExactDuration)}
+              className="shrink-0 rounded-lg border border-line/70 px-2.5 py-1.5 text-xs text-shade transition-colors hover:border-line hover:text-mist"
+            >
+              {showExactDuration ? (isRu ? 'Детальный' : 'Detailed') : isRu ? 'Компактный' : 'Compact'}
             </button>
-          ))}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <select
-            value={sortType}
-            onChange={(e) => setSortType(e.target.value as SortType)}
-            className="cursor-pointer rounded-xl border border-line/70 bg-plum/70 px-3 py-1.5 text-xs text-mist outline-none focus:border-peach/30"
-          >
-            <option value="newest">{isRu ? 'Сначала новые' : 'Newest first'}</option>
-            <option value="oldest">{isRu ? 'Сначала старые' : 'Oldest first'}</option>
-            <option value="gap_asc">{isRu ? 'По минимальной паузе' : 'Smallest gap first'}</option>
-          </select>
+        {analytics.totalFollows > 1 && (
+          <>
+            <div className={`${panel} px-5 py-4 font-num`}>
+              <p className="text-xs font-semibold text-shade">{isRu ? 'Средняя пауза' : 'Average gap'}</p>
+              <p className="mt-1 flex items-baseline gap-2">
+                <span className="text-3xl font-black tabular-nums text-peach">~{analytics.averageGapDays}</span>
+                <span className="text-sm text-haze">{isRu ? 'дней между шагами' : 'days between steps'}</span>
+              </p>
+              <p className="mt-2 text-xs text-shade">
+                {isRu
+                  ? `${analytics.gapCount} интервалов · ${analytics.totalFollows} каналов`
+                  : `${analytics.gapCount} gaps · ${analytics.totalFollows} channels`}
+              </p>
+            </div>
 
-          <button
-            type="button"
-            onClick={() => setShowExactDuration(!showExactDuration)}
-            className="rounded-xl border border-line/70 bg-mist/[0.04] px-2.5 py-1.5 text-shade transition-colors hover:text-mist"
-          >
-            {showExactDuration ? (isRu ? 'Детальный' : 'Detailed') : isRu ? 'Компактный' : 'Compact'}
-          </button>
-        </div>
-      </div>
+            <div className={`${panel} p-4`}>
+              <p className="font-ui text-xs font-semibold uppercase tracking-[0.14em] text-shade">
+                {isRu ? 'Примеры по каналам' : 'Examples by channel'}
+              </p>
+              <div className="mt-3 flex flex-col gap-2.5">
+                {analytics.patternReport.sections.map((section) => (
+                  <PatternSection key={section.id} section={section} />
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </aside>
 
+      <div className="min-w-0">
       {filterMiss ? (
         <EmptyState
           message={
@@ -217,7 +222,7 @@ export function UserFollowsExplorer({ enriched, analytics, isLoading, error }: P
           />
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-4 pt-4">
+            <div className="mt-6 flex items-center justify-center gap-4 border-t border-line/50 pt-5">
               <button
                 type="button"
                 onClick={() => handlePageChange(currentPage - 1)}
@@ -247,6 +252,7 @@ export function UserFollowsExplorer({ enriched, analytics, isLoading, error }: P
           )}
         </>
       )}
+      </div>
     </div>
   );
 }

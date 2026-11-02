@@ -2,72 +2,122 @@ import { useId } from 'react';
 import { Link } from 'react-router-dom';
 
 const ICON_SIZES = { sm: 24, md: 32, lg: 40 } as const;
-
-/** violet — историческая палитра панели стримера; soft — публичная тема. */
 export type LogoTone = 'violet' | 'soft';
 
-const TONE_STOPS: Record<LogoTone, [string, string]> = {
-  violet: ['#9146FF', '#D926FF'],
-  soft: ['#3b82f6', '#2f6fe0'],
-};
-
-/**
- * Логотип VibeLoot: парящий открытый Loot Box (сундук) с кристаллом внутри.
- */
-function LogoMark({ size, tone }: { size: number; tone: LogoTone }) {
+function LogoMark({ size }: { size: number; tone: LogoTone }) {
   const uid = useId().replace(/:/g, '');
-  const grad = `vl-grad-${uid}`;
-  const [from, to] = TONE_STOPS[tone];
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 40 40"
+      viewBox="0 0 44 44"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="shrink-0"
+      className="shrink-0 transition-transform duration-300 hover:scale-110"
       aria-hidden
     >
       <defs>
-        <linearGradient id={grad} x1="8" y1="4" x2="32" y2="35" gradientUnits="userSpaceOnUse">
-          <stop stopColor={from} />
-          <stop offset="1" stopColor={to} />
+        {/* Аура свечения строго в тон кобальтового акцента сайта (#2565ff) */}
+        <radialGradient id={`nova-aura-${uid}`} cx="50%" cy="50%" r="65%">
+          <stop offset="0%" stopColor="#2565FF" stopOpacity="0.45" />
+          <stop offset="50%" stopColor="#1B52E0" stopOpacity="0.2" />
+          <stop offset="100%" stopColor="#14161C" stopOpacity="0" />
+        </radialGradient>
+
+        {/* Вертикальный луч — кобальтовый градиент сайта: Sky -> Cobalt -> Sapphire */}
+        <linearGradient
+          id={`nova-v-${uid}`}
+          x1="22"
+          y1="4"
+          x2="22"
+          y2="40"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#BAE6FD" />
+          <stop offset="25%" stopColor="#598BFF" />
+          <stop offset="65%" stopColor="#2565FF" />
+          <stop offset="100%" stopColor="#153EAA" />
+        </linearGradient>
+
+        {/* Горизонтальный луч — Royal Cobalt -> Ice Sky */}
+        <linearGradient
+          id={`nova-h-${uid}`}
+          x1="4"
+          y1="22"
+          x2="40"
+          y2="22"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#1B52E0" />
+          <stop offset="35%" stopColor="#598BFF" />
+          <stop offset="70%" stopColor="#2565FF" />
+          <stop offset="100%" stopColor="#153EAA" />
+        </linearGradient>
+
+        {/* Зеркальный жидкий блик чистой платины и льда */}
+        <linearGradient
+          id={`nova-sheen-${uid}`}
+          x1="10"
+          y1="6"
+          x2="34"
+          y2="38"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
+          <stop offset="35%" stopColor="#FFFFFF" stopOpacity="0.35" />
+          <stop offset="70%" stopColor="#93C5FD" stopOpacity="0.8" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      {/* Крышка коробки (парящая) */}
+      {/* Мягкая кобальтовая аура */}
+      <circle cx="22" cy="22" r="20" fill={`url(#nova-aura-${uid})`} />
+
+      {/* Горизонтальные текучие лучи сверхновой */}
       <path
-        d="M20 4 L32 10 L20 16 L8 10 Z"
-        stroke={`url(#${grad})`}
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M22 14C22 17.5 19 19.5 5 22C19 24.5 22 26.5 22 30C22 26.5 25 24.5 39 22C25 19.5 22 17.5 22 14Z"
+        fill={`url(#nova-h-${uid})`}
       />
 
-      {/* Кристалл (лут) внутри */}
+      {/* Вертикальные текучие лучи сверхновой */}
       <path
-        d="M20 17 L22.5 19.5 L20 22 L17.5 19.5 Z"
-        fill={`url(#${grad})`}
+        d="M14 22C17.5 22 19.5 19 22 5C24.5 19 26.5 22 30 22C26.5 22 24.5 25 22 39C19.5 25 17.5 22 14 22Z"
+        fill={`url(#nova-v-${uid})`}
       />
 
-      {/* Основание коробки */}
+      {/* Центральное углубление в тон подложки */}
+      <circle cx="22" cy="22" r="7.5" fill="#1D4ED8" fillOpacity="0.3" />
+
+      {/* Зеркальный блик по верхнему левому гребню луча */}
       <path
-        d="M8 17 L8 29 L20 35 L32 29 L32 17 L20 23 Z"
-        stroke={`url(#${grad})`}
-        strokeWidth="2.5"
+        d="M21 7C20 16 16 20 7 21.5"
+        stroke={`url(#nova-sheen-${uid})`}
+        strokeWidth="1.8"
         strokeLinecap="round"
-        strokeLinejoin="round"
       />
 
-      {/* Центральная линия коробки */}
+      {/* Вторичный световой отблеск по нижнему правому гребню */}
       <path
-        d="M20 23 L20 35"
-        stroke={`url(#${grad})`}
-        strokeWidth="2.5"
+        d="M23 37C24 28 28 24 37 22.5"
+        stroke="#FFFFFF"
+        strokeOpacity="0.85"
+        strokeWidth="1.6"
         strokeLinecap="round"
-        strokeLinejoin="round"
       />
+
+      {/* Парящее светящееся ядро лута (Loot Core) */}
+      <circle cx="22" cy="22" r="4.5" fill="#FFFFFF" />
+      <circle cx="22" cy="22" r="3.2" fill="#2565FF" />
+      <circle cx="21" cy="21" r="1.3" fill="#FFFFFF" />
+
+      {/* Алмазная сверх-вспышка в центре (Star Flare) */}
+      <g transform="translate(22, 22)">
+        <path
+          d="M0 -5.5C0 -1.1 1.1 0 5.5 0C1.1 0 0 1.1 0 5.5C0 1.1 -1.1 0 -5.5 0C-1.1 0 0 -1.1 0 -5.5Z"
+          fill="#FFFFFF"
+        />
+      </g>
     </svg>
   );
 }
@@ -83,7 +133,13 @@ export interface VibeLootLogoProps {
   tone?: LogoTone;
 }
 
-export function VibeLootLogo({ className = '', showText = true, size = 'md', to, tone = 'soft' }: VibeLootLogoProps) {
+export function VibeLootLogo({
+  className = '',
+  showText = true,
+  size = 'md',
+  to,
+  tone = 'soft',
+}: VibeLootLogoProps) {
   const px = ICON_SIZES[size];
   const textSizes = {
     sm: 'text-lg',
@@ -91,18 +147,16 @@ export function VibeLootLogo({ className = '', showText = true, size = 'md', to,
     lg: 'text-2xl',
   } as const;
 
-  const wordmark =
-    tone === 'soft' ? (
-      <span className={`vl-display ${textSizes[size]} flex select-none items-center font-semibold leading-none`}>
-        <span className="text-peach">Vibe</span>
-        <span className="text-mist">Loot</span>
+  const wordmark = (
+    <span
+      className={`vl-display ${textSizes[size]} flex select-none items-center font-extrabold tracking-tight leading-none`}
+    >
+      <span className="bg-gradient-to-r from-lilac via-sky-200 to-peach bg-clip-text text-transparent">
+        Vibe
       </span>
-    ) : (
-      <span className={`font-bold tracking-tight ${textSizes[size]} leading-none select-none flex items-center`}>
-        <span className="bg-gradient-to-br from-peach to-mint bg-clip-text text-transparent">Vibe</span>
-        <span className="text-mist ml-0.5">Loot</span>
-      </span>
-    );
+      <span className="text-mist ml-0.5">Loot</span>
+    </span>
+  );
 
   const inner = (
     <>
@@ -111,12 +165,12 @@ export function VibeLootLogo({ className = '', showText = true, size = 'md', to,
     </>
   );
 
-  const wrapClass = `inline-flex items-center gap-2 ${className}`;
+  const wrapClass = `inline-flex items-center gap-2.5 ${className}`;
 
   if (to) {
     const hover =
       tone === 'soft'
-        ? 'transition-opacity hover:opacity-80'
+        ? 'transition-opacity hover:opacity-90'
         : 'rounded-lg transition-transform hover:scale-105 active:scale-95';
     return (
       <Link to={to} className={`${wrapClass} outline-none ${hover}`}>

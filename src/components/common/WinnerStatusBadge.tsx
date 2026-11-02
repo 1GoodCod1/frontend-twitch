@@ -22,7 +22,7 @@ export interface StatusStyleMeta {
 export function getStatusStyleMeta(
   status: WinnerOutcomeStatus | undefined,
   rerollReason: WinnerRerollReason | undefined,
-  t: (key: string, defaultVal?: string) => string,
+  t: (key: any, defaultVal?: any) => any,
 ): StatusStyleMeta {
   if (status === WinnerStatus.BLOCKED || status === 'BLOCKED') {
     return {
@@ -116,7 +116,7 @@ export function WinnerStatusBadge({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full border font-medium transition-colors ${meta.badgeClass} ${sizeClasses} ${className}`}
+      className={`inline-flex shrink-0 max-w-full items-center rounded-full border font-medium transition-colors ${meta.badgeClass} ${sizeClasses} ${className}`}
       title={meta.label}
     >
       {showDot && (

@@ -9,7 +9,6 @@ import { getErrorMessage } from '../utils/errors';
 import {
   btnQuiet,
   btnStop,
-  glassNested,
   glassPanel,
   inputDashboard,
 } from '../components/streamer-dashboard/dashboardUi';
@@ -158,14 +157,14 @@ export default function StreamerBlocklistPage() {
 
   return (
     <div className="vl-scroll h-full overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         {/* Шапка страницы: без шума и лишнего текста */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex items-baseline gap-3">
             <h1 className="vl-display text-2xl font-semibold text-mist sm:text-3xl">
               Блок-лист
             </h1>
-            <span className="rounded-full border border-rose/30 bg-rose/10 px-2.5 py-0.5 font-num text-xs font-semibold tabular-nums text-rose">
+            <span className="font-num text-lg font-semibold tabular-nums text-rose">
               {blocked.length}
             </span>
           </div>
@@ -232,12 +231,13 @@ export default function StreamerBlocklistPage() {
         </div>
 
         {/* Список заблокированных */}
+        <section className={`${glassPanel} overflow-hidden`}>
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-mist/10 border-t-rose" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className={`${glassPanel} flex flex-col items-center justify-center py-16 text-center`}>
+          <div className="flex flex-col items-center justify-center py-16 text-center">
             <p className="text-sm font-medium text-mist">
               {search ? 'Никого не нашли' : 'В блок-листе пусто'}
             </p>
@@ -252,58 +252,56 @@ export default function StreamerBlocklistPage() {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="divide-y divide-line/60">
             {filtered.map((b) => {
               const blockedDate = format(new Date(b.blockedAt), 'd MMM yyyy, HH:mm', { locale: dfLocale });
               const isUnblocking = unblockingId === b.twitchUserId;
 
               return (
-                <div
+                <li
                   key={b.twitchUserId}
-                  className={`${glassNested} flex flex-col justify-between p-3.5 transition-colors hover:border-line hover:bg-veil/90`}
+                  className="group relative grid grid-cols-1 gap-x-4 gap-y-2 py-3 pl-5 pr-4 transition-colors hover:bg-veil/40 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_9.5rem_auto] lg:items-center"
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <UserAvatar
-                          username={b.twitchUsername}
-                          size="md"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate text-sm font-semibold text-mist">
-                              {b.twitchUsername}
-                            </span>
-                            <a
-                              href={`https://twitch.tv/${b.twitchUsername}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-shade transition-colors hover:text-peach"
-                              title="Twitch профиль"
-                            >
-                              <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                              </svg>
-                            </a>
-                          </div>
-                          <p className="font-num text-[11px] text-shade">{blockedDate}</p>
-                        </div>
-                      </div>
-
-                      <span className="shrink-0 rounded-full border border-rose/30 bg-rose/10 px-2 py-0.5 text-[10px] font-semibold text-rose">
-                        Блок
+                  <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-rose/60" aria-hidden />
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <UserAvatar
+                      username={b.twitchUsername}
+                      size="md"
+                    />
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-sm font-semibold text-mist">
+                        {b.twitchUsername}
                       </span>
+                      <a
+                        href={`https://twitch.tv/${b.twitchUsername}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-shade transition-colors hover:text-peach"
+                        title="Twitch профиль"
+                      >
+                        <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                      </a>
                     </div>
+                  </div>
 
-                    {b.reason && (
-                      <p className="rounded-md border border-line-soft bg-canvas/40 px-2.5 py-1 text-xs text-mist/80">
+                  <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+                    {b.reason ? (
+                      <span className="inline-block max-w-full truncate rounded-md border border-line-soft bg-canvas/40 px-2 py-0.5 text-xs text-mist/80" title={b.reason}>
                         {b.reason}
-                      </p>
+                      </span>
+                    ) : (
+                      <span className="hidden text-xs text-shade/60 lg:inline">—</span>
                     )}
                   </div>
 
+                  <p className="font-num text-[11px] text-shade sm:row-start-1 sm:col-start-2 sm:text-right lg:col-start-auto lg:row-start-auto lg:text-left">
+                    {blockedDate}
+                  </p>
+
                   {/* Кнопка разблокировки */}
-                  <div className="mt-3 border-t border-line-soft pt-2.5 text-right">
+                  <div className="lg:text-right">
                     <button
                       type="button"
                       disabled={isUnblocking}
@@ -313,11 +311,12 @@ export default function StreamerBlocklistPage() {
                       <span>{isUnblocking ? '…' : 'Разблокировать'}</span>
                     </button>
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
+        </section>
       </div>
 
       {/* Модалка добавления в блок-лист */}

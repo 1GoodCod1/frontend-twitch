@@ -190,10 +190,7 @@ export function usePublicGiveawayPage() {
 
     setIsStarting(true);
     try {
-      const created = [];
-      for (const p of payloads) {
-        created.push(await publicGiveawayApi.create(p));
-      }
+      const created = await Promise.all(payloads.map((p) => publicGiveawayApi.create(p)));
       const startedAt = Date.now();
       const next: ActivePublicGiveaway[] = created.map((r) => ({
         id: r.id,

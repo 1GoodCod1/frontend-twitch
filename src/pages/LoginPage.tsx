@@ -6,7 +6,7 @@ import { VibeLootLogo } from '../components/VibeLootLogo';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
 import { PublicBackdrop } from '../components/public/PublicChrome';
-import { btnPrimary } from '../theme/publicUi';
+import { btnTwitch } from '../theme/publicUi';
 
 const DEV_MODE = !import.meta.env.PROD && import.meta.env.VITE_DEV_MODE === 'true';
 
@@ -22,10 +22,6 @@ function AlertIcon({ className }: { className?: string }) {
   );
 }
 
-/**
- * Вход стримера: слева афиша проекта, справа узкая колонка с одной кнопкой.
- * Карточки по центру экрана здесь больше нет.
- */
 const LoginPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -62,15 +58,15 @@ const LoginPage = () => {
         <div className="flex flex-col justify-between gap-10 px-6 py-8 sm:px-10 lg:py-12">
           <VibeLootLogo to="/" size="md" tone="soft" />
 
-          <div className="vl-rise max-w-xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-mist/[0.05] px-3.5 py-1.5 font-num text-[10px] uppercase tracking-[0.16em] text-haze">
+          <div className="vl-rise relative max-w-xl">
+            <span className="relative inline-flex items-center gap-2 rounded-full border border-line/70 bg-plum/70 px-3.5 py-1.5 font-num text-[10px] uppercase tracking-[0.16em] text-haze">
               <span className="vl-pulse h-1.5 w-1.5 rounded-full bg-peach" aria-hidden />
               {t('welcome.modeStreamerTag')}
             </span>
-            <h1 className="vl-display mt-6 text-[clamp(2.2rem,5.5vw,3.5rem)] font-semibold text-mist">
+            <h1 className="vl-display relative mt-6 text-[clamp(2.2rem,5.5vw,3.5rem)] font-semibold text-mist">
               {t('login.title')}
             </h1>
-            <p className="mt-5 max-w-md text-[15px] leading-[1.8] text-haze">{t('welcome.modeStreamerDesc')}</p>
+            <p className="relative mt-5 max-w-md text-[15px] leading-[1.8] text-haze">{t('welcome.modeStreamerDesc')}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] text-shade">
@@ -84,11 +80,13 @@ const LoginPage = () => {
         </div>
 
         {/* Панель входа */}
-        <div className="flex flex-col justify-center gap-7 border-t border-mist/[0.07] bg-plum/70 px-6 py-10 sm:px-10 lg:border-l lg:border-t-0">
+        <div className="flex flex-col justify-center px-6 py-10 sm:px-10 lg:pl-0 lg:pr-12">
+        <div className="vl-rise vl-d2 vl-topline relative flex flex-col gap-7 rounded-xl border border-line/80 bg-plum/90 p-6 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] backdrop-blur-md sm:p-8">
           <div className="flex items-center justify-between gap-4">
-            <p className="font-num text-[10px] uppercase tracking-[0.18em] text-shade">{t('login.subtitle')}</p>
+            <VibeLootLogo size="sm" tone="soft" showText={false} />
             <LanguageSwitcher tone="soft" />
           </div>
+          <p className="-mt-3 font-num text-[10px] uppercase tracking-[0.18em] text-shade">{t('login.subtitle')}</p>
 
           {authFailed && (
             <div className="flex flex-col gap-3 rounded-2xl bg-rose/[0.1] p-4 text-left text-sm leading-relaxed text-rose">
@@ -123,7 +121,7 @@ const LoginPage = () => {
             </div>
           )}
 
-          <button type="button" onClick={() => authApi.login()} className={`${btnPrimary} w-full px-4 py-4`}>
+          <button type="button" onClick={() => authApi.login()} className={`${btnTwitch} w-full px-4 py-4 text-base font-bold shadow-[0_6px_20px_rgba(145,70,255,0.4)]`}>
             <svg className="h-5 w-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
               <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
             </svg>
@@ -141,6 +139,7 @@ const LoginPage = () => {
               </Link>
             </div>
           )}
+        </div>
         </div>
       </div>
     </div>

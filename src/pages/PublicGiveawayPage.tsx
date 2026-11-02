@@ -16,8 +16,8 @@ export default function PublicGiveawayPage() {
       <div className="relative z-10 flex min-h-screen flex-col lg:h-screen lg:min-h-0">
         <PublicGiveawayNav />
 
-        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 px-5 py-5 sm:px-8 sm:py-6 lg:min-h-0 lg:flex-row">
-          <div className="w-full shrink-0 lg:w-[24rem]">
+        <div className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-4 px-5 py-4 sm:px-8 sm:py-5 lg:min-h-0">
+          <div className="w-full shrink-0">
             <ControlPanel
               channel={page.channel}
               onChannelChange={page.setChannel}

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import type { Winner } from '../api/winners.api';
 import type { StreamerNote } from '../api/notes.api';

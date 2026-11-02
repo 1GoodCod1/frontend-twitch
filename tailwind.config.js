@@ -20,10 +20,10 @@ export default {
           soft: '#222228',
         },
         kick: {
-          DEFAULT: '#53fc18',
-          hover: '#45e010',
-          soft: 'rgba(83, 252, 24, 0.1)',
-          glow: 'rgba(83, 252, 24, 0.22)',
+          DEFAULT: '#2565ff',
+          hover: '#1b52e0',
+          soft: 'rgba(37, 101, 255, 0.14)',
+          glow: 'rgba(37, 101, 255, 0.28)',
         },
         danger: {
           DEFAULT: '#ef6b6b',

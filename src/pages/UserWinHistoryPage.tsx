@@ -14,7 +14,7 @@ import { WinnerStatusBadge } from '../components/common/WinnerStatusBadge';
 
 function SummaryCell({ label, value, valueClassName = 'text-mist' }: { label: string; value: number; valueClassName?: string }) {
   return (
-    <div className={`${panel} px-4 py-3`}>
+    <div className="bg-plum px-4 py-3.5 sm:px-6">
       <p className="truncate font-num text-[10px] uppercase tracking-[0.14em] text-shade">{label}</p>
       <p className={`mt-1 font-num text-2xl font-semibold tabular-nums ${valueClassName}`}>{value}</p>
     </div>
@@ -51,20 +51,24 @@ export default function UserWinHistoryPage() {
 
   if (loading) {
     return (
-      <div className="vl flex min-h-screen items-center justify-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
-      </div>
+      <PublicPage>
+        <div className="flex flex-1 items-center justify-center">
+          <div className="h-12 w-12 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
+        </div>
+      </PublicPage>
     );
   }
 
   if (!userStats) {
     return (
-      <div className="vl flex min-h-screen flex-col items-center justify-center gap-5 p-4 text-center">
-        <h1 className="vl-display text-2xl font-semibold text-mist">{t('userProfile.notFoundTitle')}</h1>
-        <Link to="/" className={`${btnGhost} px-6 py-3`}>
-          {t('userProfile.backHome')}
-        </Link>
-      </div>
+      <PublicPage>
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 p-4 text-center">
+          <h1 className="vl-display text-2xl font-semibold text-mist">{t('userProfile.notFoundTitle')}</h1>
+          <Link to="/" className={`${btnGhost} px-6 py-3`}>
+            {t('userProfile.backHome')}
+          </Link>
+        </div>
+      </PublicPage>
     );
   }
 
@@ -92,25 +96,28 @@ export default function UserWinHistoryPage() {
       </PublicNav>
 
       <main className="flex-1">
-        <Container width="lg" className="py-8 sm:py-12">
-          <div className="vl-rise flex flex-col gap-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h1 className="vl-display text-2xl font-semibold text-mist">{t('userProfile.participationHistory')}</h1>
-                <p className="mt-1 font-num text-sm text-shade">@{userStats.username}</p>
+        <Container width="lg" className="py-6 sm:py-10">
+          <div className="vl-rise flex flex-col gap-6">
+            <section className={`${panel} overflow-hidden`}>
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-6">
+                <div className="min-w-0">
+                  <h1 className="vl-display text-2xl font-semibold text-mist">{t('userProfile.participationHistory')}</h1>
+                  <p className="mt-1 font-mono text-sm text-shade">@{userStats.username}</p>
+                </div>
+                <Link to={`/user/${userStats.username}`} className={`${btnGhost} px-4 py-2 text-xs`}>
+                  ← {t('userProfile.backToProfile')}
+                </Link>
               </div>
-              <Link to={`/user/${userStats.username}`} className={`${btnGhost} px-4 py-2 text-xs`}>
-                {t('userProfile.backToProfile')}
-              </Link>
-            </div>
-
-            {wins.length > 0 ? (
-              <>
-                <div className="grid grid-cols-3 gap-3">
+              {wins.length > 0 && (
+                <div className="grid grid-cols-3 gap-px border-t border-line/70 bg-line/70">
                   <SummaryCell label={t('public.statEntries')} value={wins.length} />
                   <SummaryCell label={t('winnerModal.outcomeWon')} value={wonCount} valueClassName="text-emerald-400" />
                   <SummaryCell label={t('winnerModal.outcomeRerolled')} value={rerollCount} valueClassName="text-amber-400" />
                 </div>
+              )}
+            </section>
+
+            {wins.length > 0 ? (
                 <div className="flex flex-col gap-4">
                   {streamerGroups.map(([streamer, group]) => {
                     const rows = [...group].sort(
@@ -118,35 +125,37 @@ export default function UserWinHistoryPage() {
                     );
                     return (
                     <section key={streamer} className={`${panel} overflow-hidden`}>
-                      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3 sm:px-5">
-                        <h2 className="truncate text-base font-semibold text-mist">{streamer}</h2>
-                        <span className="shrink-0 font-num text-sm tabular-nums text-shade">{rows.length}</span>
+                      <div className="flex items-center gap-3 border-b border-line/70 bg-veil/30 px-4 py-3 sm:px-5">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-line bg-veil font-num text-xs font-bold uppercase text-mist">
+                          {streamer.slice(0, 1)}
+                        </span>
+                        <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-mist">{streamer}</h2>
+                        <span className="shrink-0 rounded-full border border-line/70 px-2 py-0.5 font-num text-xs tabular-nums text-haze">{rows.length}</span>
                       </div>
-                      <ul className="divide-y divide-line/70">
+                      <ul className="divide-y divide-line/60">
                         {rows.map((win, idx) => {
                           const status = 'status' in win ? (win.status as string) : 'WON';
                           const rerollReason = 'rerollReason' in win ? (win.rerollReason as string | null) : null;
+                          const winObj = win as { giveawayTitle?: string; giveaway?: { title?: string } };
                           const title =
-                            'giveaway' in win && (win as any).giveaway?.title
-                              ? (win as any).giveaway.title
-                              : 'giveawayTitle' in win && (win as any).giveawayTitle
-                                ? (win as any).giveawayTitle
-                                : t('winnersHistory.defaultTitle', 'Розыгрыш');
+                            winObj.giveaway?.title ||
+                            winObj.giveawayTitle ||
+                            t('winnersHistory.defaultTitle', 'Розыгрыш');
                           const when = new Date(win.wonAt);
                           return (
-                            <li key={`${streamer}-${idx}`} className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
-                              <WinnerStatusBadge
-                                status={status}
-                                rerollReason={rerollReason}
-                              />
-                              <p className="min-w-0 flex-1 truncate text-sm font-medium text-mist">{title}</p>
-                              <p className="shrink-0 font-num text-xs text-shade sm:text-right">
-                                {format(when, 'd MMM yyyy, HH:mm', { locale: dfLocale })}
-                                <span className="text-haze">
-                                  {' · '}
-                                  {formatDistanceToNow(when, { addSuffix: true, locale: dfLocale })}
-                                </span>
-                              </p>
+                            <li key={`${streamer}-${idx}`} className="grid gap-2 px-4 py-3.5 transition-colors hover:bg-mist/[0.02] sm:grid-cols-[8.5rem_minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-5">
+                              <div className="font-num text-xs leading-snug">
+                                <p className="tabular-nums text-mist">{format(when, 'd MMM yyyy, HH:mm', { locale: dfLocale })}</p>
+                                <p className="text-shade">{formatDistanceToNow(when, { addSuffix: true, locale: dfLocale })}</p>
+                              </div>
+                              <div className="flex min-w-0 items-center gap-3">
+                                <WinnerStatusBadge
+                                  status={status}
+                                  rerollReason={rerollReason}
+                                />
+                                <p className="min-w-0 flex-1 truncate text-sm font-medium text-mist">{title}</p>
+                              </div>
+                              <span className="hidden sm:block" />
                             </li>
                           );
                         })}
@@ -155,7 +164,6 @@ export default function UserWinHistoryPage() {
                     );
                   })}
                 </div>
-              </>
             ) : (
               <div className={`${panel} flex flex-col items-center gap-5 py-14 text-center`}>
                 <h3 className="vl-display text-[1.4rem] font-semibold text-mist">{t('userProfile.noHistoryTitle')}</h3>

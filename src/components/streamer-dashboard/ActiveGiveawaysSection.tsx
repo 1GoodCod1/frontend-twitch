@@ -46,9 +46,9 @@ export default function ActiveGiveawaysSection({
 }: ActiveGiveawaysSectionProps) {
   const { t } = useTranslation();
   return (
-    <section className={`${glassPanel} flex h-full min-h-[28rem] flex-1 flex-col gap-4 p-4 xl:min-h-0`}>
+    <section className={`${glassPanel} vl-topline relative flex h-full min-h-[28rem] flex-1 flex-col gap-4 p-4 xl:min-h-0`}>
       <PanelHeading
-        icon={<SparkIcon className="h-4 w-4" />}
+        icon={<SparkIcon className="h-5 w-5" />}
         tone="mint"
         title={t('activeGiveaways.title')}
         count={activeGiveaways.length}
@@ -64,8 +64,9 @@ export default function ActiveGiveawaysSection({
         )}
       </PanelHeading>
       {activeGiveaways.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center px-6 text-center">
-          <p className="max-w-sm text-sm leading-relaxed text-shade">{t('activeGiveaways.empty')}</p>
+        <div className="vl-stage relative flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden rounded-lg border border-dashed border-line/80 px-6 text-center">
+          <SparkIcon className="relative h-10 w-10 text-peach" />
+          <p className="relative max-w-sm text-sm leading-relaxed text-haze">{t('activeGiveaways.empty')}</p>
         </div>
       ) : (
         <div

@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent, useEffect } from 'react';
+import { useState, type SyntheticEvent, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -8,7 +8,7 @@ import { getErrorMessage } from '../utils/errors';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Container, PublicFooter, PublicNav, PublicPage } from '../components/public/PublicChrome';
 import { PublicNavAuth } from '../components/public/PublicNavAuth';
-import { btnGhost, btnPrimary, panel } from '../theme/publicUi';
+import { btnGhost, btnTwitch, panel } from '../theme/publicUi';
 import SupportModal from '../components/SupportModal';
 import { useViewerAuthErrorToast } from '../hooks/useViewerAuthErrorToast';
 import { useViewerAuthStore } from '../store/viewerAuthStore';
@@ -21,11 +21,14 @@ const TwitchGlyph = ({ className = 'h-4 w-4' }: { className?: string }) => (
   </svg>
 );
 
-function StatCell({ label, value, color }: { label: string; value: string | number; color: string }) {
+function StatCell({ label, value, color, dot }: { label: string; value: string | number; color: string; dot: string }) {
   return (
-    <div className="border-t border-white/[0.06] px-4 py-3.5 sm:[&:not(:first-child)]:border-l">
-      <p className="truncate font-num text-[10px] uppercase tracking-[0.16em] text-shade">{label}</p>
-      <p className={`vl-display mt-1 text-lg font-semibold tabular-nums ${color}`}>{value}</p>
+    <div className="group/stat relative border-t border-white/[0.06] px-4 py-4 transition-colors hover:bg-mist/[0.02] sm:[&:not(:first-child)]:border-l">
+      <p className="flex items-center gap-1.5 truncate font-num text-[10px] uppercase tracking-[0.16em] text-shade">
+        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} aria-hidden />
+        {label}
+      </p>
+      <p className={`vl-display mt-1.5 text-xl font-semibold tabular-nums ${color}`}>{value}</p>
     </div>
   );
 }
@@ -34,19 +37,32 @@ function ModeLink({ to, tag, title, desc }: { to: string; tag: string; title: st
   return (
     <Link
       to={to}
-      className="flex h-full flex-col items-center rounded-xl border border-line/80 bg-plum px-5 py-5 text-center hover:border-kick"
+      className="vl-hover vl-topline group relative flex h-full flex-col overflow-hidden rounded-xl border border-line/80 bg-plum px-5 py-5 text-left hover:border-kick hover:shadow-[0_24px_60px_-30px_rgba(59,130,246,0.7)]"
     >
-      <span className="rounded-md bg-kick-soft px-2.5 py-1 font-num text-[10px] font-semibold uppercase tracking-[0.16em] text-peach">
-        {tag}
+      <span className="relative flex items-center justify-between gap-3">
+        <span className="rounded-md bg-kick-soft px-2.5 py-1 font-num text-[10px] font-semibold uppercase tracking-[0.16em] text-peach">
+          {tag}
+        </span>
+        <svg
+          className="vl-arrow h-5 w-5 text-shade group-hover:text-peach"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          viewBox="0 0 24 24"
+          aria-hidden
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+        </svg>
       </span>
-      <h3 className="vl-display mt-4 text-[1.3rem] font-bold tracking-[-0.03em] text-mist">{title}</h3>
-      <p className="mt-2 text-[13px] leading-6 text-haze">{desc}</p>
+      <h3 className="vl-display relative mt-4 text-[1.3rem] font-bold tracking-[-0.03em] text-mist">{title}</h3>
+      <p className="relative mt-2 text-[13px] leading-6 text-haze">{desc}</p>
     </Link>
   );
 }
 
 export default function WelcomePage() {
   const { t } = useTranslation();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<TwitchUser[]>([]);
   const [selectedUser, setSelectedUser] = useState<TwitchUser | null>(null);
@@ -72,6 +88,19 @@ export default function WelcomePage() {
       void fetchViewerMe();
     }
   }, [viewerSessionChecked, fetchViewerMe]);
+
+  // «/» — быстрый фокус на поиск (не мешает вводу в других полях).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const handleSearch = async (e: SyntheticEvent) => {
     e.preventDefault();
@@ -139,14 +168,17 @@ export default function WelcomePage() {
       <main className="flex flex-1 flex-col justify-center">
         <Container width="xl" className="py-8 sm:py-10">
           <div className="vl-rise">
-            <h1 className="vl-display text-center text-[clamp(2rem,4vw,3rem)] font-bold tracking-[-0.045em] text-mist">
-              {t('welcome.heroTitle')}
-            </h1>
+            <div className="relative">
+              <div className="relative flex flex-col items-center">
+                <h1 className="vl-display text-center text-[clamp(2.25rem,5vw,3.75rem)] font-bold tracking-[-0.045em] text-mist">
+                  {t('welcome.heroTitle')}
+                </h1>
+              </div>
 
-            <form onSubmit={handleSearch} className="group mt-5" role="search">
-              <div className="flex h-14 items-center gap-3 rounded-lg border border-line/80 bg-plum px-3 pl-4 transition-colors focus-within:border-kick sm:pl-5">
+            <form onSubmit={handleSearch} className="group relative mx-auto mt-7 max-w-3xl" role="search">
+              <div className="vl-command flex h-16 items-center gap-3 rounded-lg border border-line/80 bg-plum/90 px-4 backdrop-blur-md focus-within:border-kick">
                 <svg
-                  className="h-6 w-6 shrink-0 text-peach"
+                  className="h-5 w-5 shrink-0 text-peach"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -160,6 +192,7 @@ export default function WelcomePage() {
                   />
                 </svg>
                 <input
+                  ref={searchInputRef}
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -167,16 +200,23 @@ export default function WelcomePage() {
                   aria-label={t('public.searchPlaceholder')}
                   className="min-w-0 flex-1 bg-transparent text-lg text-mist outline-none placeholder:text-haze sm:text-xl"
                 />
+                {!searchQuery && (
+                  <kbd className="vl-kbd mr-1 hidden shrink-0 sm:inline-grid" aria-hidden>
+                    /
+                  </kbd>
+                )}
                 <button
                   type="submit"
                   disabled={isLoadingStats || searchQuery.length < 3}
-                  className="flex h-10 shrink-0 items-center justify-center rounded-md bg-peach px-4 text-sm font-semibold text-white transition-colors hover:bg-kick-hover disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7.5rem]"
+                  className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-peach px-4 text-sm font-semibold text-white transition-colors hover:bg-kick-hover disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7.5rem]"
                 >
                   {isLoadingStats ? '…' : t('public.searchSubmit')}
                 </button>
               </div>
             </form>
+            </div>
 
+            <div className="relative mx-auto max-w-3xl">
             {searchResults.length > 0 && (
               <div className={`${panel} mt-3 max-h-52 overflow-y-auto p-2`}>
                 {searchResults.map((user) => (
@@ -193,17 +233,15 @@ export default function WelcomePage() {
             )}
 
             {navAuthResolved && !hasViewerSession && !hasStreamerSession && (
-              <div className="mt-4 rounded-2xl border border-peach/35 bg-kick-soft px-4 py-3 sm:flex sm:items-center sm:gap-4">
+              <div className="mt-4 rounded-2xl border border-[#9146FF]/30 bg-[#9146FF]/[0.05] px-4 py-3 backdrop-blur-sm sm:flex sm:items-center sm:gap-4">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-peach/15 text-peach">
-                    <TwitchGlyph className="h-4 w-4" />
-                  </span>
+                  <TwitchGlyph className="h-5 w-5 shrink-0 text-[#9146FF]" />
                   <p className="text-sm font-medium leading-snug text-mist">{t('public.loginNudge')}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => viewerAuthApi.login()}
-                  className={`${btnPrimary} mt-3 w-full shrink-0 px-4 py-2 text-sm sm:mt-0 sm:w-auto`}
+                  className={`${btnTwitch} mt-3 w-full shrink-0 px-4 py-2 text-sm sm:mt-0 sm:w-auto`}
                 >
                   <TwitchGlyph className="h-4 w-4" />
                   {t('public.loginTwitch')}
@@ -216,30 +254,36 @@ export default function WelcomePage() {
                 <div className="h-8 w-8 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
               </div>
             ) : selectedUser && userStats ? (
-              <section className={`${panel} mt-4 overflow-hidden`}>
-                <div className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6">
-                  <img
-                    src={getTwitchAvatarUrl(userStats.avatar, 150)}
-                    alt=""
-                    className="h-12 w-12 shrink-0 rounded-2xl object-cover ring-2 ring-peach/30"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <h2 className="vl-display truncate text-xl font-semibold text-mist">{userStats.displayName}</h2>
-                    <p className="mt-0.5 truncate font-num text-xs text-shade">@{userStats.username}</p>
+              <section className={`${panel} vl-topline vl-rise relative mt-4 overflow-hidden`}>
+                <div className="relative flex flex-wrap items-center gap-4 px-5 py-5 sm:px-6">
+                  <div className="relative shrink-0">
+                    <img
+                      src={getTwitchAvatarUrl(userStats.avatar, 150)}
+                      alt=""
+                      className="h-14 w-14 rounded-2xl object-cover ring-2 ring-peach/40 ring-offset-2 ring-offset-plum"
+                    />
                   </div>
-                  <Link to={`/user/${userStats.username}`} className={`${btnGhost} shrink-0 px-3 py-1.5 text-xs`}>
+                  <div className="relative min-w-0 flex-1">
+                    <h2 className="vl-display truncate text-xl font-semibold text-mist">{userStats.displayName}</h2>
+                    <p className="mt-0.5 truncate font-mono text-xs text-shade">@{userStats.username}</p>
+                  </div>
+                  <Link to={`/user/${userStats.username}`} className={`${btnGhost} group relative shrink-0 px-3 py-1.5 text-xs`}>
                     {t('public.openFullProfile')}
+                    <svg className="vl-arrow h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+                    </svg>
                   </Link>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-5">
                   {dossierRows.map((row) => (
-                    <StatCell key={row.label} label={row.label} value={row.value} color={row.color} />
+                    <StatCell key={row.label} label={row.label} value={row.value} color={row.color} dot={row.dot} />
                   ))}
                 </div>
               </section>
             ) : null}
+            </div>
 
-            <div className="mx-auto mt-8 grid w-full max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="mx-auto mt-10 grid w-full max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
               <ModeLink
                 to="/draw"
                 tag={t('welcome.modeQuickTag')}
@@ -247,10 +291,10 @@ export default function WelcomePage() {
                 desc={t('welcome.modeQuickDesc')}
               />
               <ModeLink
-                to={hasStreamerSession ? '/streamer/dashboard' : '/streamer/login'}
-                tag={hasStreamerSession ? t('public.cabinet') : t('welcome.modeStreamerTag')}
-                title={hasStreamerSession ? t('public.cabinet') : t('welcome.modeStreamerTitle')}
-                desc={t('welcome.modeStreamerDesc')}
+                to={hasStreamerSession ? '/streamer/dashboard' : hasViewerSession ? '/viewer/dashboard' : '/streamer/login'}
+                tag={hasStreamerSession ? t('public.cabinet') : hasViewerSession ? t('welcome.viewerCabinetTag') : t('welcome.modeStreamerTag')}
+                title={hasStreamerSession ? t('welcome.modeStreamerTitle') : hasViewerSession ? t('welcome.viewerCabinetTitle') : t('welcome.modeStreamerTitle')}
+                desc={hasViewerSession && !hasStreamerSession ? t('welcome.viewerCabinetDesc') : t('welcome.modeStreamerDesc')}
               />
             </div>
           </div>

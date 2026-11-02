@@ -88,59 +88,62 @@ const LayoutContent = () => {
 
       <DashboardNavSlotContext.Provider value={navSlot}>
       <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">
-      <nav className="sticky top-0 z-20 shrink-0 border-b border-mist/[0.06] bg-dusk">
+      <nav className="vl-topline sticky top-0 z-20 shrink-0 border-b border-mist/[0.06] bg-dusk/85 backdrop-blur-md">
         <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex h-14 w-full items-center gap-2 sm:gap-3">
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) => `${dockButton} ${isActive ? 'text-mist' : ''}`}
-            >
-              {t('layout.navSearch')}
-            </NavLink>
-            <NavLink
-              to="/streamer/dashboard"
-              className={({ isActive }) => `${dockButton} ${isActive ? 'text-mist' : ''}`}
-            >
-              {t('depositStats.giveawaysNav')}
-            </NavLink>
-            <NavLink
-              to="/streamer/deposits"
-              className={({ isActive }) => `${dockButton} ${isActive ? 'text-mist' : ''}`}
-            >
-              {t('depositStats.nav')}
-            </NavLink>
-            <NavLink
-              to="/streamer/winners"
-              className={({ isActive }) =>
-                `${dockButton} ${isActive ? 'bg-mist/[0.08] text-mist font-semibold' : ''}`
-              }
-            >
-              {t('winnersHistory.title')}
-            </NavLink>
-            <NavLink
-              to="/streamer/blocklist"
-              className={({ isActive }) =>
-                `inline-flex shrink-0 items-center rounded-full px-2.5 py-1.5 text-sm transition-colors ${
-                  isActive ? 'bg-rose/15 text-rose font-medium' : 'text-rose/90 hover:bg-rose/10 hover:text-rose'
-                }`
-              }
-            >
-              {t('streamerDashboard.blocklist')}
-            </NavLink>
+            <div className="flex min-w-0 items-center gap-0.5 rounded-lg border border-line/60 bg-plum/60 p-1">
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) => `${dockButton} vl-navlink ${isActive ? 'bg-veil text-mist' : ''}`}
+              >
+                {t('layout.navSearch')}
+              </NavLink>
+              <NavLink
+                to="/streamer/dashboard"
+                className={({ isActive }) => `${dockButton} vl-navlink ${isActive ? 'bg-veil text-mist font-semibold' : ''}`}
+              >
+                {t('depositStats.giveawaysNav')}
+              </NavLink>
+              <NavLink
+                to="/streamer/deposits"
+                className={({ isActive }) => `${dockButton} vl-navlink ${isActive ? 'bg-veil text-mist font-semibold' : ''}`}
+              >
+                {t('depositStats.nav')}
+              </NavLink>
+              <NavLink
+                to="/streamer/winners"
+                className={({ isActive }) =>
+                  `${dockButton} vl-navlink ${isActive ? 'bg-veil text-mist font-semibold' : ''}`
+                }
+              >
+                {t('winnersHistory.title')}
+              </NavLink>
+              <span className="mx-0.5 h-4 w-px shrink-0 bg-line" aria-hidden />
+              <NavLink
+                to="/streamer/blocklist"
+                className={({ isActive }) =>
+                  `vl-navlink vl-navlink-rose inline-flex shrink-0 items-center rounded-md px-2.5 py-1.5 text-sm transition-colors ${
+                    isActive ? 'bg-rose/15 text-rose font-medium' : 'text-rose/90 hover:bg-rose/10 hover:text-rose'
+                  }`
+                }
+              >
+                {t('streamerDashboard.blocklist')}
+              </NavLink>
+            </div>
             <div ref={setNavSlot} className="flex min-w-0 flex-1 items-center gap-2" />
             <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
               {showLiveDot && <StreamerNavLiveIndicator streamerLive={streamerNavLive} />}
               {user && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 rounded-full border border-line/60 bg-plum/60 py-0.5 pl-0.5 pr-0.5 sm:pr-3">
                   {(user.profileImageUrl || user.twitchAvatar) && (
                     <img
                       src={getTwitchAvatarUrl(user.profileImageUrl || user.twitchAvatar, 70)}
                       alt={user.displayName || user.twitchChannelName || ''}
-                      className="h-8 w-8 rounded-full object-cover ring-1 ring-mist/15"
+                      className="h-7 w-7 rounded-full object-cover ring-1 ring-kick/40"
                     />
                   )}
-                  <span className="hidden max-w-[10rem] truncate text-sm text-mist sm:inline">{user.displayName || user.twitchChannelName}</span>
+                  <span className="hidden max-w-[10rem] truncate text-sm font-medium text-mist sm:inline">{user.displayName || user.twitchChannelName}</span>
                 </div>
               )}
               <LanguageSwitcher tone="soft" />

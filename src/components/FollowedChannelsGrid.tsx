@@ -47,7 +47,7 @@ type Props = {
 };
 
 const GRID_CLASS =
-  'grid w-full gap-4 grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))]';
+  'grid w-full gap-3 grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]';
 
 function gapLabelKey(pattern: GapPattern): string {
   switch (pattern) {
@@ -189,7 +189,7 @@ function ChannelFollowTile({
 
   const cardBorder = isLive
     ? 'border-rose-500/70 bg-gradient-to-b from-rose-950/25 via-plum/95 to-elevated shadow-[0_0_24px_-4px_rgba(244,63,94,0.35)] ring-1 ring-rose-500/30 hover:border-rose-400 hover:shadow-[0_0_32px_-4px_rgba(244,63,94,0.5)]'
-    : 'border-line/80 bg-gradient-to-b from-plum/95 to-elevated/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] hover:border-peach/40 hover:shadow-[0_0_28px_-12px_var(--color-kick-glow)]';
+    : 'border-line/80 bg-plum hover:border-kick/45';
 
   const avatarRing = isLive
     ? 'ring-2 ring-rose-500 shadow-[0_0_14px_rgba(244,63,94,0.4)]'
@@ -227,12 +227,12 @@ function ChannelFollowTile({
         )}
       </a>
 
-      <div className="flex min-h-0 flex-1 flex-col items-center gap-2 px-3 pb-3 pt-2.5 text-center">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
         <a
           href={`https://twitch.tv/${ch.channelLogin}`}
           target="_blank"
           rel="noopener noreferrer"
-          className={`w-full truncate text-[15px] font-semibold leading-tight transition-colors sm:text-base ${
+          className={`w-full truncate text-[15px] font-semibold leading-tight transition-colors ${
             isLive ? 'text-rose-400 hover:text-rose-300 font-bold' : 'text-mist hover:text-peach'
           }`}
         >
@@ -245,13 +245,13 @@ function ChannelFollowTile({
           </p>
         )}
 
-        <div className="w-full rounded-xl border border-line/70 bg-raised/90 px-2.5 py-2 font-num text-sm leading-snug text-haze">
-          <p className="tabular-nums text-mist">{pillMain}</p>
-          <p className="mt-0.5 text-[11px] text-shade">{pillSub}</p>
+        <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 border-t border-line/60 pt-2 font-num leading-snug">
+          <span className="text-sm tabular-nums text-mist">{pillMain}</span>
+          <span className="text-[11px] text-shade">{pillSub}</span>
         </div>
 
         {enriched?.isInstantFollow && enriched.gapFormatted && (
-          <span className="font-num text-[10px] font-medium text-peach">+{enriched.gapFormatted}</span>
+          <span className="w-fit rounded bg-kick-soft px-1.5 py-0.5 font-num text-[10px] font-medium text-peach">+{enriched.gapFormatted}</span>
         )}
 
         {isLive && (
@@ -259,7 +259,7 @@ function ChannelFollowTile({
             href={`https://twitch.tv/${ch.channelLogin}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-0.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-600/20 border border-rose-500/40 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-600 hover:text-white transition-all shadow-sm"
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-600/20 border border-rose-500/40 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-600 hover:text-white transition-all shadow-sm"
           >
             <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
             <span>{isRu ? 'Смотреть стрим' : 'Watch Live'}</span>
