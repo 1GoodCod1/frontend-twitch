@@ -205,7 +205,7 @@ export default function AuctionPage() {
               <AuctionWheel />
 
               {/* Быстрые ползунки включения/выключения интеграций */}
-              <div className="flex flex-col gap-2.5 rounded-xl border border-mist/[0.08] bg-plum p-4">
+              <div className="flex flex-col gap-2.5 rounded-xl border border-mist/[0.08] bg-plum/65 p-4">
                 <div className="flex items-center justify-between px-1">
                   <span className="font-num text-[11px] font-bold uppercase tracking-wider text-shade">
                     Приём ставок
@@ -287,13 +287,13 @@ export default function AuctionPage() {
                     }}
                     className={`flex cursor-pointer select-none items-center justify-between gap-1 rounded-2xl border px-2.5 py-2 transition-all ${
                       autoCreateLots
-                        ? 'border-mint/30 bg-mint/10 shadow-sm'
+                        ? 'border-mint/45 bg-mint/15 shadow-sm shadow-mint/10'
                         : 'border-mist/[0.08] bg-dusk/60 opacity-60 hover:opacity-90'
                     }`}
                     title={autoCreateLots ? 'Авто-лоты включены (нажмите для выключения)' : 'Авто-лоты выключены (нажмите для включения)'}
                   >
                     <div className="flex items-center gap-1.5">
-                      <IconPlus className="h-3.5 w-3.5 text-mint/90" />
+                      <IconPlus className="h-3.5 w-3.5 text-mint" />
                       <span className="font-num text-[11px] font-bold text-mist">Авто-лоты</span>
                     </div>
                     <div
@@ -303,7 +303,7 @@ export default function AuctionPage() {
                     >
                       <span
                         className={`inline-block h-2.5 w-2.5 transform rounded-full shadow transition duration-200 ${
-                          autoCreateLots ? 'translate-x-2.5 bg-dusk' : 'translate-x-0 bg-mist'
+                          autoCreateLots ? 'translate-x-2.5 bg-[#0c2419]' : 'translate-x-0 bg-mist'
                         }`}
                       />
                     </div>
@@ -318,7 +318,7 @@ export default function AuctionPage() {
             </div>
 
             {/* Правая колонка: Список лотов со скроллом */}
-            <div className="flex flex-col gap-3 rounded-xl border border-mist/[0.08] bg-plum p-4 sm:p-5">
+            <div className="flex flex-col gap-3 rounded-xl border border-mist/[0.08] bg-plum/50 p-4 sm:p-5">
               {/* Верхняя панель управления лотами */}
               <AuctionControlBar
                 onOpenBulk={() => setShowBulkModal(true)}

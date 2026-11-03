@@ -160,7 +160,7 @@ export default function StreamerBlocklistPage() {
     <div className="vl-scroll h-full overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         {/* Шапка страницы: без шума и лишнего текста */}
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-baseline gap-3">
             <h1 className="vl-display text-2xl font-semibold text-mist sm:text-3xl">
               Блок-лист
@@ -171,43 +171,16 @@ export default function StreamerBlocklistPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Поиск */}
-            <div className="relative w-48 sm:w-64">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-shade">
-                <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Поиск по нику…"
-                className={`${inputDashboard} !py-1.5 pl-8 pr-7 text-xs`}
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  className="absolute inset-y-0 right-0 flex items-center pr-2 text-shade hover:text-mist"
-                >
-                  <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              )}
-            </div>
-
             <button
               type="button"
               onClick={() => void loadBlocked(true)}
               disabled={loading || refreshing}
-              className={`${btnQuiet} p-2 text-xs`}
+              className={`${btnQuiet} h-10 w-10 p-0 text-xs`}
               title="Обновить"
               aria-label="Обновить"
             >
               <svg
-                className={`h-4 w-4 ${refreshing ? 'animate-spin text-rose' : 'text-shade'}`}
+                className={`mx-auto h-4 w-4 ${refreshing ? 'animate-spin text-rose' : 'text-shade'}`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -224,10 +197,49 @@ export default function StreamerBlocklistPage() {
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className={`${btnStop} !bg-rose text-white hover:!bg-rose/85 px-3.5 py-1.5 text-xs font-semibold`}
+              className={`${btnStop} !bg-rose text-white hover:!bg-rose/85 h-10 px-5 text-sm font-semibold shadow-sm`}
             >
               + Заблокировать
             </button>
+          </div>
+        </div>
+
+        {/* Отдельная панель поиска и быстрых фильтров в стиле DepositStats */}
+        <div className={`${glassPanel} flex flex-col gap-3.5 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between`}>
+          <div className="flex items-center gap-2">
+            <span className="font-num text-sm font-semibold uppercase tracking-wider text-shade">
+              Пользователей в блоке:
+            </span>
+            <span className="rounded-lg bg-rose/15 px-3 py-1 font-num text-sm font-bold text-rose">
+              {filtered.length} {search ? `из ${blocked.length}` : ''}
+            </span>
+          </div>
+
+          {/* Отдельный большой поиск */}
+          <div className="relative min-w-[260px] lg:w-80">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-shade">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Поиск по нику…"
+              className={`${inputDashboard} !h-10 pl-10 pr-9 text-sm`}
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute inset-y-0 right-0 flex items-center pr-3 text-shade hover:text-mist"
+              >
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            )}
           </div>
         </div>
 
@@ -323,30 +335,41 @@ export default function StreamerBlocklistPage() {
       {/* Модалка добавления в блок-лист */}
       {showAddModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           onClick={closeAddModal}
         >
           <div
-            className={`${glassPanel} relative flex w-full max-w-sm flex-col overflow-hidden shadow-2xl shadow-black`}
+            className="relative flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-mist/[0.1] bg-plum/95 p-6 sm:p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)] backdrop-blur-md"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-rose" />
-
-            <div className="flex shrink-0 items-center justify-between border-b border-mist/[0.08] px-5 py-3.5">
-              <h3 className="text-sm font-semibold text-mist">Заблокировать пользователя</h3>
+            {/* Шапка модалки */}
+            <div className="flex shrink-0 items-center justify-between pb-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose/15 text-rose">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                  </svg>
+                </span>
+                <h3 className="vl-display text-lg font-bold text-mist">Заблокировать пользователя</h3>
+              </div>
               <button
                 type="button"
                 onClick={closeAddModal}
                 disabled={submittingBlock}
-                className="rounded-lg border border-mist/10 bg-mist/[0.04] px-2 py-0.5 text-xs text-shade hover:text-mist"
+                className="grid h-8 w-8 place-items-center rounded-full bg-mist/[0.06] text-haze transition-colors hover:bg-mist/[0.12] hover:text-mist"
+                title={t('common.close')}
               >
-                {t('common.close')}
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
 
-            <form onSubmit={handleAddBlock} className="p-5 space-y-4">
+            <form onSubmit={handleAddBlock} className="mt-2 space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-mist">Ник на Twitch</label>
+                <label className="font-num text-xs font-semibold uppercase tracking-wider text-shade">
+                  Ник на Twitch
+                </label>
                 <div className="relative">
                   <input
                     type="text"
@@ -359,45 +382,47 @@ export default function StreamerBlocklistPage() {
                     }}
                     onBlur={() => void handleVerifyUser(usernameInput)}
                     placeholder="viewer123"
-                    className={inputDashboard}
+                    className={`${inputDashboard} !h-11 text-sm`}
                   />
                   {verifyingUser && (
-                    <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                      <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
+                    <div className="absolute inset-y-0 right-0 flex items-center pr-3.5">
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-mist/10 border-t-peach" />
                     </div>
                   )}
                 </div>
 
                 {userError && (
-                  <p className="text-[11px] text-rose">{userError}</p>
+                  <p className="text-xs font-medium text-rose">{userError}</p>
                 )}
 
                 {verifiedUser && (
-                  <div className="flex items-center gap-2 rounded-lg border border-mint/25 bg-mint/[0.06] p-2">
+                  <div className="flex items-center gap-2.5 rounded-xl border border-mint/30 bg-mint/[0.08] p-2.5">
                     <UserAvatar url={verifiedUser.profile_image_url} username={verifiedUser.login} size="sm" />
-                    <span className="text-xs font-medium text-mist">{verifiedUser.display_name}</span>
-                    <span className="text-[10px] text-mint">✓ подтверждён</span>
+                    <span className="text-sm font-semibold text-mist">{verifiedUser.display_name}</span>
+                    <span className="ml-auto text-xs font-bold text-mint">✓ найден на Twitch</span>
                   </div>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-mist">Причина</label>
+                <label className="font-num text-xs font-semibold uppercase tracking-wider text-shade">
+                  Причина блокировки
+                </label>
                 <input
                   type="text"
                   value={reasonInput}
                   onChange={(e) => setReasonInput(e.target.value)}
                   placeholder="Спам, твинк..."
-                  className={inputDashboard}
+                  className={`${inputDashboard} !h-11 text-sm`}
                 />
 
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                <div className="flex flex-wrap gap-1.5 pt-1">
                   {['Спам', 'Твинк', 'Нарушение правил', 'Не отвечает'].map((chip) => (
                     <button
                       key={chip}
                       type="button"
                       onClick={() => setReasonInput(chip)}
-                      className="rounded-md border border-line-soft bg-veil/70 px-2 py-0.5 text-[10px] text-shade transition-colors hover:border-line hover:text-mist"
+                      className="rounded-lg border border-line-soft bg-veil/80 px-2.5 py-1 font-num text-xs font-medium text-shade transition-all hover:border-peach/50 hover:bg-peach/10 hover:text-peach"
                     >
                       + {chip}
                     </button>
@@ -405,21 +430,21 @@ export default function StreamerBlocklistPage() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-3 pt-3">
                 <button
                   type="button"
                   onClick={closeAddModal}
                   disabled={submittingBlock}
-                  className={`${btnCancel} px-3.5 py-1.5 text-xs`}
+                  className={`${btnCancel} h-11 px-5 text-sm font-semibold`}
                 >
                   Отмена
                 </button>
                 <button
                   type="submit"
                   disabled={submittingBlock || !usernameInput.trim()}
-                  className={`${btnStop} !bg-rose text-white hover:!bg-rose/85 px-4 py-1.5 text-xs font-semibold`}
+                  className={`${btnStop} !bg-rose text-white hover:!bg-rose/85 h-11 px-6 text-sm font-bold shadow-md shadow-rose/20`}
                 >
-                  {submittingBlock ? '…' : 'Заблокировать'}
+                  {submittingBlock ? 'Блокировка…' : 'Заблокировать'}
                 </button>
               </div>
             </form>

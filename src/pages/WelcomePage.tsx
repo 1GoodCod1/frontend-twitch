@@ -37,7 +37,7 @@ function ModeLink({ to, tag, title, desc }: { to: string; tag: string; title: st
   return (
     <Link
       to={to}
-      className="vl-hover vl-topline group relative flex h-full flex-col overflow-hidden rounded-xl border border-line/80 bg-plum px-5 py-5 text-left hover:border-kick hover:shadow-[0_24px_60px_-30px_rgba(59,130,246,0.7)]"
+      className="vl-hover vl-topline group relative flex h-full flex-col overflow-hidden rounded-xl border border-line/80 bg-plum/75 px-5 py-5 text-left hover:border-kick hover:shadow-[0_24px_60px_-30px_rgba(115,180,238,0.45)]"
     >
       <span className="relative flex items-center justify-between gap-3">
         <span className="rounded-md bg-kick-soft px-2.5 py-1 font-num text-[10px] font-semibold uppercase tracking-[0.16em] text-peach">
@@ -208,7 +208,7 @@ export default function WelcomePage() {
                 <button
                   type="submit"
                   disabled={isLoadingStats || searchQuery.length < 3}
-                  className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-peach px-4 text-sm font-semibold text-white transition-colors hover:bg-kick-hover disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7.5rem]"
+                  className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-peach px-4 text-sm font-semibold text-dusk shadow-[0_2px_10px_rgba(115,180,238,0.18)] transition-all hover:bg-kick-hover hover:shadow-[0_4px_16px_rgba(138,197,247,0.3)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7.5rem]"
                 >
                   {isLoadingStats ? '…' : t('public.searchSubmit')}
                 </button>

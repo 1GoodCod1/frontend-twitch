@@ -111,7 +111,7 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
               </div>
             </div>
 
-            <span className="shrink-0 rounded-md bg-peach px-3 py-1 font-num text-xs font-semibold text-white transition-colors group-hover:bg-kick-hover">
+            <span className="shrink-0 rounded-md bg-peach px-3 py-1 font-num text-xs font-semibold text-dusk transition-colors group-hover:bg-kick-hover">
               Карточка победителя ↗
             </span>
           </button>
@@ -226,8 +226,8 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
                   setDrawStyle(id);
                   persistDrawStyle(id);
                 }}
-                className={`min-w-0 rounded-md px-3 py-2 text-[13px] font-medium transition-colors ${
-                  drawStyle === id ? 'bg-peach text-white shadow-sm' : 'text-haze hover:text-mist'
+                className={`min-w-0 rounded-md px-3 py-2 text-[13px] font-semibold transition-colors ${
+                  drawStyle === id ? 'bg-peach text-dusk shadow-sm' : 'text-haze hover:text-mist'
                 }`}
               >
                 {id === 'grid'

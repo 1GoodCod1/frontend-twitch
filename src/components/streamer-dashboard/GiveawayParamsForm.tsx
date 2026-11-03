@@ -105,8 +105,8 @@ export default function GiveawayParamsForm({
                       key={mode.id}
                       className={`group relative cursor-pointer overflow-hidden rounded-lg border px-3 py-3 transition-colors ${
                         active
-                          ? 'border-kick bg-kick-soft shadow-[0_10px_30px_-18px_rgba(59,130,246,0.9)]'
-                          : 'border-line bg-veil/40 hover:border-kick/40 hover:bg-veil/70'
+                          ? 'border-kick bg-kick-soft shadow-[0_10px_30px_-18px_rgba(115,180,238,0.65)]'
+                          : 'border-line bg-veil/40 hover:border-kick/45 hover:bg-veil/70'
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
@@ -169,7 +169,7 @@ export default function GiveawayParamsForm({
                           aria-checked={active}
                           onClick={() => setFormData({ ...formData, winnerCount: Math.min(3, Math.max(1, n)) })}
                           className={`rounded-md py-1.5 font-num text-sm font-semibold tabular-nums transition-colors ${
-                            active ? 'bg-kick text-white' : 'text-haze hover:bg-mist/[0.05] hover:text-mist'
+                            active ? 'bg-kick text-dusk' : 'text-haze hover:bg-mist/[0.05] hover:text-mist'
                           }`}
                         >
                           {n}

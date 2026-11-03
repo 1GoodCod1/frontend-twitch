@@ -222,13 +222,12 @@ export default function DepositStatsPage() {
           </div>
         </div>
 
-        {/* 6 крупных стат-карточек (широкие, без переноса знака ₽ на новую строку) */}
-        <div className={`${glassPanel} grid grid-cols-2 gap-px overflow-hidden bg-line/60 sm:grid-cols-3 xl:grid-cols-6`}>
+        {/* 5 крупных стат-карточек (без лишних метрик) */}
+        <div className={`${glassPanel} grid grid-cols-2 gap-px overflow-hidden bg-line/60 sm:grid-cols-3 xl:grid-cols-5`}>
           <Stat label={t('depositStats.deposited')} value={formatMoney(totals.deposit, 'RUB')} />
           <Stat label={t('depositStats.topups')} value={formatMoney(totals.topups, 'RUB')} />
           <Stat label={t('depositStats.putIn')} value={formatMoney(totals.put, 'RUB')} />
           <Stat label={t('depositStats.takenOut')} value={formatMoney(totals.out, 'RUB')} />
-          <Stat label={t('depositStats.sitting')} value={formatMoney(totals.sitting, 'RUB')} />
           <Stat
             label={t('depositStats.plus')}
             value={formatMoney(totals.plus, 'RUB')}
@@ -253,7 +252,7 @@ export default function DepositStatsPage() {
                 onClick={() => setFilter(id)}
                 className={`h-9 rounded-lg px-4 text-sm font-semibold transition-colors ${
                   filter === id
-                    ? 'bg-peach text-white shadow-sm'
+                    ? 'bg-peach text-dusk shadow-sm'
                     : 'text-haze hover:bg-veil/60 hover:text-mist'
                 }`}
               >
@@ -282,9 +281,9 @@ export default function DepositStatsPage() {
                       setFrom(start);
                       setTo(end);
                     }}
-                    className={`h-9 rounded-lg px-3.5 font-num text-sm font-medium transition-colors ${
+                    className={`h-9 rounded-lg px-3.5 font-num text-sm font-semibold transition-colors ${
                       active
-                        ? 'bg-peach text-white shadow-sm'
+                        ? 'bg-peach text-dusk shadow-sm'
                         : 'text-shade hover:bg-veil/60 hover:text-mist'
                     }`}
                   >
@@ -454,7 +453,7 @@ export default function DepositStatsPage() {
                       </button>
                       <button
                         type="button"
-                        className={`${btnQuiet} h-10 px-4 text-sm font-medium text-rose hover:border-rose/40 hover:bg-rose/10`}
+                        className={`${btnQuiet} h-10 px-4 text-sm font-medium !text-rose hover:!border-rose/55 hover:!bg-rose/15 hover:!text-rose hover:!shadow-[0_4px_16px_rgba(255,92,119,0.2)]`}
                         onClick={() => setDeleteId(item.id)}
                       >
                         {t('depositStats.delete')}
@@ -803,7 +802,7 @@ export function FollowUp({
                   onClick={() => setInputCurrency(code)}
                   className={`rounded-lg px-3 py-1.5 font-num text-xs font-bold transition-colors ${
                     active
-                      ? 'bg-peach text-white shadow-sm'
+                      ? 'bg-peach text-dusk shadow-sm'
                       : 'text-haze hover:bg-veil hover:text-mist'
                   }`}
                 >

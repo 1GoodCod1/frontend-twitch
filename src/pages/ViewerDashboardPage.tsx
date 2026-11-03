@@ -357,7 +357,7 @@ export default function ViewerDashboardPage() {
                   onClick={() => setActiveTab('participations')}
                   className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === 'participations'
-                      ? 'bg-peach text-white shadow-xs'
+                      ? 'bg-peach text-dusk shadow-xs'
                       : 'bg-veil/70 text-shade hover:bg-veil hover:text-mist'
                   }`}
                 >
@@ -365,7 +365,7 @@ export default function ViewerDashboardPage() {
                   <span
                     className={`rounded-full px-1.5 py-0.2 font-num text-[10px] tabular-nums ${
                       activeTab === 'participations'
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-dusk/20 text-dusk'
                         : 'bg-canvas/50 text-shade'
                     }`}
                   >
@@ -378,14 +378,14 @@ export default function ViewerDashboardPage() {
                   onClick={() => setActiveTab('wins')}
                   className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === 'wins'
-                      ? 'bg-peach text-white shadow-xs'
+                      ? 'bg-peach text-dusk shadow-xs'
                       : 'bg-veil/70 text-shade hover:bg-veil hover:text-mist'
                   }`}
                 >
                   <span>{t('viewerDashboard.tabWins')}</span>
                   <span
                     className={`rounded-full px-1.5 py-0.2 font-num text-[10px] tabular-nums ${
-                      activeTab === 'wins' ? 'bg-white/20 text-white' : 'bg-canvas/50 text-shade'
+                      activeTab === 'wins' ? 'bg-dusk/20 text-dusk' : 'bg-canvas/50 text-shade'
                     }`}
                   >
                     {wins.length}
@@ -397,7 +397,7 @@ export default function ViewerDashboardPage() {
                   onClick={() => setActiveTab('follows')}
                   className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === 'follows'
-                      ? 'bg-peach text-white shadow-xs'
+                      ? 'bg-peach text-dusk shadow-xs'
                       : 'bg-veil/70 text-shade hover:bg-veil hover:text-mist'
                   }`}
                 >
@@ -405,7 +405,7 @@ export default function ViewerDashboardPage() {
                   <span
                     className={`rounded-full px-1.5 py-0.2 font-num text-[10px] tabular-nums ${
                       activeTab === 'follows'
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-dusk/20 text-dusk'
                         : 'bg-canvas/50 text-shade'
                     }`}
                   >

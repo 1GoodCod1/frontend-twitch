@@ -248,8 +248,8 @@ export default function StreamerWinnersPage() {
   return (
     <div className="vl-scroll h-full overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-        {/* Шапка: заголовок и действия */}
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        {/* Шапка: заголовок и действия (сортировка + обновить) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-baseline gap-3">
             <h1 className="vl-display text-2xl font-semibold text-mist sm:text-3xl">
               {t('winnersHistory.title')}
@@ -261,11 +261,11 @@ export default function StreamerWinnersPage() {
             <button
               type="button"
               onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-              className={`${btnQuiet} px-3 py-1.5 text-xs`}
+              className={`${btnQuiet} h-10 px-3.5 text-xs font-semibold`}
               title={t('winnersHistory.sortLabel', 'Сортировка')}
             >
               <span>{sortOrder === 'desc' ? t('winnersHistory.sortNewest') : t('winnersHistory.sortOldest')}</span>
-              <svg className="h-3 w-3 text-shade" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="h-3.5 w-3.5 text-shade" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -279,12 +279,12 @@ export default function StreamerWinnersPage() {
               type="button"
               onClick={() => void loadWinners(true)}
               disabled={loading || refreshing}
-              className={`${btnQuiet} p-2 text-xs`}
+              className={`${btnQuiet} h-10 w-10 p-0`}
               title={t('winnersHistory.refresh')}
               aria-label={t('winnersHistory.refresh')}
             >
               <svg
-                className={`h-4 w-4 ${refreshing ? 'animate-spin text-peach' : 'text-shade'}`}
+                className={`mx-auto h-4 w-4 ${refreshing ? 'animate-spin text-peach' : 'text-shade'}`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -300,75 +300,80 @@ export default function StreamerWinnersPage() {
           </div>
         </div>
 
-        <section className={`${glassPanel} relative overflow-visible`}>
-          {/* Панель фильтров: вкладки + поиск */}
-          <div className="flex flex-col gap-3 border-b border-line/70 px-3 pt-2 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-            <div className="-mb-px flex flex-wrap gap-1" role="tablist">
-              {tabs.map((tab) => {
-                const isActive = statusFilter === tab.id;
-                const accent =
-                  tab.tone === 'won'
-                    ? 'border-emerald-400 text-emerald-300'
-                    : tab.tone === 'rerolled'
-                      ? 'border-amber-400 text-amber-300'
-                      : tab.tone === 'blocked'
-                        ? 'border-rose-400 text-rose-300'
-                        : 'border-peach text-mist';
-                const countTone =
-                  tab.tone === 'won'
-                    ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
-                    : tab.tone === 'rerolled'
-                      ? 'text-amber-400 bg-amber-500/10 border-amber-500/20'
-                      : tab.tone === 'blocked'
-                        ? 'text-rose-400 bg-rose-500/10 border-rose-500/20'
-                        : 'text-haze bg-veil/80 border-line/40';
+        {/* Отдельная панель фильтрации и поиска в стиле страницы депозитов */}
+        <div className={`${glassPanel} flex flex-col gap-3.5 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between`}>
+          {/* Большие кнопки-фильтры в стиле DepositStats */}
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line/70 bg-dusk/50 p-1" role="tablist">
+            {tabs.map((tab) => {
+              const isActive = statusFilter === tab.id;
+              const activeBg =
+                tab.tone === 'won'
+                  ? 'bg-gradient-to-b from-[#22c55e] to-[#16a34a] text-white shadow-md shadow-mint/25'
+                  : tab.tone === 'rerolled'
+                    ? 'bg-amber-400 text-[#141414] shadow-sm'
+                    : tab.tone === 'blocked'
+                      ? 'bg-rose text-[#141414] shadow-sm'
+                      : 'bg-peach text-[#141414] shadow-sm';
 
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setStatusFilter(tab.id)}
-                    className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors ${
-                      isActive ? `${accent} font-semibold` : 'border-transparent text-shade hover:text-mist'
-                    }`}
-                  >
-                    <span>{t(tab.key)}</span>
-                    <span className={`font-num rounded-md border px-1.5 py-0.5 text-[11px] tabular-nums ${countTone}`}>
-                      {tab.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+              const badgeStyle = isActive
+                ? 'bg-black/20 text-current'
+                : tab.tone === 'won'
+                  ? 'text-mint bg-mint/15 border border-mint/25'
+                  : tab.tone === 'rerolled'
+                    ? 'text-amber-400 bg-amber-500/10'
+                    : tab.tone === 'blocked'
+                      ? 'text-rose-400 bg-rose-500/10'
+                      : 'text-haze bg-veil/80';
 
-            <div className="relative mb-2 min-w-[240px] sm:mb-0 sm:w-72">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-shade">
-                <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('winnersHistory.searchPlaceholder', 'Поиск по нику или названию розыгрыша…')}
-                className={`${inputDashboard} !py-1.5 pl-8 pr-7 text-xs`}
-              />
-              {search && (
+              return (
                 <button
+                  key={tab.id}
                   type="button"
-                  onClick={() => setSearch('')}
-                  className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-shade hover:text-mist"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition-all ${
+                    isActive ? activeBg : 'text-haze hover:bg-veil/60 hover:text-mist'
+                  }`}
                 >
-                  <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <span>{t(tab.key)}</span>
+                  <span className={`font-num rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${badgeStyle}`}>
+                    {tab.count}
+                  </span>
                 </button>
-              )}
-            </div>
+              );
+            })}
           </div>
+
+          {/* Отдельный большой поиск */}
+          <div className="relative min-w-[260px] lg:w-80">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-shade">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('winnersHistory.searchPlaceholder', 'Поиск по нику или названию розыгрыша…')}
+              className={`${inputDashboard} !h-10 pl-10 pr-9 text-sm`}
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute inset-y-0 right-0 flex items-center pr-3 text-shade hover:text-mist"
+              >
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <section className={`${glassPanel} relative overflow-visible`}>
 
           {/* Список победителей */}
           {loading ? (

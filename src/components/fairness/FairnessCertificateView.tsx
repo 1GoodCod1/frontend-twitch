@@ -380,7 +380,7 @@ export const FairnessCertificateView: React.FC<FairnessCertificateViewProps> = (
             type="button"
             onClick={() => void handleRunFullVerify()}
             disabled={scanning || loadingPool}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-kick hover:bg-kick-hover px-4 py-2 text-xs font-semibold text-white transition-colors disabled:opacity-50"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-kick hover:bg-kick-hover px-4 py-2 text-xs font-semibold text-dusk transition-colors disabled:opacity-50"
           >
             <svg
               className={`h-3.5 w-3.5 ${scanning || loadingPool ? 'animate-spin' : ''}`}
@@ -409,7 +409,7 @@ export const FairnessCertificateView: React.FC<FairnessCertificateViewProps> = (
                     <span className="text-xs font-semibold text-mist">
                       Ваше участие (@{cert.viewerEntry.username})
                     </span>
-                    <span className="rounded bg-kick px-2 py-0.5 font-num text-xs font-bold text-white">
+                    <span className="rounded bg-kick px-2 py-0.5 font-num text-xs font-bold text-dusk">
                       {cert.viewerEntry.ticketFrom === cert.viewerEntry.ticketTo
                         ? `Билет #${cert.viewerEntry.ticketFrom}`
                         : `Билеты #${cert.viewerEntry.ticketFrom}–#${cert.viewerEntry.ticketTo} (×${cert.viewerEntry.entryWeight})`}

@@ -134,8 +134,8 @@ export default function ActiveGiveawayCard({
               role="radio"
               aria-checked={pickStyle === id}
               onClick={() => onPickStyle(id)}
-              className={`min-w-0 rounded-md px-3 py-2 text-[13px] font-medium ${
-                pickStyle === id ? 'bg-kick text-white' : 'text-mist'
+              className={`min-w-0 rounded-md px-3 py-2 text-[13px] font-semibold transition-colors ${
+                pickStyle === id ? 'bg-kick text-dusk' : 'text-mist hover:bg-mist/[0.04]'
               }`}
             >
               {t(id === 'grid' ? 'activeGiveawayCard.pickGrid' : 'activeGiveawayCard.pickNow')}

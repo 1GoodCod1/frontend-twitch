@@ -200,7 +200,7 @@ export function ControlPanel({
                 disabled={hasActive}
                 onClick={() => onEntryModeChange(m)}
                 className={`truncate rounded-md px-2.5 text-xs font-semibold outline-none transition-colors disabled:opacity-50 ${
-                  entryMode === m ? 'bg-peach text-white' : 'text-haze hover:text-mist'
+                  entryMode === m ? 'bg-peach text-dusk' : 'text-haze hover:text-mist'
                 }`}
               >
                 {t(m === 'keyword' ? 'publicGiveaway.entryModeKeyword' : 'publicGiveaway.entryModeAny')}
@@ -294,7 +294,7 @@ export function ControlPanel({
                   disabled={hasActive}
                   onClick={() => onWinnersCountChange(clampPublicWinnersCount(n))}
                   className={`rounded-md font-num text-xs font-semibold tabular-nums transition-colors disabled:opacity-50 ${
-                    active ? 'bg-peach text-white' : 'text-haze hover:text-mist'
+                    active ? 'bg-peach text-dusk' : 'text-haze hover:text-mist'
                   }`}
                 >
                   {n}

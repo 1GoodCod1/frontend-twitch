@@ -181,7 +181,7 @@ export const en = {
     emptyPeriod: 'Nothing in this period.',
     deposited: 'Deposits',
     topups: 'Top-ups',
-    putIn: 'Put in',
+    putIn: 'Dep + Top-up',
     takenOut: 'Cashed out',
     sitting: 'On site',
     plus: 'Profit',

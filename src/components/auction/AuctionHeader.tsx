@@ -78,7 +78,7 @@ export function AuctionHeader() {
   };
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-mist/[0.08] bg-plum p-5">
+    <div className="flex flex-col gap-4 rounded-xl border border-mist/[0.08] bg-plum/65 p-5">
       {/* Верхняя строка: Таймер слева + Банк справа */}
       <div className="flex items-center justify-between gap-4">
         {/* Таймер + Статус */}
@@ -179,7 +179,7 @@ export function AuctionHeader() {
             <button
               type="button"
               onClick={pauseTimer}
-              className="flex items-center gap-2 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-5 py-2.5 text-xs sm:text-sm font-bold text-amber-300 hover:bg-amber-400/20 active:scale-95 transition-all shadow-sm"
+              className="flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/15 px-5 py-2.5 text-xs sm:text-sm font-bold text-amber-300 hover:bg-amber-400/25 active:scale-95 transition-all shadow-sm"
             >
               <IconPause className="h-3.5 w-3.5" />
               <span>{t('auction.pause')}</span>
@@ -188,7 +188,7 @@ export function AuctionHeader() {
             <button
               type="button"
               onClick={startTimer}
-              className="flex items-center gap-2 rounded-2xl bg-peach px-6 py-2.5 text-xs sm:text-sm font-bold text-dusk shadow-md shadow-peach/20 hover:bg-kick-hover active:scale-95 transition-all"
+              className="vl-hover flex items-center gap-2 rounded-2xl bg-gradient-to-b from-[#22c55e] to-[#16a34a] px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-mint/25 hover:from-[#2ade74] hover:to-[#1ea750] hover:shadow-mint/40 active:scale-95 transition-all"
             >
               <IconPlay className="h-3.5 w-3.5" />
               <span>{status === 'paused' ? t('auction.resume') : t('auction.start')}</span>

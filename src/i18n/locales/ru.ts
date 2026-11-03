@@ -181,7 +181,7 @@ export const ru = {
     emptyPeriod: 'За этот период ничего нет.',
     deposited: 'Депы',
     topups: 'Додепы',
-    putIn: 'Зашло',
+    putIn: 'Деп + Додеп',
     takenOut: 'Вывел',
     sitting: 'На сайте',
     plus: 'Плюс',

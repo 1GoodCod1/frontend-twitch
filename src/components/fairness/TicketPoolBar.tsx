@@ -93,7 +93,7 @@ export const TicketPoolBar: React.FC<TicketPoolBarProps> = ({
         {/* Диапазон билетов текущего зрителя */}
         {hasMyTicket && myCenterPct !== null && (
           <div
-            className="absolute inset-y-0 rounded-full bg-kick shadow-[0_0_8px_rgba(59,130,246,0.5)] transition-all duration-300"
+            className="absolute inset-y-0 rounded-full bg-kick shadow-[0_0_8px_rgba(115,180,238,0.5)] transition-all duration-300"
             style={{
               left: `${myLeftPct}%`,
               width: `${myWidthPct}%`,
@@ -132,7 +132,7 @@ export const TicketPoolBar: React.FC<TicketPoolBarProps> = ({
       <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px]">
         {hasMyTicket && (
           <span className="inline-flex items-center gap-1.5 font-num font-semibold text-peach">
-            <span className="h-2 w-2 rounded-full bg-kick shadow-[0_0_6px_rgba(59,130,246,0.8)]" />
+            <span className="h-2 w-2 rounded-full bg-kick shadow-[0_0_6px_rgba(115,180,238,0.8)]" />
             {myTicketFrom === effectiveMyTo
               ? `Вы: #${myTicketFrom}`
               : `Вы: #${myTicketFrom}–#${effectiveMyTo}`}
