@@ -37,14 +37,14 @@ function ModeLink({ to, tag, title, desc }: { to: string; tag: string; title: st
   return (
     <Link
       to={to}
-      className="vl-hover vl-topline group relative flex h-full flex-col overflow-hidden rounded-xl border border-line/80 bg-plum/75 px-5 py-5 text-left hover:border-kick hover:shadow-[0_24px_60px_-30px_rgba(115,180,238,0.45)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line/70 bg-plum/75 px-5 py-5 text-left transition-all duration-200 hover:border-white/15 hover:bg-plum/95"
     >
       <span className="relative flex items-center justify-between gap-3">
         <span className="rounded-md bg-kick-soft px-2.5 py-1 font-num text-[10px] font-semibold uppercase tracking-[0.16em] text-peach">
           {tag}
         </span>
         <svg
-          className="vl-arrow h-5 w-5 text-shade group-hover:text-peach"
+          className="h-5 w-5 text-shade transition-transform duration-200 group-hover:translate-x-1 group-hover:text-mist"
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
@@ -54,7 +54,9 @@ function ModeLink({ to, tag, title, desc }: { to: string; tag: string; title: st
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
         </svg>
       </span>
-      <h3 className="vl-display relative mt-4 text-[1.3rem] font-bold tracking-[-0.03em] text-mist">{title}</h3>
+      <h3 className="vl-display relative mt-4 text-[1.3rem] font-bold tracking-[-0.03em] text-mist transition-colors group-hover:text-white">
+        {title}
+      </h3>
       <p className="relative mt-2 text-[13px] leading-6 text-haze">{desc}</p>
     </Link>
   );
