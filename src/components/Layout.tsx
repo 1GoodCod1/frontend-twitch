@@ -11,6 +11,7 @@ import { resetRedirectFlag } from '../api/axios';
 import { SocketProvider } from '../context/SocketContext';
 import { useSocketContext } from '../context/useSocketContext';
 import { getTwitchAvatarUrl } from '../utils/avatar';
+import { initialOf } from '../utils/deterministicAvatar';
 import { useStreamerLayoutLive } from '../hooks/useStreamerLayoutLive';
 import { StreamerNavLiveIndicator } from './StreamerNavLiveIndicator';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -18,6 +19,19 @@ import { PublicBackdrop } from './public/PublicChrome';
 import { btnQuiet, btnStop, dockButton } from './streamer-dashboard/dashboardUi';
 import { useTranslation } from 'react-i18next';
 import { LANG_STORAGE_KEY } from '../i18n';
+
+function LogoutIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+      />
+    </svg>
+  );
+}
 
 const LayoutContent = () => {
   const { t } = useTranslation();
@@ -132,27 +146,36 @@ const LayoutContent = () => {
               </NavLink>
             </div>
             <div ref={setNavSlot} className="flex min-w-0 flex-1 items-center gap-2" />
-            <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
+            <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
               {showLiveDot && <StreamerNavLiveIndicator streamerLive={streamerNavLive} />}
+              <LanguageSwitcher tone="soft" />
               {user && (
-                <div className="flex items-center gap-2 rounded-full border border-line/60 bg-plum/60 py-0.5 pl-0.5 pr-0.5 sm:pr-3">
-                  {(user.profileImageUrl || user.twitchAvatar) && (
+                <div
+                  className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105"
+                  title={user.displayName || user.twitchChannelName || 'Стример'}
+                >
+                  {(user.profileImageUrl || user.twitchAvatar) ? (
                     <img
-                      src={getTwitchAvatarUrl(user.profileImageUrl || user.twitchAvatar, 70)}
+                      src={getTwitchAvatarUrl(user.profileImageUrl || user.twitchAvatar, 70) || (user.profileImageUrl || user.twitchAvatar)}
                       alt={user.displayName || user.twitchChannelName || ''}
-                      className="h-7 w-7 rounded-full object-cover ring-1 ring-kick/40"
+                      className="h-8 w-8 rounded-full border border-line-soft object-cover transition-all hover:border-peach"
                     />
+                  ) : (
+                    <span className="grid h-8 w-8 place-items-center rounded-full border border-line-soft bg-elevated font-num text-xs font-bold text-peach">
+                      {initialOf(user.displayName || user.twitchChannelName || 'S')}
+                    </span>
                   )}
-                  <span className="hidden max-w-[10rem] truncate text-sm font-medium text-mist sm:inline">{user.displayName || user.twitchChannelName}</span>
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-dusk bg-emerald-500" />
                 </div>
               )}
-              <LanguageSwitcher tone="soft" />
               <button
                 type="button"
                 onClick={handleLogout}
-                className={`${btnQuiet} px-4 py-1.5`}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line-soft bg-elevated/70 text-shade transition-all hover:border-rose/50 hover:bg-rose/10 hover:text-rose active:scale-95"
+                title={t('layout.logout')}
+                aria-label={t('layout.logout')}
               >
-                {t('layout.logout')}
+                <LogoutIcon />
               </button>
             </div>
           </div>

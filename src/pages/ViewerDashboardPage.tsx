@@ -18,10 +18,25 @@ import { btnGhost, btnPrimary } from '../theme/publicUi';
 import { glassNested, glassPanel, inputDashboard } from '../components/streamer-dashboard/dashboardUi';
 import { UserAvatar } from '../components/common/UserAvatar';
 import { WinnerStatusBadge } from '../components/common/WinnerStatusBadge';
+import { getTwitchAvatarUrl } from '../utils/avatar';
+import { initialOf } from '../utils/deterministicAvatar';
 import {
   TicketPoolBar,
   type TicketMarker,
 } from '../components/fairness';
+
+function LogoutIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+      />
+    </svg>
+  );
+}
 
 type DashboardTab = 'participations' | 'wins' | 'follows';
 type ParticipationFilter = 'all' | 'active' | 'won' | 'ended';
@@ -230,12 +245,33 @@ export default function ViewerDashboardPage() {
           {t('viewerDashboard.backToSearch')}
         </Link>
         <LanguageSwitcher tone="soft" />
+        {viewer && (
+          <div
+            className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105"
+            title={viewer.twitchUsername}
+          >
+            {viewer.twitchAvatar ? (
+              <img
+                src={getTwitchAvatarUrl(viewer.twitchAvatar, 70) || viewer.twitchAvatar}
+                alt={viewer.twitchUsername}
+                className="h-8 w-8 rounded-full border border-line-soft object-cover transition-all hover:border-lilac"
+              />
+            ) : (
+              <span className="grid h-8 w-8 place-items-center rounded-full border border-line-soft bg-elevated font-num text-xs font-bold text-lilac">
+                {initialOf(viewer.twitchUsername)}
+              </span>
+            )}
+            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-canvas bg-lilac" />
+          </div>
+        )}
         <button
           type="button"
           onClick={() => void handleLogout()}
-          className={`${btnGhost} px-3.5 py-1.5 text-xs sm:text-sm`}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line-soft bg-elevated/70 text-shade transition-all hover:border-rose/50 hover:bg-rose/10 hover:text-rose active:scale-95"
+          title={t('layout.logout')}
+          aria-label={t('layout.logout')}
         >
-          {t('layout.logout')}
+          <LogoutIcon />
         </button>
       </PublicNav>
 
