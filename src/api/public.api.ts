@@ -119,8 +119,9 @@ export const publicApi = {
   },
 
   // Получить подписки пользователя (требует userId — стабильный ID Twitch)
-  getTwitchUserFollows: async (userId: string): Promise<FollowedChannel[]> => {
-    return publicFetch(`/public/twitch/user/by-id/${userId}/follows`);
+  getTwitchUserFollows: async (userId: string, force = false): Promise<FollowedChannel[]> => {
+    const q = force ? '?force=true' : '';
+    return publicFetch(`/public/twitch/user/by-id/${userId}/follows${q}`);
   },
 
   // Получить статистику пользователя Twitch (signal — для отмены при размонтировании/смене победителя)

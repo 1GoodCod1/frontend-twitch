@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
+import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { useViewerAuthStore } from '../store/viewerAuthStore';
 import { publicApi, type TwitchUserStats, type FollowedChannel } from '../api/public.api';
@@ -113,6 +114,23 @@ export default function ViewerDashboardPage() {
   const [isLoadingFollows, setIsLoadingFollows] = useState(false);
   const [followsError, setFollowsError] = useState<string | null>(null);
   const [channelSearch, setChannelSearch] = useState('');
+  const [isRefreshingFollows, setIsRefreshingFollows] = useState(false);
+
+  const handleRefreshFollows = useCallback(async () => {
+    if (!viewer || isRefreshingFollows) return;
+    setIsRefreshingFollows(true);
+    setFollowsError(null);
+    try {
+      const fresh = await publicApi.getTwitchUserFollows(viewer.twitchUserId, true);
+      setEdges(fresh);
+      toast.success(t('viewerDashboard.followsRefreshed', 'Список каналов обновлён'));
+    } catch {
+      setFollowsError(t('viewerDashboard.followsLoadError'));
+      toast.error(t('viewerDashboard.followsLoadError', 'Не удалось обновить подписки'));
+    } finally {
+      setIsRefreshingFollows(false);
+    }
+  }, [viewer, isRefreshingFollows, t]);
 
   useEffect(() => {
     if (!sessionChecked) {
@@ -953,9 +971,33 @@ export default function ViewerDashboardPage() {
                     )}
                   </div>
 
-                  <span className="font-num text-xs text-shade">
-                    Показано: {filteredEdges.length} из {edges.length}
-                  </span>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleRefreshFollows()}
+                      disabled={isRefreshingFollows || isLoadingFollows}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line-soft bg-elevated/80 px-2.5 py-1 text-xs font-medium text-shade transition-all hover:border-lilac/40 hover:text-mist disabled:opacity-50"
+                      title={t('viewerDashboard.refreshFollows', 'Синхронизировать с Twitch')}
+                    >
+                      <svg
+                        className={`h-3.5 w-3.5 ${isRefreshingFollows ? 'animate-spin text-peach' : ''}`}
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                        />
+                      </svg>
+                      <span>{isRefreshingFollows ? t('common.updating', 'Обновление...') : t('common.refresh', 'Обновить')}</span>
+                    </button>
+                    <span className="font-num text-xs text-shade">
+                      Показано: {filteredEdges.length} из {edges.length}
+                    </span>
+                  </div>
                 </div>
 
                 <FollowedChannelsGrid
