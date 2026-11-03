@@ -815,6 +815,7 @@ export const ru = {
     drawStyleLabel: 'Как показать выбор',
     drawStyleCountdown: 'Быстрый',
     drawStyleGrid: 'Сетка',
+    drawStyleReel: 'Лента',
     gridHint: 'Нажмите на ячейку',
     gridHintAgain: 'Другая ячейка — переразыграть',
     gridWaiting: 'Ждём ответ сервера…',

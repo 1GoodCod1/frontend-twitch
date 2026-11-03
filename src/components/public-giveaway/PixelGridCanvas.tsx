@@ -70,11 +70,14 @@ export function PixelGridCanvas({
   const revealedRef = useRef(revealed);
   const shuffleKeyRef = useRef(shuffleKey);
   shuffleKeyRef.current = shuffleKey;
+  const countRef = useRef(count);
+  countRef.current = count;
 
   useEffect(() => {
     lockedRef.current = lockedIndex;
     revealedRef.current = revealed;
-  }, [lockedIndex, revealed]);
+    countRef.current = count;
+  }, [lockedIndex, revealed, count]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -157,6 +160,18 @@ export function PixelGridCanvas({
       // 1. Глубокий тёмный фон сетки
       ctx.fillStyle = BG;
       ctx.fillRect(0, 0, cssW, cssH);
+
+      // Авто-обновление сетки при добавлении участников в реальном времени
+      const currentC = Math.max(1, countRef.current);
+      if (!plan || plan.count !== currentC) {
+        layout();
+        if (cellNumbers.length < currentC) {
+          for (let k = cellNumbers.length; k < currentC; k++) {
+            cellNumbers.push(k + 1);
+            targetNumbers.push(k + 1);
+          }
+        }
+      }
 
       if (!plan || plan.count <= 0) {
         rafId = requestAnimationFrame(render);
@@ -373,10 +388,11 @@ export function PixelGridCanvas({
     };
 
     const layout = () => {
+      const c = Math.max(1, countRef.current);
       const w = Math.floor(host.clientWidth);
       const h = Math.floor(host.clientHeight);
       if (w < 2 || h < 2) return;
-      if (w === cssW && h === cssH && plan?.count === count) return;
+      if (w === cssW && h === cssH && plan?.count === c) return;
       cssW = w;
       cssH = h;
       const dpr = Math.min(DPR_CAP, window.devicePixelRatio || 1);
@@ -385,7 +401,7 @@ export function PixelGridCanvas({
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      plan = planGrid(count, w, h);
+      plan = planGrid(c, w, h);
     };
 
     const onMouseMove = (event: MouseEvent) => {

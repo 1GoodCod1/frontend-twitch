@@ -14,6 +14,7 @@ import { GiveawayStatsBar } from './GiveawayStatsBar';
 import { ParticipantRow } from './ParticipantRow';
 import { SparkIcon, TrophyIcon } from './PublicGiveawayIcons';
 import { PixelGridDrawModal } from './PixelGridDrawModal';
+import { CaseReelDrawModal } from './CaseReelDrawModal';
 import { WinnerRouletteModal } from './WinnerRouletteModal';
 import { btnDanger, btnPrimary, panel } from './publicGiveawayUi';
 
@@ -53,7 +54,7 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
   useEffect(() => {
     const onStyle = (event: Event) => {
       const next = (event as CustomEvent<PublicDrawStyle>).detail;
-      if (next === 'grid' || next === 'countdown') setDrawStyle(next);
+      if (next === 'grid' || next === 'countdown' || next === 'reel') setDrawStyle(next);
     };
     window.addEventListener('pubg-draw-style', onStyle);
     return () => window.removeEventListener('pubg-draw-style', onStyle);
@@ -212,11 +213,11 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
       <div className="sticky bottom-0 z-20 shrink-0 border-t border-mist/[0.08] bg-plum/95 p-3.5 backdrop-blur-md sm:p-4">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div
-            className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-veil p-1 sm:w-auto sm:min-w-[14rem] sm:shrink-0"
+            className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-veil p-1 sm:w-auto sm:min-w-[18rem] sm:shrink-0"
             role="radiogroup"
             aria-label={t('publicGiveaway.drawStyleLabel')}
           >
-            {(['countdown', 'grid'] as const).map((id) => (
+            {(['countdown', 'grid', 'reel'] as const).map((id) => (
               <button
                 key={id}
                 type="button"
@@ -232,14 +233,16 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
               >
                 {id === 'grid'
                   ? t('publicGiveaway.drawStyleGrid')
-                  : t('publicGiveaway.drawStyleCountdown')}
+                  : id === 'reel'
+                    ? t('publicGiveaway.drawStyleReel')
+                    : t('publicGiveaway.drawStyleCountdown')}
               </button>
             ))}
           </div>
           <button
             type="button"
             onClick={() => {
-              if (drawStyle === 'grid') beginGrid();
+              if (drawStyle === 'grid' || drawStyle === 'reel') beginGrid();
               else void runDraw();
             }}
             disabled={count === 0}
@@ -266,9 +269,21 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
             giveawayId={giveaway.id}
             winners={gridDrawState?.winners ?? null}
             drawState={gridDrawState}
-            participantCount={poolAtDraw.current}
+            participantCount={count}
             busy={awaitingWinner}
             onPick={() => void runDraw({ remount: false, keepOpen: true })}
+            onClose={closeModal}
+          />
+        ) : drawStyle === 'reel' ? (
+          <CaseReelDrawModal
+            key={drawNonce}
+            giveawayId={giveaway.id}
+            winners={gridDrawState?.winners ?? null}
+            drawState={gridDrawState}
+            participants={participants}
+            participantCount={count}
+            busy={awaitingWinner}
+            onSpin={() => void runDraw({ remount: false, keepOpen: true })}
             onClose={closeModal}
           />
         ) : (
