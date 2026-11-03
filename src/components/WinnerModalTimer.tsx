@@ -32,12 +32,12 @@ export default function WinnerModalTimer({ wonAt, responseMessage, respondedAt, 
       <div
         className={
           soft
-            ? 'rounded-full bg-mint/12 px-4 py-1.5 font-num text-xs text-mint'
+            ? 'inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/12 px-3.5 py-1.5 font-num text-sm font-bold text-emerald-400'
             : 'rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-4 py-2 font-mono text-sm font-semibold text-emerald-300 shadow-[0_0_20px_-4px_rgba(16,185,129,0.35)]'
         }
       >
-        <span className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${soft ? 'bg-mint' : 'bg-emerald-400'}`} />
-        <span className="align-middle">{t('winnerModalTimer.responseReceived')}</span>
+        <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
+        <span>{t('winnerModalTimer.responseReceived')}</span>
       </div>
     );
   }
@@ -52,14 +52,14 @@ export default function WinnerModalTimer({ wonAt, responseMessage, respondedAt, 
     <div
       className={
         soft
-          ? 'rounded-full bg-rose/12 px-4 py-1.5 font-num text-xs tabular-nums text-rose'
+          ? 'inline-flex items-center gap-2 rounded-lg border border-rose/30 bg-rose/12 px-3.5 py-1.5 font-num text-sm font-bold tabular-nums text-rose'
           : 'rounded-xl border border-red-500/35 bg-red-500/15 px-4 py-2 font-mono text-sm font-semibold text-red-300 shadow-[0_0_24px_-4px_rgba(239,68,68,0.4)]'
       }
     >
       <span
-        className={`mr-2 inline-block h-2 w-2 animate-pulse rounded-full align-middle ${soft ? 'bg-rose' : 'bg-red-400'}`}
+        className={`inline-block h-2 w-2 shrink-0 animate-pulse rounded-full ${soft ? 'bg-rose' : 'bg-red-400'}`}
       />
-      <span className="align-middle">{label}</span>
+      <span>{label}</span>
     </div>
   );
 }

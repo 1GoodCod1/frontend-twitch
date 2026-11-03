@@ -5,6 +5,7 @@ import type { Winner } from '../../api/winners.api';
 
 interface WinnerModalResponseProps {
   winner: Winner;
+  size?: 'md' | 'lg';
 }
 
 /** Формат бэкенда: `HH:mm:ss displayName: текст` (display name может содержать пробелы). */
@@ -39,12 +40,17 @@ function linkifyText(text: string): ReactNode {
   );
 }
 
-export default function WinnerModalResponse({ winner }: WinnerModalResponseProps) {
+export default function WinnerModalResponse({ winner, size = 'md' }: WinnerModalResponseProps) {
   const { t } = useTranslation();
   const hasResponse = !!winner.responseMessage || !!winner.respondedAt;
+  const isLg = size === 'lg';
 
   if (!hasResponse) {
-    return <p className="px-1 py-1 text-sm text-shade">{t('winnerModalResponse.waiting')}</p>;
+    return (
+      <p className={`px-1 py-1 text-shade ${isLg ? 'text-base' : 'text-sm'}`}>
+        {t('winnerModalResponse.waiting')}
+      </p>
+    );
   }
 
   const lines = (winner.responseMessage || '')
@@ -54,20 +60,25 @@ export default function WinnerModalResponse({ winner }: WinnerModalResponseProps
     .filter(Boolean);
 
   return (
-    <div className="space-y-2">
+    <div className={isLg ? 'space-y-2.5' : 'space-y-2'}>
       {lines.map((line, lineIndex) => {
         const parsed = parseChatLogLine(line);
         if (parsed) {
           return (
-            <div key={lineIndex} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-1 text-sm">
-              <span className="shrink-0 font-num text-[11px] text-peach/80 tabular-nums">{parsed.time}</span>
-              <span className="shrink-0 font-semibold text-peach/95">{parsed.username}:</span>
-              <span className="min-w-0 flex-1 break-words text-mist">{linkifyText(parsed.message)}</span>
+            <div
+              key={lineIndex}
+              className={` leading-relaxed break-words ${isLg ? 'py-1 text-base' : 'py-0.5 text-sm'}`}
+            >
+              <span className={`mr-2 font-num text-peach/80 tabular-nums ${isLg ? 'text-xs' : 'text-[11px]'}`}>
+                {parsed.time}
+              </span>
+              <span className="mr-1.5 font-semibold text-peach/95">{parsed.username}:</span>
+              <span className="text-mist">{linkifyText(parsed.message)}</span>
             </div>
           );
         }
         return (
-          <div key={lineIndex} className="py-1 text-sm text-mist">
+          <div key={lineIndex} className={`leading-relaxed break-words text-mist ${isLg ? 'py-1 text-base' : 'py-0.5 text-sm'}`}>
             {linkifyText(line)}
           </div>
         );

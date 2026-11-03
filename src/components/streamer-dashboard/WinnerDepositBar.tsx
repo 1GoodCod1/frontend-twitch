@@ -100,17 +100,13 @@ export function WinnerDepositBar({ winnerId, nick }: { winnerId: string; nick: s
       {follow && item && (
         <FollowUp
           kind={follow.kind}
-          who={follow.kind === 'withdraw' ? follow.who : null}
-          onWho={(who) => setFollow({ kind: 'withdraw', who })}
+          currency={item.currency}
           onClose={() => setFollow(null)}
           onAmount={(amount) => {
             const body =
               follow.kind === 'topup'
                 ? { addTopup: amount }
-                : follow.kind === 'withdraw' && follow.who
-                  ? { addWithdrawal: { amount, who: follow.who } }
-                  : null;
-            if (!body) return;
+                : { addWithdrawal: { amount, who: 'winner' as const } };
             void depositsApi
               .patch(item.id, body)
               .then(setItem)

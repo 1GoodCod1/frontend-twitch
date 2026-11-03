@@ -29,6 +29,9 @@ export const btnGhost = btnQuiet;
 export const btnStop =
   'vl-hover inline-flex items-center justify-center gap-2 rounded-md bg-rose/12 font-ui text-sm font-medium text-rose transition-colors hover:bg-rose/22 disabled:pointer-events-none disabled:opacity-40';
 
+export const btnCancel =
+  'vl-hover inline-flex items-center justify-center gap-2 rounded-lg border border-rose/35 bg-rose/12 font-ui text-sm font-semibold text-rose transition-colors hover:border-rose/55 hover:bg-rose/20 disabled:pointer-events-none disabled:opacity-40';
+
 /** Пункты шапки дашборда: текст, без плашки. */
 export const dockButton =
   'inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-haze transition-colors hover:bg-mist/[0.06] hover:text-mist';

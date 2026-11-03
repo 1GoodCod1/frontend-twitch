@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { btnLaunch, btnQuiet, btnStop } from './dashboardUi';
+import { btnCancel, btnLaunch, btnStop } from './dashboardUi';
 
 interface ConfirmDialogProps {
   message: string;
@@ -37,13 +37,13 @@ export function ConfirmDialog({
       >
         <p className="whitespace-pre-line text-sm leading-relaxed text-haze">{message}</p>
         <div className="mt-7 flex justify-end gap-3">
-          <button type="button" onClick={onCancel} className={`${btnQuiet} px-5 py-2.5`}>
+          <button type="button" onClick={onCancel} className={`${btnCancel} px-5 py-2.5`}>
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`${tone === 'danger' ? btnStop : btnLaunch} w-auto px-6 py-2.5`}
+            className={`${tone === 'danger' ? btnStop : btnLaunch} !w-auto px-6 py-2.5`}
           >
             {confirmLabel}
           </button>

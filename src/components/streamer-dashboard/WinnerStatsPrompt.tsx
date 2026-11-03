@@ -125,17 +125,13 @@ export function WinnerStatsPrompt({
       {follow && (
         <FollowUp
           kind={follow.kind}
-          who={follow.kind === 'withdraw' ? follow.who : null}
-          onWho={(who) => setFollow({ ...follow, kind: 'withdraw', who })}
+          currency={cases.find((c) => c.id === follow.caseId)?.currency}
           onClose={() => setFollow(null)}
           onAmount={(amount) => {
             const body =
               follow.kind === 'topup'
                 ? { addTopup: amount }
-                : follow.kind === 'withdraw' && follow.who
-                  ? { addWithdrawal: { amount, who: follow.who } }
-                  : null;
-            if (!body) return;
+                : { addWithdrawal: { amount, who: 'winner' as const } };
             void depositsApi
               .patch(follow.caseId, body)
               .then((saved) => setCases((prev) => (prev ?? []).map((item) => (item.id === saved.id ? saved : item))))

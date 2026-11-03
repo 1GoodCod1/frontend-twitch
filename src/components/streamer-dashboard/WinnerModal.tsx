@@ -13,7 +13,7 @@ import type { Winner } from '../../api/winners.api';
 import type { TwitchUserStats } from '../../api/public.api';
 import type { StreamerNote } from '../../api/notes.api';
 import { ConfirmDialog } from './ConfirmDialog';
-import { glassPanel } from './dashboardUi';
+import { btnCancel, glassPanel } from './dashboardUi';
 import { getGiveawayAccent } from './giveawayAccent';
 import { giveawayOutcomeLabel } from '../../utils/giveawayOutcome';
 
@@ -275,7 +275,7 @@ export default function WinnerModal({
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => setPending(null)} className="mt-4 text-sm text-shade hover:text-haze">
+            <button type="button" onClick={() => setPending(null)} className={`${btnCancel} mt-5 px-4 py-2 text-xs`}>
               {t('common.cancel')}
             </button>
           </div>

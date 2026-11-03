@@ -7,6 +7,7 @@ import { publicApi, type TwitchUser } from '../api/public.api';
 import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { getErrorMessage } from '../utils/errors';
 import {
+  btnCancel,
   btnQuiet,
   btnStop,
   glassPanel,
@@ -409,7 +410,7 @@ export default function StreamerBlocklistPage() {
                   type="button"
                   onClick={closeAddModal}
                   disabled={submittingBlock}
-                  className={`${btnQuiet} px-3 py-1.5 text-xs`}
+                  className={`${btnCancel} px-3.5 py-1.5 text-xs`}
                 >
                   Отмена
                 </button>

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PublicGiveawayDrawState, PublicGiveawayWinner } from '../../api/public-giveaway.api';
 import { avatarStyle, initialOf } from '../../utils/deterministicAvatar';
@@ -121,21 +121,16 @@ export function PixelGridDrawModal({
       {/* Свёрнутый виджет внизу экрана (чтобы стример мог разглядывать сетку) */}
       {revealed && isMinimized && primaryWinner && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-50 flex justify-center px-4">
-          <div className="pubg-pop pointer-events-auto flex items-center gap-3.5 rounded-2xl border border-mist/[0.15] bg-[#14131b]/95 px-5 py-3 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)] backdrop-blur-xl">
-            <div className="relative">
-              <span
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl font-num text-base font-bold text-dusk"
-                style={avatarStyle(primaryWinner.username)}
-              >
-                {initialOf(primaryWinner.username)}
-              </span>
-              <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-peach text-white text-[9px]">
-                🏆
-              </span>
-            </div>
+          <div className="pubg-pop pointer-events-auto flex items-center gap-4 rounded-2xl border border-line bg-plum/95 px-5 py-3.5 shadow-[0_24px_70px_-15px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+            <span
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl font-num text-base font-bold text-dusk ring-2 ring-peach/50"
+              style={avatarStyle(primaryWinner.username)}
+            >
+              {initialOf(primaryWinner.username)}
+            </span>
             <div className="min-w-0 pr-2">
-              <div className="flex items-center gap-2">
-                <span className="font-num text-[10px] font-semibold uppercase tracking-[0.16em] text-mint">
+              <div className="flex items-center gap-2.5">
+                <span className="font-num text-[11px] font-bold uppercase tracking-[0.16em] text-peach">
                   {t('publicGiveaway.winnerTitle')}
                 </span>
                 {drawState && (
@@ -148,22 +143,22 @@ export function PixelGridDrawModal({
                   />
                 )}
               </div>
-              <span className="block truncate text-base font-bold text-mist">
+              <span className="vl-display block truncate text-lg font-extrabold text-mist">
                 {primaryWinner.username}
               </span>
             </div>
-            <div className="flex items-center gap-2 border-l border-mist/[0.1] pl-3">
+            <div className="flex items-center gap-2 border-l border-line pl-4">
               <button
                 type="button"
                 onClick={() => setIsMinimized(false)}
-                className={`${btnPrimary} px-4 py-2 text-xs font-semibold`}
+                className={`${btnPrimary} h-10 px-4 text-xs font-bold`}
               >
                 Развернуть
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className={`${btnGhost} px-3 py-2 text-xs`}
+                className={`${btnGhost} h-10 px-3 text-xs`}
                 title={t('common.close')}
               >
                 ✕

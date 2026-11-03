@@ -155,20 +155,11 @@ select option {
   font-optical-sizing: auto;
   color: var(--color-ink-muted);
   background-color: var(--color-canvas);
-  background-image: url('/bg-mesh.svg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
 }
 
-/* Свой фон: тёмный холст и своя сеть точек, без чужого рисунка. */
+/* Свой фон: чистый тёмный холст без рисунков и линий. */
 .vl-sheet {
   background-color: #14161c;
-  background-image: url('/bg-mesh.svg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
 }
 
 .vl ::selection {

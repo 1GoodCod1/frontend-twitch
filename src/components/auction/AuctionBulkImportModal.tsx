@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuctionStore } from '../../store/auctionStore';
-import { btnGhost, btnPrimary } from '../../theme/publicUi';
+import { btnPrimary } from '../../theme/publicUi';
 import { IconClose, IconInfo, IconList } from './auctionIcons';
 
 interface AuctionBulkImportModalProps {
@@ -83,7 +83,11 @@ export function AuctionBulkImportModal({ onClose }: AuctionBulkImportModalProps)
         </div>
 
         <div className="mt-6 flex items-center justify-end gap-3 border-t border-mist/[0.07] pt-4">
-          <button type="button" onClick={onClose} className={`${btnGhost} px-5 py-2.5 text-xs sm:text-sm`}>
+          <button
+            type="button"
+            onClick={onClose}
+            className="vl-hover inline-flex items-center justify-center rounded-lg border border-rose/35 bg-rose/12 px-5 py-2.5 font-ui text-xs font-semibold text-rose transition-colors hover:border-rose/55 hover:bg-rose/20 sm:text-sm"
+          >
             {t('common.cancel')}
           </button>
           <button
