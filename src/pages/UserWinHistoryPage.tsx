@@ -8,7 +8,6 @@ import { getErrorMessage } from '../utils/errors';
 import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { Container, PublicFooter, PublicNav, PublicPage } from '../components/public/PublicChrome';
 import { btnGhost, panel } from '../theme/publicUi';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { PublicNavAuth } from '../components/public/PublicNavAuth';
 import { WinnerStatusBadge } from '../components/common/WinnerStatusBadge';
 
@@ -91,7 +90,6 @@ export default function UserWinHistoryPage() {
   return (
     <PublicPage>
       <PublicNav width="lg" logoSize="sm">
-        <LanguageSwitcher tone="soft" />
         <PublicNavAuth />
       </PublicNav>
 

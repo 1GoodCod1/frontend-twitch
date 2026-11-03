@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useViewerAuthStore } from '../store/viewerAuthStore';
 import { Container, PublicFooter, PublicNav, PublicPage } from '../components/public/PublicChrome';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { PublicNavAuth } from '../components/public/PublicNavAuth';
 import { FairnessCertificateView } from '../components/fairness/FairnessCertificateView';
 import { glassPanel } from '../components/streamer-dashboard/dashboardUi';
@@ -36,7 +35,6 @@ export default function FairnessPage() {
             Мои участия
           </Link>
         )}
-        <LanguageSwitcher tone="soft" />
         <PublicNavAuth />
       </PublicNav>
 

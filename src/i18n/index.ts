@@ -12,7 +12,7 @@ function readInitialLang(): 'en' | 'ru' {
   } catch {
     /* ignore */
   }
-  return 'en';
+  return 'ru';
 }
 
 const initial = readInitialLang();
@@ -23,7 +23,7 @@ void i18n.use(initReactI18next).init({
     ru: { translation: ru as Record<string, unknown> },
   },
   lng: initial,
-  fallbackLng: 'en',
+  fallbackLng: 'ru',
   interpolation: { escapeValue: false },
 });
 

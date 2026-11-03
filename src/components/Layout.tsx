@@ -14,7 +14,6 @@ import { getTwitchAvatarUrl } from '../utils/avatar';
 import { initialOf } from '../utils/deterministicAvatar';
 import { useStreamerLayoutLive } from '../hooks/useStreamerLayoutLive';
 import { StreamerNavLiveIndicator } from './StreamerNavLiveIndicator';
-import { LanguageSwitcher } from './LanguageSwitcher';
 import { PublicBackdrop } from './public/PublicChrome';
 import { btnQuiet, btnStop, dockButton } from './streamer-dashboard/dashboardUi';
 import { useTranslation } from 'react-i18next';
@@ -148,7 +147,6 @@ const LayoutContent = () => {
             <div ref={setNavSlot} className="flex min-w-0 flex-1 items-center gap-2" />
             <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
               {showLiveDot && <StreamerNavLiveIndicator streamerLive={streamerNavLive} />}
-              <LanguageSwitcher tone="soft" />
               {user && (
                 <div
                   className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105"

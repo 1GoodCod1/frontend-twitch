@@ -8,7 +8,6 @@ import { getTwitchAvatarUrl } from '../utils/avatar';
 import { UserFollowsExplorer } from '../components/user/UserFollowsExplorer';
 import { Container, PublicFooter, PublicNav, PublicPage } from '../components/public/PublicChrome';
 import { btnGhost, btnLilac, panel } from '../theme/publicUi';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { PublicNavAuth } from '../components/public/PublicNavAuth';
 import { analyzeAndEnrichFollows } from '../utils/followPatterns';
 
@@ -107,7 +106,6 @@ export default function UserProfilePage() {
   return (
     <PublicPage>
       <PublicNav width="full" logoSize="sm">
-        <LanguageSwitcher tone="soft" />
         <PublicNavAuth />
       </PublicNav>
 

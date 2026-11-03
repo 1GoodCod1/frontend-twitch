@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuctionStore } from '../store/auctionStore';
 import { daService } from '../services/donationAlertsService';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Container, PublicNav, PublicPage } from '../components/public/PublicChrome';
 import { AuctionHeader } from '../components/auction/AuctionHeader';
 import { AuctionControlBar } from '../components/auction/AuctionControlBar';
@@ -134,7 +133,6 @@ export default function AuctionPage() {
   return (
     <PublicPage>
       <PublicNav width="wide">
-        <LanguageSwitcher tone="soft" />
         <PublicNavAuth />
       </PublicNav>
 

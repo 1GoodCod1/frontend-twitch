@@ -12,7 +12,6 @@ import {
 } from '../api/fairness.api';
 import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { FollowedChannelsGrid } from '../components/FollowedChannelsGrid';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Container, PublicFooter, PublicNav, PublicPage } from '../components/public/PublicChrome';
 import { btnGhost, btnPrimary } from '../theme/publicUi';
 import { glassNested, glassPanel, inputDashboard } from '../components/streamer-dashboard/dashboardUi';
@@ -244,7 +243,6 @@ export default function ViewerDashboardPage() {
         >
           {t('viewerDashboard.backToSearch')}
         </Link>
-        <LanguageSwitcher tone="soft" />
         {viewer && (
           <div
             className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105"

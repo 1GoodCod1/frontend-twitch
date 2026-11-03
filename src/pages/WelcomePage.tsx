@@ -5,7 +5,6 @@ import toast from 'react-hot-toast';
 import { publicApi, TwitchUser, TwitchUserStats } from '../api/public.api';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { getErrorMessage } from '../utils/errors';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Container, PublicFooter, PublicNav, PublicPage } from '../components/public/PublicChrome';
 import { PublicNavAuth } from '../components/public/PublicNavAuth';
 import { btnGhost, btnTwitch, panel } from '../theme/publicUi';
@@ -63,7 +62,7 @@ function ModeLink({ to, tag, title, desc }: { to: string; tag: string; title: st
 }
 
 export default function WelcomePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<TwitchUser[]>([]);
@@ -163,7 +162,6 @@ export default function WelcomePage() {
   return (
     <PublicPage>
       <PublicNav width="xl">
-        <LanguageSwitcher tone="soft" />
         <PublicNavAuth />
       </PublicNav>
 
@@ -313,6 +311,31 @@ export default function WelcomePage() {
         >
           {t('public.supportProject')}
         </button>
+        <div className="flex items-center gap-1.5 text-xs">
+          <button
+            type="button"
+            onClick={() => void i18n.changeLanguage('en')}
+            className={`transition-colors ${
+              i18n.language === 'en'
+                ? 'font-medium text-mist'
+                : 'text-shade hover:text-haze'
+            }`}
+          >
+            English
+          </button>
+          <span className="text-shade/30">/</span>
+          <button
+            type="button"
+            onClick={() => void i18n.changeLanguage('ru')}
+            className={`transition-colors ${
+              i18n.language?.startsWith('ru')
+                ? 'font-medium text-mist'
+                : 'text-shade hover:text-haze'
+            }`}
+          >
+            Русский
+          </button>
+        </div>
         <nav className="flex gap-5 text-xs">
           <Link to="/privacy" className="transition-colors hover:text-peach">
             {t('public.footerPrivacy')}

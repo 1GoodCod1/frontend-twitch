@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/auth.api';
 import { VibeLootLogo } from '../components/VibeLootLogo';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
 import { PublicBackdrop } from '../components/public/PublicChrome';
 import { btnTwitch } from '../theme/publicUi';
@@ -52,11 +51,6 @@ const LoginPage = () => {
   return (
     <div className="vl relative min-h-screen overflow-hidden">
       <PublicBackdrop />
-
-      {/* Переключатель языков в правом верхнем углу страницы */}
-      <div className="absolute top-6 right-6 z-30 sm:top-8 sm:right-10">
-        <LanguageSwitcher tone="soft" />
-      </div>
 
       <div className="relative z-10 grid min-h-screen grid-cols-1 lg:grid-cols-[minmax(0,1fr)_28rem]">
         {/* Афиша */}
