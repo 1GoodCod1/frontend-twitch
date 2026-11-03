@@ -814,7 +814,6 @@ export const en = {
     drawStyleLabel: 'How to show the draw',
     drawStyleCountdown: 'Instant',
     drawStyleGrid: 'Grid',
-    drawStyleReel: 'Reel',
     gridHint: 'Click a cell',
     gridHintAgain: 'Another cell draws again',
     gridWaiting: 'Waiting for the server…',

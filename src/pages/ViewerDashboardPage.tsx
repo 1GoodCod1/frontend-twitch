@@ -13,7 +13,7 @@ import {
 import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { FollowedChannelsGrid } from '../components/FollowedChannelsGrid';
 import { Container, PublicFooter, PublicNav, PublicPage } from '../components/public/PublicChrome';
-import { btnGhost, btnPrimary } from '../theme/publicUi';
+import { btnPrimary } from '../theme/publicUi';
 import { glassNested, glassPanel, inputDashboard } from '../components/streamer-dashboard/dashboardUi';
 import { UserAvatar } from '../components/common/UserAvatar';
 import { WinnerStatusBadge } from '../components/common/WinnerStatusBadge';

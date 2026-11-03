@@ -29,7 +29,7 @@ export function PixelGridDrawModal({
   onClose,
 }: PixelGridDrawModalProps) {
   const { t, i18n } = useTranslation();
-  const liveCount = Math.max(1, participantCount);
+  const frozenCount = useRef(Math.max(1, participantCount)).current;
   const [picked, setPicked] = useState<number | null>(null);
   const [isMinimized, setIsMinimized] = useState(false);
   const [winnerAvatar, setWinnerAvatar] = useState<string | null>(null);
@@ -106,7 +106,7 @@ export function PixelGridDrawModal({
     wasBusy.current = busy;
   }, [busy, winners]);
 
-  const countLabel = new Intl.NumberFormat(i18n.language).format(liveCount);
+  const countLabel = new Intl.NumberFormat(i18n.language).format(frozenCount);
   const hint = busy
     ? t('publicGiveaway.gridWaiting')
     : revealed
@@ -120,7 +120,7 @@ export function PixelGridDrawModal({
     <div className="vl fixed inset-0 z-[100] overflow-hidden select-none bg-[#141416]">
       {/* Сетка участников с живым интерактивным рендером */}
       <PixelGridCanvas
-        count={liveCount}
+        count={frozenCount}
         lockedIndex={picked}
         revealed={revealed}
         shuffleKey={shuffleKey}
