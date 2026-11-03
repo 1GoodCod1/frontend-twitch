@@ -55,7 +55,7 @@ export function PublicNavAuth() {
 
   // 1. Если залогинен стример — чистые иконки аватарки и выхода
   if (isStreamerAuth && streamer) {
-    const name = streamer.displayName || streamer.login || 'Стример';
+    const name = streamer.displayName || streamer.twitchChannelName || streamer.twitchUsername || streamer.username || 'Стример';
     return (
       <div className="flex items-center gap-2">
         <Link
