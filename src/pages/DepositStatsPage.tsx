@@ -65,6 +65,28 @@ export default function DepositStatsPage() {
     | null
     | { caseId: string; kind: 'topup' | 'withdraw'; currency: DepositCurrency }
   >(null);
+  const [hiddenAmounts, setHiddenAmounts] = useState(() => {
+    return localStorage.getItem('deposit_stats_hide_amounts') === 'true';
+  });
+  const [collapsedStats, setCollapsedStats] = useState(() => {
+    return localStorage.getItem('deposit_stats_collapsed') === 'true';
+  });
+
+  const toggleHiddenAmounts = () => {
+    setHiddenAmounts((prev) => {
+      const next = !prev;
+      localStorage.setItem('deposit_stats_hide_amounts', String(next));
+      return next;
+    });
+  };
+
+  const toggleCollapsedStats = () => {
+    setCollapsedStats((prev) => {
+      const next = !prev;
+      localStorage.setItem('deposit_stats_collapsed', String(next));
+      return next;
+    });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -212,6 +234,35 @@ export default function DepositStatsPage() {
               </div>
             )}
 
+            {/* Кнопка скрыть/показать суммы (Режим стримера) */}
+            <button
+              type="button"
+              onClick={toggleHiddenAmounts}
+              className={`flex h-11 items-center gap-2 rounded-xl border px-3.5 text-xs sm:text-sm font-semibold transition-all active:scale-95 ${
+                hiddenAmounts
+                  ? 'border-peach/60 bg-peach/15 text-peach shadow-md shadow-peach/10'
+                  : 'border-line/80 bg-plum text-haze hover:border-line hover:text-mist'
+              }`}
+              title={hiddenAmounts ? 'Суммы скрыты на стриме (нажмите, чтобы показать)' : 'Скрыть суммы на стриме'}
+            >
+              {hiddenAmounts ? (
+                <>
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                  </svg>
+                  <span>Суммы скрыты</span>
+                </>
+              ) : (
+                <>
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  <span>Скрыть суммы</span>
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => setWizard({ nick: '', winnerId: null })}
@@ -222,18 +273,53 @@ export default function DepositStatsPage() {
           </div>
         </div>
 
-        {/* 5 крупных стат-карточек (без лишних метрик) */}
-        <div className={`${glassPanel} grid grid-cols-2 gap-px overflow-hidden bg-line/60 sm:grid-cols-3 xl:grid-cols-5`}>
-          <Stat label={t('depositStats.deposited')} value={formatMoney(totals.deposit, 'RUB')} />
-          <Stat label={t('depositStats.topups')} value={formatMoney(totals.topups, 'RUB')} />
-          <Stat label={t('depositStats.putIn')} value={formatMoney(totals.put, 'RUB')} />
-          <Stat label={t('depositStats.takenOut')} value={formatMoney(totals.out, 'RUB')} />
-          <Stat
-            label={t('depositStats.plus')}
-            value={formatMoney(totals.plus, 'RUB')}
-            tone={totals.plus > 0 ? 'mint' : totals.plus < 0 ? 'rose' : 'mist'}
-          />
-        </div>
+        {/* 5 крупных стат-карточек (с поддержкой скрытия и сворачивания) */}
+        {!collapsedStats ? (
+          <div className="group relative">
+            <div className={`${glassPanel} grid grid-cols-2 gap-px overflow-hidden bg-line/60 sm:grid-cols-3 xl:grid-cols-5`}>
+              <Stat label={t('depositStats.deposited')} value={formatMoney(totals.deposit, 'RUB')} hidden={hiddenAmounts} />
+              <Stat label={t('depositStats.topups')} value={formatMoney(totals.topups, 'RUB')} hidden={hiddenAmounts} />
+              <Stat label={t('depositStats.putIn')} value={formatMoney(totals.put, 'RUB')} hidden={hiddenAmounts} />
+              <Stat label={t('depositStats.takenOut')} value={formatMoney(totals.out, 'RUB')} hidden={hiddenAmounts} />
+              <Stat
+                label={t('depositStats.plus')}
+                value={formatMoney(totals.plus, 'RUB')}
+                tone={totals.plus > 0 ? 'mint' : totals.plus < 0 ? 'rose' : 'mist'}
+                hidden={hiddenAmounts}
+              />
+            </div>
+            {/* Кнопка быстрого сворачивания плашки */}
+            <button
+              type="button"
+              onClick={toggleCollapsedStats}
+              className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-lg border border-line-soft bg-plum/90 text-shade opacity-0 transition-opacity hover:border-line hover:text-mist group-hover:opacity-100"
+              title="Свернуть блок статистики"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <div className={`${glassPanel} flex items-center justify-between px-6 py-4`}>
+            <div className="flex items-center gap-3">
+              <span className="h-2 w-2 rounded-full bg-peach" />
+              <span className="font-ui text-sm font-semibold text-haze">
+                Сводная статистика свернута
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={toggleCollapsedStats}
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-veil px-3 py-1.5 font-ui text-xs font-semibold text-mist hover:border-peach hover:text-peach transition-colors"
+            >
+              <span>Развернуть</span>
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+        )}
 
         {/* Единая удобная и крупная панель фильтров и периодов */}
         <div className={`${glassPanel} flex flex-col gap-3.5 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between`}>
@@ -324,10 +410,10 @@ export default function DepositStatsPage() {
                     <span className="truncate font-semibold text-mist">{site}</span>
                     <span className="shrink-0 font-num text-base tabular-nums text-haze">
                       <span className={`font-semibold ${row.out > row.put ? 'text-mint' : 'text-mist'}`}>
-                        {formatMoney(row.out, 'RUB')}
+                        {hiddenAmounts ? '••••••' : formatMoney(row.out, 'RUB')}
                       </span>
                       <span className="mx-1.5 text-shade">/</span>
-                      <span>{formatMoney(row.put, 'RUB')}</span>
+                      <span>{hiddenAmounts ? '••••••' : formatMoney(row.put, 'RUB')}</span>
                     </span>
                   </div>
                   <div className="h-2.5 overflow-hidden rounded-full bg-veil">
@@ -519,13 +605,27 @@ function ymd(offsetDays: number): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function Stat({ label, value, tone = 'mist' }: { label: string; value: string; tone?: 'mist' | 'mint' | 'rose' }) {
+function Stat({
+  label,
+  value,
+  tone = 'mist',
+  hidden = false,
+}: {
+  label: string;
+  value: string;
+  tone?: 'mist' | 'mint' | 'rose';
+  hidden?: boolean;
+}) {
   const color = tone === 'mint' ? 'text-emerald-400' : tone === 'rose' ? 'text-rose' : 'text-mist';
   return (
     <div className="flex flex-col gap-2 bg-plum px-5 py-5 sm:px-6 sm:py-6">
       <span className="truncate font-num text-xs font-semibold uppercase tracking-[0.14em] text-shade">{label}</span>
       <span className={`whitespace-nowrap font-num text-2xl font-bold tabular-nums sm:text-[1.65rem] ${color}`}>
-        {value}
+        {hidden ? (
+          <span className="tracking-widest text-shade select-none font-mono">••••••</span>
+        ) : (
+          value
+        )}
       </span>
     </div>
   );
