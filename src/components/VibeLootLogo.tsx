@@ -18,106 +18,149 @@ function LogoMark({ size }: { size: number; tone: LogoTone }) {
       aria-hidden
     >
       <defs>
-        {/* Аура свечения в тон огненно-янтарного акцента сайта (#ff8a33) */}
-        <radialGradient id={`nova-aura-${uid}`} cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stopColor="#FFA65C" stopOpacity="0.48" />
-          <stop offset="50%" stopColor="#FF8A33" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#1B1B1B" stopOpacity="0" />
+        {/* Мягкая объёмная янтарная аура */}
+        <radialGradient id={`prism-aura-${uid}`} cx="50%" cy="50%" r="65%">
+          <stop offset="0%" stopColor="#FFA65C" stopOpacity="0.45" />
+          <stop offset="55%" stopColor="#FF8A33" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#141416" stopOpacity="0" />
         </radialGradient>
 
-        {/* Вертикальный луч — янтарно-золотой градиент: Gold -> Sunset Amber -> Deep Orange */}
+        {/* Верхняя левая грань: Champagne Gold -> Honey Amber */}
         <linearGradient
-          id={`nova-v-${uid}`}
-          x1="22"
-          y1="4"
+          id={`prism-top-l-${uid}`}
+          x1="8"
+          y1="12"
           x2="22"
-          y2="40"
+          y2="5"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#FEF08A" />
-          <stop offset="28%" stopColor="#FBBF24" />
-          <stop offset="65%" stopColor="#FF8A33" />
+          <stop offset="0%" stopColor="#FBBF24" />
+          <stop offset="50%" stopColor="#FDE68A" />
+          <stop offset="100%" stopColor="#FFFFFF" />
+        </linearGradient>
+
+        {/* Верхняя правая грань: Radiant Amber -> Sunset Orange */}
+        <linearGradient
+          id={`prism-top-r-${uid}`}
+          x1="22"
+          y1="5"
+          x2="36"
+          y2="13"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#FED7AA" />
+          <stop offset="40%" stopColor="#FBBF24" />
+          <stop offset="100%" stopColor="#FF8A33" />
+        </linearGradient>
+
+        {/* Правая нижняя грань: Fiery Orange -> Deep Crimson Bronze */}
+        <linearGradient
+          id={`prism-right-${uid}`}
+          x1="37.5"
+          y1="14"
+          x2="22"
+          y2="39"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#FF8A33" />
+          <stop offset="50%" stopColor="#EA580C" />
+          <stop offset="100%" stopColor="#9A3412" />
+        </linearGradient>
+
+        {/* Левая нижняя грань: Dark Titanium Obsidian с янтарным отливом */}
+        <linearGradient
+          id={`prism-left-${uid}`}
+          x1="7"
+          y1="14"
+          x2="22"
+          y2="39"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#7C2D12" />
+          <stop offset="45%" stopColor="#431407" />
+          <stop offset="100%" stopColor="#1F1A24" />
+        </linearGradient>
+
+        {/* Парящее центральное гипер-ядро (Energy Core) */}
+        <linearGradient
+          id={`prism-core-${uid}`}
+          x1="16"
+          y1="16"
+          x2="28"
+          y2="28"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="40%" stopColor="#FEF08A" />
+          <stop offset="75%" stopColor="#FF8A33" />
           <stop offset="100%" stopColor="#EA580C" />
         </linearGradient>
 
-        {/* Горизонтальный луч — Sunset Orange -> Warm Gold */}
+        {/* Зеркальный блик по верхнему хребту */}
         <linearGradient
-          id={`nova-h-${uid}`}
-          x1="4"
-          y1="22"
-          x2="40"
-          y2="22"
+          id={`prism-sheen-${uid}`}
+          x1="8"
+          y1="12"
+          x2="36"
+          y2="12"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#EA580C" />
-          <stop offset="35%" stopColor="#FBBF24" />
-          <stop offset="70%" stopColor="#FF8A33" />
-          <stop offset="100%" stopColor="#C2410C" />
-        </linearGradient>
-
-        {/* Зеркальный жидкий блик золота и платины */}
-        <linearGradient
-          id={`nova-sheen-${uid}`}
-          x1="10"
-          y1="6"
-          x2="34"
-          y2="38"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
-          <stop offset="35%" stopColor="#FFFFFF" stopOpacity="0.35" />
-          <stop offset="70%" stopColor="#FDE68A" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.4" />
+          <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.4" />
         </linearGradient>
       </defs>
 
-      {/* Мягкая янтарная аура */}
-      <circle cx="22" cy="22" r="20" fill={`url(#nova-aura-${uid})`} />
+      {/* Мягкое свечение подложки */}
+      <circle cx="22" cy="22" r="21" fill={`url(#prism-aura-${uid})`} />
 
-      {/* Горизонтальные текучие лучи сверхновой */}
+      {/* Верхняя грань: делится на левый и правый световые скаты */}
+      <path d="M22 4.5 L22 21 L8 12.5 Z" fill={`url(#prism-top-l-${uid})`} />
+      <path d="M22 4.5 L36.5 13 L22 21 Z" fill={`url(#prism-top-r-${uid})`} />
+
+      {/* Правая нижняя грань (затенённая сторона) */}
+      <path d="M37.5 14.5 L37.5 30.5 L23 39 L23 22.5 Z" fill={`url(#prism-right-${uid})`} />
+
+      {/* Левая нижняя грань (обсидиановая грань с тёплым подсветом) */}
+      <path d="M7 14.5 L21.5 22.5 L21.5 39 L7 30.5 Z" fill={`url(#prism-left-${uid})`} />
+
+      {/* Лазерные пазы / прецизионные каналы между гранями (Negative Space) */}
+      <line x1="22" y1="4.5" x2="22" y2="22" stroke="#141416" strokeWidth="2.2" strokeLinecap="round" />
+      <line x1="22" y1="22" x2="37.5" y2="14" stroke="#141416" strokeWidth="2.2" strokeLinecap="round" />
+      <line x1="22" y1="22" x2="22" y2="39" stroke="#141416" strokeWidth="2.2" strokeLinecap="round" />
+      <line x1="22" y1="22" x2="7" y2="14" stroke="#141416" strokeWidth="2.2" strokeLinecap="round" />
+
+      {/* Парящий в центре кристаллический ромб (Energy Diamond Core) */}
       <path
-        d="M22 14C22 17.5 19 19.5 5 22C19 24.5 22 26.5 22 30C22 26.5 25 24.5 39 22C25 19.5 22 17.5 22 14Z"
-        fill={`url(#nova-h-${uid})`}
+        d="M22 15.5 L28 22 L22 28.5 L16 22 Z"
+        fill={`url(#prism-core-${uid})`}
+        stroke="#141416"
+        strokeWidth="1.2"
       />
 
-      {/* Вертикальные текучие лучи сверхновой */}
-      <path
-        d="M14 22C17.5 22 19.5 19 22 5C24.5 19 26.5 22 30 22C26.5 22 24.5 25 22 39C19.5 25 17.5 22 14 22Z"
-        fill={`url(#nova-v-${uid})`}
-      />
+      {/* Сверхяркое энергетическое микро-ядро */}
+      <circle cx="22" cy="22" r="2.5" fill="#FFFFFF" />
+      <circle cx="22" cy="22" r="1.4" fill="#FF8A33" />
+      <circle cx="21.3" cy="21.3" r="0.6" fill="#FFFFFF" />
 
-      {/* Центральное углубление в тон подложки */}
-      <circle cx="22" cy="22" r="7.5" fill="#EA580C" fillOpacity="0.3" />
+      {/* Микро-искра изумрудного акцента на нижней вершине ромба (символ выигрыша) */}
+      <circle cx="22" cy="27" r="0.8" fill="#22C55E" />
 
-      {/* Зеркальный блик по верхнему левому гребню луча */}
+      {/* Верхний глянцевый гребень света (Specular Highlight) */}
       <path
-        d="M21 7C20 16 16 20 7 21.5"
-        stroke={`url(#nova-sheen-${uid})`}
-        strokeWidth="1.8"
+        d="M8 12.5 L22 4.5 L36.5 13"
+        stroke={`url(#prism-sheen-${uid})`}
+        strokeWidth="1.4"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
-
-      {/* Вторичный световой отблеск по нижнему правому гребню */}
       <path
-        d="M23 37C24 28 28 24 37 22.5"
+        d="M37.5 15 L37.5 29"
         stroke="#FFFFFF"
-        strokeOpacity="0.85"
-        strokeWidth="1.6"
+        strokeOpacity="0.35"
+        strokeWidth="1"
         strokeLinecap="round"
       />
-
-      {/* Парящее светящееся ядро лута (Loot Core) */}
-      <circle cx="22" cy="22" r="4.5" fill="#FFFFFF" />
-      <circle cx="22" cy="22" r="3.2" fill="#FF8A33" />
-      <circle cx="21" cy="21" r="1.3" fill="#FFFFFF" />
-
-      {/* Алмазная сверх-вспышка в центре (Star Flare) */}
-      <g transform="translate(22, 22)">
-        <path
-          d="M0 -5.5C0 -1.1 1.1 0 5.5 0C1.1 0 0 1.1 0 5.5C0 1.1 -1.1 0 -5.5 0C-1.1 0 0 -1.1 0 -5.5Z"
-          fill="#FFFFFF"
-        />
-      </g>
     </svg>
   );
 }
