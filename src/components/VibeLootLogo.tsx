@@ -18,14 +18,14 @@ function LogoMark({ size }: { size: number; tone: LogoTone }) {
       aria-hidden
     >
       <defs>
-        {/* Аура свечения строго в тон кобальтового акцента сайта (#2565ff) */}
+        {/* Аура свечения в тон огненно-янтарного акцента сайта (#ff8a33) */}
         <radialGradient id={`nova-aura-${uid}`} cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stopColor="#2565FF" stopOpacity="0.45" />
-          <stop offset="50%" stopColor="#1B52E0" stopOpacity="0.2" />
-          <stop offset="100%" stopColor="#14161C" stopOpacity="0" />
+          <stop offset="0%" stopColor="#FFA65C" stopOpacity="0.48" />
+          <stop offset="50%" stopColor="#FF8A33" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#1B1B1B" stopOpacity="0" />
         </radialGradient>
 
-        {/* Вертикальный луч — кобальтовый градиент сайта: Sky -> Cobalt -> Sapphire */}
+        {/* Вертикальный луч — янтарно-золотой градиент: Gold -> Sunset Amber -> Deep Orange */}
         <linearGradient
           id={`nova-v-${uid}`}
           x1="22"
@@ -34,13 +34,13 @@ function LogoMark({ size }: { size: number; tone: LogoTone }) {
           y2="40"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#BAE6FD" />
-          <stop offset="25%" stopColor="#598BFF" />
-          <stop offset="65%" stopColor="#2565FF" />
-          <stop offset="100%" stopColor="#153EAA" />
+          <stop offset="0%" stopColor="#FEF08A" />
+          <stop offset="28%" stopColor="#FBBF24" />
+          <stop offset="65%" stopColor="#FF8A33" />
+          <stop offset="100%" stopColor="#EA580C" />
         </linearGradient>
 
-        {/* Горизонтальный луч — Royal Cobalt -> Ice Sky */}
+        {/* Горизонтальный луч — Sunset Orange -> Warm Gold */}
         <linearGradient
           id={`nova-h-${uid}`}
           x1="4"
@@ -49,13 +49,13 @@ function LogoMark({ size }: { size: number; tone: LogoTone }) {
           y2="22"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#1B52E0" />
-          <stop offset="35%" stopColor="#598BFF" />
-          <stop offset="70%" stopColor="#2565FF" />
-          <stop offset="100%" stopColor="#153EAA" />
+          <stop offset="0%" stopColor="#EA580C" />
+          <stop offset="35%" stopColor="#FBBF24" />
+          <stop offset="70%" stopColor="#FF8A33" />
+          <stop offset="100%" stopColor="#C2410C" />
         </linearGradient>
 
-        {/* Зеркальный жидкий блик чистой платины и льда */}
+        {/* Зеркальный жидкий блик золота и платины */}
         <linearGradient
           id={`nova-sheen-${uid}`}
           x1="10"
@@ -66,12 +66,12 @@ function LogoMark({ size }: { size: number; tone: LogoTone }) {
         >
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
           <stop offset="35%" stopColor="#FFFFFF" stopOpacity="0.35" />
-          <stop offset="70%" stopColor="#93C5FD" stopOpacity="0.8" />
+          <stop offset="70%" stopColor="#FDE68A" stopOpacity="0.85" />
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      {/* Мягкая кобальтовая аура */}
+      {/* Мягкая янтарная аура */}
       <circle cx="22" cy="22" r="20" fill={`url(#nova-aura-${uid})`} />
 
       {/* Горизонтальные текучие лучи сверхновой */}
@@ -87,7 +87,7 @@ function LogoMark({ size }: { size: number; tone: LogoTone }) {
       />
 
       {/* Центральное углубление в тон подложки */}
-      <circle cx="22" cy="22" r="7.5" fill="#1D4ED8" fillOpacity="0.3" />
+      <circle cx="22" cy="22" r="7.5" fill="#EA580C" fillOpacity="0.3" />
 
       {/* Зеркальный блик по верхнему левому гребню луча */}
       <path
@@ -108,7 +108,7 @@ function LogoMark({ size }: { size: number; tone: LogoTone }) {
 
       {/* Парящее светящееся ядро лута (Loot Core) */}
       <circle cx="22" cy="22" r="4.5" fill="#FFFFFF" />
-      <circle cx="22" cy="22" r="3.2" fill="#2565FF" />
+      <circle cx="22" cy="22" r="3.2" fill="#FF8A33" />
       <circle cx="21" cy="21" r="1.3" fill="#FFFFFF" />
 
       {/* Алмазная сверх-вспышка в центре (Star Flare) */}
@@ -151,7 +151,7 @@ export function VibeLootLogo({
     <span
       className={`vl-display ${textSizes[size]} flex select-none items-center font-extrabold tracking-tight leading-none`}
     >
-      <span className="bg-gradient-to-r from-lilac via-sky-200 to-peach bg-clip-text text-transparent">
+      <span className="bg-gradient-to-r from-amber-300 via-peach to-orange-400 bg-clip-text text-transparent">
         Vibe
       </span>
       <span className="text-mist ml-0.5">Loot</span>
