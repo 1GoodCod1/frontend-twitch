@@ -77,20 +77,55 @@ export function PublicWinnerDialog({
 
   // Подгружаем статистику Twitch для победителя
   useEffect(() => {
-    if (!activeWinner?.twitchUserId) {
+    if (!activeWinner?.twitchUserId && !activeWinner?.username) {
       setWinnerStats(null);
       return;
     }
     const controller = new AbortController();
     setStatsLoading(true);
-    publicApi
-      .getTwitchUserStats(activeWinner.twitchUserId, undefined, controller.signal)
-      .then((s) => setWinnerStats(s))
-      .catch(() => setWinnerStats(null))
-      .finally(() => setStatsLoading(false));
+
+    const load = async () => {
+      let stats: TwitchUserStats | null = null;
+      if (activeWinner?.twitchUserId) {
+        try {
+          stats = await publicApi.getTwitchUserStats(activeWinner.twitchUserId, undefined, controller.signal);
+        } catch {
+          // ignore
+        }
+      }
+      if (!stats?.avatar && activeWinner?.username) {
+        try {
+          const user = await publicApi.findTwitchUser(activeWinner.username);
+          if (user?.profile_image_url) {
+            stats = stats
+              ? { ...stats, avatar: user.profile_image_url }
+              : {
+                  id: user.id,
+                  username: user.login,
+                  displayName: user.display_name,
+                  avatar: user.profile_image_url,
+                  accountAgeDays: 0,
+                };
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (!controller.signal.aborted) {
+        setWinnerStats(stats);
+        setStatsLoading(false);
+      }
+    };
+
+    load().catch(() => {
+      if (!controller.signal.aborted) {
+        setWinnerStats(null);
+        setStatsLoading(false);
+      }
+    });
 
     return () => controller.abort();
-  }, [activeWinner?.twitchUserId]);
+  }, [activeWinner?.twitchUserId, activeWinner?.username]);
 
   const wonAt = drawState?.wonAt ? new Date(drawState.wonAt) : null;
   const wonAtIso = wonAt ? wonAt.toISOString() : new Date().toISOString();
@@ -190,7 +225,7 @@ export function PublicWinnerDialog({
                     onClick={() => setSelectedWinnerIndex(idx)}
                     className={`flex items-center gap-2 rounded-lg px-3.5 py-2 font-num text-xs font-bold transition-all ${
                       selectedWinnerIndex === idx
-                        ? 'bg-peach text-white shadow-md'
+                        ? 'bg-peach text-dusk shadow-md'
                         : 'border border-line bg-veil/60 text-haze hover:border-kick/40 hover:text-mist'
                     }`}
                   >

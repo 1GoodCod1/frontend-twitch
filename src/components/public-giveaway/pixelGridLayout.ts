@@ -31,7 +31,8 @@ export function planGrid(count: number, width: number, height: number): GridPlan
 
   const lastRowCount = n - (rows - 1) * cols;
   const approx = Math.min(width / cols, height / rows);
-  const gap = approx < 4 ? 0 : n > 2500 ? 1 : 2;
+  // Улучшенный зазор между ячейками для объемного кибер-вида
+  const gap = approx < 4 ? 0 : n > 3000 ? 1 : approx > 20 ? 3 : 2;
   const cellH = (height - gap * Math.max(0, rows - 1)) / rows;
 
   return {
