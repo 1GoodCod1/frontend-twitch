@@ -97,7 +97,7 @@ export function AuctionHeader() {
                   }}
                   placeholder="05:00"
                   autoFocus
-                  className="w-36 rounded-2xl border border-peach/50 bg-dusk/90 px-3 py-1 font-num text-4xl font-black text-peach outline-none"
+                  className="w-36 rounded-lg border border-peach/50 bg-dusk/90 px-3 py-1 font-num text-4xl font-black text-peach outline-none"
                 />
                 <button
                   type="button"
@@ -179,7 +179,7 @@ export function AuctionHeader() {
             <button
               type="button"
               onClick={pauseTimer}
-              className="flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/15 px-5 py-2.5 text-xs sm:text-sm font-bold text-amber-300 hover:bg-amber-400/25 active:scale-95 transition-all shadow-sm"
+              className="flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/15 px-5 py-2.5 text-xs sm:text-sm font-bold text-amber-300 hover:bg-amber-400/25 active:scale-95 transition-all shadow-sm"
             >
               <IconPause className="h-3.5 w-3.5" />
               <span>{t('auction.pause')}</span>
@@ -188,7 +188,7 @@ export function AuctionHeader() {
             <button
               type="button"
               onClick={startTimer}
-              className="vl-hover flex items-center gap-2 rounded-2xl bg-gradient-to-b from-[#22c55e] to-[#16a34a] px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-mint/25 hover:from-[#2ade74] hover:to-[#1ea750] hover:shadow-mint/40 active:scale-95 transition-all"
+              className="vl-hover flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#22c55e] to-[#16a34a] px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-mint/25 hover:from-[#2ade74] hover:to-[#1ea750] hover:shadow-mint/40 active:scale-95 transition-all"
             >
               <IconPlay className="h-3.5 w-3.5" />
               <span>{status === 'paused' ? t('auction.resume') : t('auction.start')}</span>
@@ -198,7 +198,7 @@ export function AuctionHeader() {
           <button
             type="button"
             onClick={resetTimer}
-            className="grid h-10 w-10 place-items-center rounded-2xl border border-mist/[0.08] bg-dusk/70 text-shade hover:border-mist/20 hover:text-mist active:scale-95 transition-all"
+            className="grid h-10 w-10 place-items-center rounded-lg border border-mist/[0.08] bg-dusk/70 text-shade hover:border-mist/20 hover:text-mist active:scale-95 transition-all"
             title={t('auction.resetTimer')}
           >
             <IconReset />
@@ -206,7 +206,7 @@ export function AuctionHeader() {
         </div>
 
         {/* Быстрые прибавки времени: группа кнопок */}
-        <div className="flex items-center rounded-2xl border border-mist/[0.08] bg-dusk/70 p-1">
+        <div className="flex items-center rounded-lg border border-mist/[0.08] bg-dusk/70 p-1">
           <button
             type="button"
             onClick={() => adjustTimer(30)}
@@ -235,7 +235,7 @@ export function AuctionHeader() {
           <button
             type="button"
             onClick={toggleAntiSnipe}
-            className={`flex items-center gap-1.5 rounded-2xl border px-3 py-2 font-num text-xs font-bold transition-all active:scale-95 ${
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 font-num text-xs font-bold transition-all active:scale-95 ${
               antiSnipe
                 ? 'border-mint/40 bg-mint/10 text-mint shadow-sm shadow-mint/10'
                 : 'border-mist/[0.08] bg-dusk/70 text-shade hover:text-mist'

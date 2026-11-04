@@ -292,7 +292,7 @@ export function CaseReelDrawModal({
       {/* Верхняя шапка */}
       <div className="relative z-30 flex items-center justify-between gap-4 p-4 sm:p-6">
         <div className="flex items-center gap-3">
-          <p className="flex items-center gap-2 rounded-2xl border border-line-soft bg-plum/90 px-4 py-2 font-num text-xs font-bold uppercase tracking-wider text-mist shadow-2xl backdrop-blur-md">
+          <p className="flex items-center gap-2 rounded-lg border border-line-soft bg-plum/90 px-4 py-2 font-num text-xs font-bold uppercase tracking-wider text-mist shadow-2xl backdrop-blur-md">
             <span
               className={`h-2.5 w-2.5 rounded-full ${
                 isSpinning
@@ -316,7 +316,7 @@ export function CaseReelDrawModal({
 
         <div className="flex items-center gap-3">
           {/* Счётчик участников, динамически обновляющийся в реальном времени */}
-          <p className="flex items-center gap-1.5 rounded-2xl border border-line-soft bg-plum/90 px-4 py-2 font-num text-xs font-bold tabular-nums text-mist shadow-2xl backdrop-blur-md">
+          <p className="flex items-center gap-1.5 rounded-lg border border-line-soft bg-plum/90 px-4 py-2 font-num text-xs font-bold tabular-nums text-mist shadow-2xl backdrop-blur-md">
             <span className="text-shade">Всего участников:</span>
             <span className="text-peach">{countLabel}</span>
           </p>
@@ -325,7 +325,7 @@ export function CaseReelDrawModal({
             type="button"
             disabled={isSpinning}
             onClick={onClose}
-            className={`${btnGhost} rounded-2xl border border-line-soft bg-plum/90 px-4 py-2 text-xs font-semibold backdrop-blur-md hover:border-rose/50 hover:bg-rose/10 hover:text-rose disabled:opacity-40`}
+            className={`${btnGhost} rounded-lg border border-line-soft bg-plum/90 px-4 py-2 text-xs font-semibold backdrop-blur-md hover:border-rose/50 hover:bg-rose/10 hover:text-rose disabled:opacity-40`}
           >
             {t('common.close')}
           </button>
@@ -369,7 +369,7 @@ export function CaseReelDrawModal({
               return (
                 <div
                   key={card.id}
-                  className={`group relative flex h-[210px] w-[168px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border bg-gradient-to-b from-[#22242c] via-[#17181e] to-[#121316] p-3 shadow-lg transition-all duration-300 ${
+                  className={`group relative flex h-[210px] w-[168px] shrink-0 flex-col justify-between overflow-hidden rounded-lg border bg-gradient-to-b from-[#22242c] via-[#17181e] to-[#121316] p-3 shadow-lg transition-all duration-300 ${
                     isWinnerCard
                       ? 'scale-105 border-amber-400 shadow-[0_0_35px_rgba(255,166,92,0.8)] ring-2 ring-amber-300'
                       : card.rarity.border
@@ -397,14 +397,14 @@ export function CaseReelDrawModal({
                       <img
                         src={getTwitchAvatarUrl(card.avatarUrl, 70)}
                         alt={card.username}
-                        className="h-16 w-16 rounded-xl object-cover ring-2 ring-line-soft shadow-md bg-elevated"
+                        className="h-16 w-16 rounded-lg object-cover ring-2 ring-line-soft shadow-md bg-elevated"
                         onError={(e) => {
                           (e.target as HTMLElement).style.display = 'none';
                         }}
                       />
                     ) : (
                       <span
-                        className="grid h-16 w-16 place-items-center rounded-xl font-num text-xl font-bold text-dusk ring-2 ring-line-soft"
+                        className="grid h-16 w-16 place-items-center rounded-lg font-num text-xl font-bold text-dusk ring-2 ring-line-soft"
                         style={avatarStyle(card.username)}
                       >
                         {initialOf(card.username)}
@@ -471,7 +471,7 @@ export function CaseReelDrawModal({
             <button
               type="button"
               onClick={() => setIsMinimized(false)}
-              className="h-12 rounded-2xl border border-line-soft bg-plum/90 px-6 text-sm font-bold text-mist backdrop-blur-md hover:border-peach/60 hover:text-peach"
+              className="h-12 rounded-lg border border-line-soft bg-plum/90 px-6 text-sm font-bold text-mist backdrop-blur-md hover:border-peach/60 hover:text-peach"
             >
               Открыть карточку
             </button>
@@ -497,16 +497,16 @@ export function CaseReelDrawModal({
       {/* Свёрнутый виджет внизу экрана */}
       {revealed && hasLanded && isMinimized && primaryWinner && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-50 flex justify-center px-4">
-          <div className="pubg-pop pointer-events-auto flex items-center gap-4 rounded-2xl border border-line-soft bg-plum/95 p-3 sm:px-5 sm:py-3.5 shadow-[0_24px_70px_-15px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+          <div className="pubg-pop pointer-events-auto flex items-center gap-4 rounded-xl border border-line-soft bg-plum/95 p-3 sm:px-5 sm:py-3.5 shadow-[0_24px_70px_-15px_rgba(0,0,0,0.9)] backdrop-blur-xl">
             {winnerAvatar ? (
               <img
                 src={getTwitchAvatarUrl(winnerAvatar, 70) || winnerAvatar}
                 alt={primaryWinner.username}
-                className="h-12 w-12 shrink-0 rounded-xl object-cover ring-2 ring-peach/60 shadow-md bg-elevated"
+                className="h-12 w-12 shrink-0 rounded-lg object-cover ring-2 ring-peach/60 shadow-md bg-elevated"
               />
             ) : (
               <span
-                className="grid h-12 w-12 shrink-0 place-items-center rounded-xl font-num text-base font-bold text-dusk ring-2 ring-peach/50"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-lg font-num text-base font-bold text-dusk ring-2 ring-peach/50"
                 style={avatarStyle(primaryWinner.username)}
               >
                 {initialOf(primaryWinner.username)}
@@ -542,7 +542,7 @@ export function CaseReelDrawModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="grid h-10 w-10 place-items-center rounded-xl border border-line-soft bg-dusk/70 text-shade transition-colors hover:border-rose/50 hover:bg-rose/10 hover:text-rose"
+                className="grid h-10 w-10 place-items-center rounded-lg border border-line-soft bg-dusk/70 text-shade transition-colors hover:border-rose/50 hover:bg-rose/10 hover:text-rose"
                 title={t('common.close')}
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

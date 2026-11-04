@@ -9,7 +9,7 @@ interface WinnerModalStatsProps {
   statsForWinnerId: string | null;
 }
 
-const iconBox = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1';
+const iconBox = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ring-1';
 
 function InfoTooltip({ text }: { text: string }) {
   return (
@@ -17,7 +17,7 @@ function InfoTooltip({ text }: { text: string }) {
       <svg className="h-3 w-3 cursor-help text-shade transition-colors hover:text-mist" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
       </svg>
-      <div className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-64 -translate-x-1/2 rounded-xl bg-veil p-3 text-[11px] font-normal normal-case leading-relaxed text-mist opacity-0 shadow-2xl ring-1 ring-mist/10 transition-opacity group-hover:opacity-100">
+      <div className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-64 -translate-x-1/2 rounded-lg bg-veil p-3 text-[11px] font-normal normal-case leading-relaxed text-mist opacity-0 shadow-2xl ring-1 ring-mist/10 transition-opacity group-hover:opacity-100">
         {text}
         <div className="absolute top-full left-1/2 -ml-1 border-4 border-transparent border-t-veil" />
       </div>
@@ -59,7 +59,7 @@ export default function WinnerModalStats({ winner, winnerStats, statsForWinnerId
   if (!showStats) {
     const isError = isForThisWinner && winnerStats === null;
     return (
-      <div className="flex items-center justify-center rounded-2xl border border-mist/[0.08] bg-veil/60 p-6">
+      <div className="flex items-center justify-center rounded-lg border border-mist/[0.08] bg-veil/60 p-6">
         <p className="text-sm text-shade">{isError ? t('winnerModalStats.loadError') : t('winnerModalStats.loading')}</p>
       </div>
     );
@@ -70,7 +70,7 @@ export default function WinnerModalStats({ winner, winnerStats, statsForWinnerId
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {(s.followedAt != null || s.followage != null) && (
-        <div className="flex items-start gap-3 rounded-xl border border-mist/10 bg-veil/60 p-4">
+        <div className="flex items-start gap-3 rounded-lg border border-mist/10 bg-veil/60 p-4">
           <div className={`${iconBox} bg-rose/15 ring-rose/25`}>
             <svg className="h-6 w-6 text-rose" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
@@ -94,7 +94,7 @@ export default function WinnerModalStats({ winner, winnerStats, statsForWinnerId
         </div>
       )}
 
-      <div className="flex items-start gap-3 rounded-xl border border-mist/10 bg-veil/60 p-4">
+      <div className="flex items-start gap-3 rounded-lg border border-mist/10 bg-veil/60 p-4">
         <div className={`${iconBox} bg-peach/15 ring-peach/25`}>
           <svg className="h-6 w-6 text-peach" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -115,7 +115,7 @@ export default function WinnerModalStats({ winner, winnerStats, statsForWinnerId
         </div>
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl border border-mist/10 bg-veil/60 p-4">
+      <div className="flex items-start gap-3 rounded-lg border border-mist/10 bg-veil/60 p-4">
         <div className={`${iconBox} bg-mint/15 ring-mint/25`}>
           <svg className="h-6 w-6 text-mint" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
             <path
@@ -139,7 +139,7 @@ export default function WinnerModalStats({ winner, winnerStats, statsForWinnerId
       </div>
 
       {(s.winCount ?? s.winsHistory?.length) != null && (
-        <div className="flex items-start gap-3 rounded-xl border border-mist/10 bg-veil/60 p-4">
+        <div className="flex items-start gap-3 rounded-lg border border-mist/10 bg-veil/60 p-4">
           <div className={`${iconBox} bg-peach/15 ring-peach/25`}>
             <svg className="h-6 w-6 text-peach" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
@@ -158,7 +158,7 @@ export default function WinnerModalStats({ winner, winnerStats, statsForWinnerId
       )}
 
       {s.badges && s.badges.length > 0 && (
-        <div className="flex items-center gap-3 rounded-xl border border-mist/10 bg-veil/60 p-4 sm:col-span-2">
+        <div className="flex items-center gap-3 rounded-lg border border-mist/10 bg-veil/60 p-4 sm:col-span-2">
           <div className={`${iconBox} bg-peach/15 ring-peach/25`}>
             <svg className="h-6 w-6 text-peach" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
               <path

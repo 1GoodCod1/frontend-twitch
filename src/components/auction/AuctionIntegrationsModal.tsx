@@ -112,7 +112,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
       <div className="absolute inset-0 bg-black/45" onClick={onClose} />
 
       {/* Модалка */}
-      <div className="vl-rise relative z-10 w-full max-w-xl rounded-xl border border-mist/[0.1] bg-plum p-6 shadow-2xl sm:p-8 max-h-[90vh] overflow-y-auto">
+      <div className="vl-rise relative z-10 w-full max-w-xl rounded-lg border border-mist/[0.1] bg-plum p-6 shadow-2xl sm:p-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-mist/[0.07] pb-4">
           <div className="flex items-center gap-2.5">
             <IconLink className="h-5 w-5 text-peach shrink-0" />
@@ -150,7 +150,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
         </div>
 
         {/* Вкладки: DonationAlerts / Twitch */}
-        <div className="mt-4 flex rounded-2xl border border-mist/[0.08] bg-dusk/60 p-1">
+        <div className="mt-4 flex rounded-lg border border-mist/[0.08] bg-dusk/60 p-1">
           <button
             type="button"
             onClick={() => setActiveTab('da')}
@@ -179,7 +179,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
         {activeTab === 'da' && (
           <div className="mt-5 flex flex-col gap-5">
             {/* Статус подключения и ползунок приёма */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-mist/[0.08] bg-dusk/60 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-mist/[0.08] bg-dusk/60 p-3.5">
               <div className="flex items-center gap-2">
                 <span className="font-num text-xs font-bold uppercase tracking-wider text-shade">
                   Статус:
@@ -246,7 +246,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
             </div>
 
             {/* СПОСОБ 1: Авторизация OAuth (1 клик) */}
-            <div className="rounded-2xl border border-peach/30 bg-peach/[0.04] p-4">
+            <div className="rounded-lg border border-peach/30 bg-peach/[0.04] p-4">
               <span className="block font-bold text-mist text-xs sm:text-sm">
                 🚀 Авторизация в 1 клик (OAuth)
               </span>
@@ -285,7 +285,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
             </div>
 
             {/* СПОСОБ 2: Прямой ввод токена */}
-            <div className="rounded-2xl border border-mist/[0.08] bg-dusk/50 p-4">
+            <div className="rounded-lg border border-mist/[0.08] bg-dusk/50 p-4">
               <label className="font-num text-[11px] font-bold uppercase tracking-[0.14em] text-shade">
                 Или вставьте Токен доступа (Access Token)
               </label>
@@ -346,7 +346,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
             </div>
 
             {/* Авто-создание новых лотов */}
-            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-mist/[0.08] bg-dusk/50 p-3 transition-colors hover:border-mist/20">
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-mist/[0.08] bg-dusk/50 p-3 transition-colors hover:border-mist/20">
               <input
                 type="checkbox"
                 checked={autoCreateLots}
@@ -360,7 +360,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
             </label>
 
             {/* Тест донатов прямо в приложении */}
-            <div className="rounded-2xl border border-mist/[0.08] bg-dusk/60 p-3.5">
+            <div className="rounded-lg border border-mist/[0.08] bg-dusk/60 p-3.5">
               <span className="block font-num text-[10px] uppercase tracking-wider text-shade mb-2 font-bold">
                 🧪 {t('auction.testDonationSection')} (Проверка в приложении)
               </span>
@@ -388,7 +388,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
         {activeTab === 'twitch' && (
           <div className="mt-5 flex flex-col gap-4">
             {isStreamerAuth && streamer ? (
-              <div className="flex items-center justify-between rounded-2xl border border-lilac/30 bg-lilac/10 p-3.5 shadow-sm">
+              <div className="flex items-center justify-between rounded-lg border border-lilac/30 bg-lilac/10 p-3.5 shadow-sm">
                 <div className="flex items-center gap-3">
                   {streamer.profileImageUrl ? (
                     <img
@@ -425,7 +425,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
             ) : null}
 
             {/* Ползунок приёма Twitch */}
-            <div className="flex items-center justify-between rounded-2xl border border-mist/[0.08] bg-dusk/60 p-3.5">
+            <div className="flex items-center justify-between rounded-lg border border-mist/[0.08] bg-dusk/60 p-3.5">
               <div>
                 <span className="block font-num text-xs font-bold uppercase tracking-wider text-shade">
                   Приём баллов и ставок из чата:
@@ -488,7 +488,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
                   value={inputChannel}
                   onChange={(e) => setInputChannel(e.target.value)}
                   placeholder="twitch_streamer"
-                  className="w-full rounded-2xl border border-mist/[0.08] bg-dusk/80 px-4 py-2.5 text-xs text-mist outline-none focus:border-lilac/40"
+                  className="w-full rounded-lg border border-mist/[0.08] bg-dusk/80 px-4 py-2.5 text-xs text-mist outline-none focus:border-lilac/40"
                 />
                 <button
                   type="button"
@@ -516,13 +516,13 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
                   onChange={(e) => setPointsRate(parseInt(e.target.value) || 100)}
                   min="1"
                   step="10"
-                  className="w-28 rounded-2xl border border-mist/[0.08] bg-dusk/80 px-3 py-2 font-num text-xs text-mist outline-none focus:border-lilac/40"
+                  className="w-28 rounded-lg border border-mist/[0.08] bg-dusk/80 px-3 py-2 font-num text-xs text-mist outline-none focus:border-lilac/40"
                 />
                 <span className="text-xs text-shade">баллов канала Twitch</span>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-mist/[0.08] bg-dusk/60 p-3">
+            <div className="rounded-lg border border-mist/[0.08] bg-dusk/60 p-3">
               <span className="block font-num text-[10px] uppercase tracking-wider text-shade mb-1.5">
                 {t('auction.chatCommandsTitle')}
               </span>

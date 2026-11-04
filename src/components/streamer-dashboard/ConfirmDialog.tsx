@@ -32,7 +32,7 @@ export function ConfirmDialog({
       <div
         role="alertdialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-xl border border-mist/[0.08] bg-plum p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]"
+        className="w-full max-w-md rounded-lg border border-mist/[0.08] bg-plum p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
         <p className="whitespace-pre-line text-sm leading-relaxed text-haze">{message}</p>

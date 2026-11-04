@@ -7,10 +7,10 @@
 export const page = 'vl relative min-h-screen overflow-x-hidden';
 
 /** Основная карточка. */
-export const panel = 'rounded-xl border border-line/80 bg-plum/75';
+export const panel = 'rounded-lg border border-line/80 bg-plum/75';
 
 /** Вложенный блок внутри карточки. */
-export const panelInset = 'rounded-lg border border-line-soft bg-veil/60';
+export const panelInset = 'rounded-md border border-line-soft bg-veil/60';
 
 /** Служебная метка над значением. */
 export const labelCls = 'font-num text-[10px] uppercase tracking-[0.18em] text-shade';
@@ -20,11 +20,11 @@ export const kicker = 'font-num text-[11px] uppercase tracking-[0.2em] text-peac
 
 /** Поле ввода. */
 export const field =
-  'w-full rounded-lg border border-line/80 bg-veil/70 px-4 py-3 font-ui text-[15px] text-mist outline-none transition-all placeholder:text-shade hover:border-mist/25 focus:border-kick/75 focus:bg-veil focus:shadow-[0_0_0_3px_rgba(255,138,51,0.14)] disabled:opacity-50';
+  'w-full rounded-md border border-line/80 bg-veil/70 px-4 py-3 font-ui text-[15px] text-mist outline-none transition-all placeholder:text-shade hover:border-mist/25 focus:border-kick/75 focus:bg-veil focus:shadow-[0_0_0_3px_rgba(255,138,51,0.14)] disabled:opacity-50';
 
 /** То же поле, но пониже — для поиска в шапках списков. */
 export const fieldBoxed =
-  'w-full rounded-lg border border-line/80 bg-veil/70 px-4 py-2.5 font-ui text-sm text-mist outline-none transition-all placeholder:text-shade hover:border-mist/25 focus:border-kick/75 focus:bg-veil focus:shadow-[0_0_0_3px_rgba(255,138,51,0.14)] disabled:opacity-50';
+  'w-full rounded-md border border-line/80 bg-veil/70 px-4 py-2.5 font-ui text-sm text-mist outline-none transition-all placeholder:text-shade hover:border-mist/25 focus:border-kick/75 focus:bg-veil focus:shadow-[0_0_0_3px_rgba(255,138,51,0.14)] disabled:opacity-50';
 
 /** Главная кнопка — сочный огненно-янтарный акцент (#ff8a33 -> hover #ffa65c) с тёплым свечением. */
 export const btnPrimary =
@@ -42,7 +42,7 @@ export const btnSuccessGhost =
 
 /** Фирменная кнопка входа через Twitch */
 export const btnTwitch =
-  'vl-hover inline-flex items-center justify-center gap-2 rounded-xl bg-[#9146FF] font-ui text-sm font-semibold text-white shadow-[0_4px_14px_rgba(145,70,255,0.35)] transition-all hover:bg-[#772CE8] active:scale-95 disabled:pointer-events-none disabled:opacity-40';
+  'vl-hover inline-flex items-center justify-center gap-2 rounded-lg bg-[#9146FF] font-ui text-sm font-semibold text-white shadow-[0_4px_14px_rgba(145,70,255,0.35)] transition-all hover:bg-[#772CE8] active:scale-95 disabled:pointer-events-none disabled:opacity-40';
 
 /** Второстепенная кнопка: контур + тёплый янтарный hover. */
 export const btnGhost =

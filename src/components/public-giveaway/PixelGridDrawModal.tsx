@@ -136,7 +136,7 @@ export function PixelGridDrawModal({
       <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-4 sm:p-5">
         <div className="flex items-center gap-2">
           <p
-            className="flex items-center gap-2 rounded-2xl border border-line-soft bg-plum/90 px-4 py-2 font-num text-xs font-bold uppercase tracking-wider text-mist shadow-2xl backdrop-blur-md"
+            className="flex items-center gap-2 rounded-lg border border-line-soft bg-plum/90 px-4 py-2 font-num text-xs font-bold uppercase tracking-wider text-mist shadow-2xl backdrop-blur-md"
             aria-live="polite"
           >
             <span className="h-2 w-2 rounded-full bg-peach animate-pulse" />
@@ -150,7 +150,7 @@ export function PixelGridDrawModal({
               type="button"
               disabled={isShuffling || busy}
               onClick={handleShuffle}
-              className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-line-soft bg-plum/90 px-4 py-2 font-ui text-xs font-bold text-mist shadow-2xl backdrop-blur-md transition-all hover:border-peach/60 hover:bg-peach/10 hover:text-peach active:scale-95 disabled:opacity-40"
+              className="pointer-events-auto flex items-center gap-2 rounded-lg border border-line-soft bg-plum/90 px-4 py-2 font-ui text-xs font-bold text-mist shadow-2xl backdrop-blur-md transition-all hover:border-peach/60 hover:bg-peach/10 hover:text-peach active:scale-95 disabled:opacity-40"
               title="Перемешать номера ячеек"
             >
               <svg
@@ -170,7 +170,7 @@ export function PixelGridDrawModal({
             </button>
           )}
 
-          <p className="flex items-center gap-1.5 rounded-2xl border border-line-soft bg-plum/90 px-4 py-2 font-num text-xs font-bold tabular-nums text-mist shadow-2xl backdrop-blur-md">
+          <p className="flex items-center gap-1.5 rounded-lg border border-line-soft bg-plum/90 px-4 py-2 font-num text-xs font-bold tabular-nums text-mist shadow-2xl backdrop-blur-md">
             <span className="text-shade">Всего ячеек:</span>
             <span className="text-peach">{countLabel}</span>
           </p>
@@ -178,7 +178,7 @@ export function PixelGridDrawModal({
             <button
               type="button"
               onClick={onClose}
-              className={`${btnGhost} pointer-events-auto rounded-2xl border border-line-soft bg-plum/90 px-4 py-2 text-xs font-semibold backdrop-blur-md hover:border-rose/50 hover:bg-rose/10 hover:text-rose`}
+              className={`${btnGhost} pointer-events-auto rounded-lg border border-line-soft bg-plum/90 px-4 py-2 text-xs font-semibold backdrop-blur-md hover:border-rose/50 hover:bg-rose/10 hover:text-rose`}
             >
               {t('common.close')}
             </button>
@@ -213,17 +213,17 @@ export function PixelGridDrawModal({
       {/* Свёрнутый виджет внизу экрана (чтобы стример мог разглядывать сетку) */}
       {revealed && isMinimized && primaryWinner && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-50 flex justify-center px-4">
-          <div className="pubg-pop pointer-events-auto flex items-center gap-4 rounded-2xl border border-line-soft bg-plum/95 p-3 sm:px-5 sm:py-3.5 shadow-[0_24px_70px_-15px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+          <div className="pubg-pop pointer-events-auto flex items-center gap-4 rounded-xl border border-line-soft bg-plum/95 p-3 sm:px-5 sm:py-3.5 shadow-[0_24px_70px_-15px_rgba(0,0,0,0.9)] backdrop-blur-xl">
             {winnerAvatar && !imgError ? (
               <img
                 src={getTwitchAvatarUrl(winnerAvatar, 70) || winnerAvatar}
                 alt={primaryWinner.username}
                 onError={() => setImgError(true)}
-                className="h-12 w-12 shrink-0 rounded-xl object-cover ring-2 ring-peach/60 shadow-md bg-elevated"
+                className="h-12 w-12 shrink-0 rounded-lg object-cover ring-2 ring-peach/60 shadow-md bg-elevated"
               />
             ) : (
               <span
-                className="grid h-12 w-12 shrink-0 place-items-center rounded-xl font-num text-base font-bold text-dusk ring-2 ring-peach/50"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-lg font-num text-base font-bold text-dusk ring-2 ring-peach/50"
                 style={avatarStyle(primaryWinner.username)}
               >
                 {initialOf(primaryWinner.username)}
@@ -259,7 +259,7 @@ export function PixelGridDrawModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="grid h-10 w-10 place-items-center rounded-xl border border-line-soft bg-dusk/70 text-shade transition-colors hover:border-rose/50 hover:bg-rose/10 hover:text-rose"
+                className="grid h-10 w-10 place-items-center rounded-lg border border-line-soft bg-dusk/70 text-shade transition-colors hover:border-rose/50 hover:bg-rose/10 hover:text-rose"
                 title={t('common.close')}
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

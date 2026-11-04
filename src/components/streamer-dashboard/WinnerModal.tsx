@@ -153,7 +153,7 @@ export default function WinnerModal({
                 href={`https://www.twitch.tv/${winner.twitchUsername}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-peach/30 bg-peach/10 px-3.5 py-2 text-sm font-medium text-peach transition-colors hover:bg-peach/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-peach/30 bg-peach/10 px-3.5 py-2 text-sm font-medium text-peach transition-colors hover:bg-peach/20"
               >
                 <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
@@ -163,7 +163,7 @@ export default function WinnerModal({
               <button
                 type="button"
                 onClick={() => navigate(`/user/${winner.twitchUsername}#channels`)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose/35 bg-rose/10 px-3.5 py-2 text-sm font-medium text-rose transition-colors hover:bg-rose/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose/35 bg-rose/10 px-3.5 py-2 text-sm font-medium text-rose transition-colors hover:bg-rose/20"
               >
                 <svg className="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
@@ -174,7 +174,7 @@ export default function WinnerModal({
                 type="button"
                 onClick={() => setPending('reroll')}
                 title={t('winnerModal.rerollTitle')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-sm font-medium text-amber-300 transition-colors hover:bg-amber-400/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-sm font-medium text-amber-300 transition-colors hover:bg-amber-400/20"
               >
                 <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -190,7 +190,7 @@ export default function WinnerModal({
                 type="button"
                 onClick={() => setPending('block')}
                 title={t('winnerModal.blockTitle')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose/40 bg-rose/10 px-3.5 py-2 text-sm font-medium text-rose transition-colors hover:bg-rose/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose/40 bg-rose/10 px-3.5 py-2 text-sm font-medium text-rose transition-colors hover:bg-rose/20"
               >
                 <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
@@ -223,7 +223,7 @@ export default function WinnerModal({
               />
               {lastEvent && (
                 <div
-                  className={`mt-2 rounded-2xl border px-4 py-3 ${
+                  className={`mt-2 rounded-lg border px-4 py-3 ${
                     lastIsReroll ? 'border-amber-400/30 bg-amber-400/[0.06]' : 'border-emerald-500/30 bg-emerald-500/[0.06]'
                   }`}
                 >
@@ -248,7 +248,7 @@ export default function WinnerModal({
       {pending === 'reroll' && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4" onClick={() => setPending(null)}>
           <div
-            className="w-full max-w-md rounded-xl border border-mist/[0.08] bg-plum p-7"
+            className="w-full max-w-md rounded-lg border border-mist/[0.08] bg-plum p-7"
             onClick={(e) => e.stopPropagation()}
           >
             <p className="text-lg font-semibold text-mist">{t('winnerModal.rerollWhy')}</p>
@@ -268,7 +268,7 @@ export default function WinnerModal({
                     onReroll(winner.id, reason);
                     setPending(null);
                   }}
-                  className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-left text-sm font-medium transition-colors ${colorClasses}`}
+                  className={`flex items-center gap-2.5 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors ${colorClasses}`}
                 >
                   <span className={`h-2 w-2 rounded-full ${dotColor}`} />
                   <span>{t(key)}</span>

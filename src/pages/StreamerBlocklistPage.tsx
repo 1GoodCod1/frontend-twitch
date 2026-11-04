@@ -9,7 +9,6 @@ import { getErrorMessage } from '../utils/errors';
 import {
   btnCancel,
   btnQuiet,
-  btnStop,
   glassPanel,
   inputDashboard,
 } from '../components/streamer-dashboard/dashboardUi';
@@ -197,7 +196,7 @@ export default function StreamerBlocklistPage() {
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className={`${btnStop} !bg-rose text-white hover:!bg-rose/85 h-10 px-5 text-sm font-semibold shadow-sm`}
+              className="vl-hover inline-flex items-center justify-center gap-2 rounded-md bg-rose px-5 h-10 font-ui text-sm font-semibold !text-white shadow-sm transition-all hover:bg-rose/85 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
             >
               + Заблокировать
             </button>
@@ -339,7 +338,7 @@ export default function StreamerBlocklistPage() {
           onClick={closeAddModal}
         >
           <div
-            className="relative flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-mist/[0.1] bg-plum/95 p-6 sm:p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)] backdrop-blur-md"
+            className="relative flex w-full max-w-md flex-col overflow-hidden rounded-xl border border-mist/[0.1] bg-plum/95 p-6 sm:p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)] backdrop-blur-md"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Шапка модалки */}
@@ -442,7 +441,7 @@ export default function StreamerBlocklistPage() {
                 <button
                   type="submit"
                   disabled={submittingBlock || !usernameInput.trim()}
-                  className={`${btnStop} !bg-rose text-white hover:!bg-rose/85 h-11 px-6 text-sm font-bold shadow-md shadow-rose/20`}
+                  className="vl-hover inline-flex items-center justify-center gap-2 rounded-md bg-rose px-6 h-11 font-ui text-sm font-bold !text-white shadow-md shadow-rose/20 transition-all hover:bg-rose/85 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
                 >
                   {submittingBlock ? 'Блокировка…' : 'Заблокировать'}
                 </button>

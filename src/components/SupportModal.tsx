@@ -54,7 +54,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg overflow-hidden rounded-xl border border-mist/[0.08] bg-plum shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]"
+        className="relative w-full max-w-lg overflow-hidden rounded-lg border border-mist/[0.08] bg-plum shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -95,7 +95,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
           </div>
 
           {/* Один активный адрес */}
-          <div className={`mt-5 rounded-2xl p-5 ${tone.soft}`}>
+          <div className={`mt-5 rounded-lg p-5 ${tone.soft}`}>
             <div className="flex items-center gap-2">
               <span className={`h-2 w-2 rounded-full ${tone.dot}`} aria-hidden />
               <span className="font-num text-[10px] uppercase tracking-[0.14em] text-shade">{t(wallet.hintKey)}</span>

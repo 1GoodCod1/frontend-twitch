@@ -76,9 +76,9 @@ const LoginPage = () => {
 
         {/* Панель входа */}
         <div className="flex flex-col justify-center px-6 py-10 sm:px-10 lg:pl-0 lg:pr-12">
-          <div className="vl-rise vl-d2 relative flex flex-col gap-5 rounded-2xl border border-line/80 bg-plum/90 p-6 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] backdrop-blur-md sm:p-7">
+          <div className="vl-rise vl-d2 relative flex flex-col gap-5 rounded-xl border border-line/80 bg-plum/90 p-6 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] backdrop-blur-md sm:p-7">
             {authFailed && (
-              <div className="flex flex-col gap-3 rounded-2xl bg-rose/[0.1] p-4 text-left text-sm leading-relaxed text-rose">
+              <div className="flex flex-col gap-3 rounded-lg bg-rose/[0.1] p-4 text-left text-sm leading-relaxed text-rose">
                 <div className="flex gap-3">
                   <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
                   <p className="font-medium">{t('login.authFailedTitle')}</p>
@@ -97,7 +97,7 @@ const LoginPage = () => {
             )}
 
             {oauthError && (
-              <div className="flex flex-col gap-2 rounded-2xl bg-rose/[0.1] p-4 text-left text-sm leading-relaxed text-rose">
+              <div className="flex flex-col gap-2 rounded-lg bg-rose/[0.1] p-4 text-left text-sm leading-relaxed text-rose">
                 <div className="flex gap-3">
                   <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
                   <p className="font-medium">{t('login.oauthFailedTitle')}</p>
@@ -122,7 +122,7 @@ const LoginPage = () => {
             </button>
 
             {DEV_MODE && (
-              <div className="rounded-2xl bg-mint/[0.1] p-4 text-center">
+              <div className="rounded-lg bg-mint/[0.1] p-4 text-center">
                 <p className="mb-3 text-sm text-mint">{t('login.devModeActive')}</p>
                 <Link
                   to="/streamer/dashboard"

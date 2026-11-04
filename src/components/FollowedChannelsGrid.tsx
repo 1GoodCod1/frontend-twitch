@@ -196,7 +196,7 @@ function ChannelFollowTile({
     : '';
 
   return (
-    <article className={`group relative flex flex-col overflow-hidden rounded-2xl border transition-all duration-300 ${cardBorder}`}>
+    <article className={`group relative flex flex-col overflow-hidden rounded-lg border transition-all duration-300 ${cardBorder}`}>
       <a
         href={`https://twitch.tv/${ch.channelLogin}`}
         target="_blank"
@@ -259,7 +259,7 @@ function ChannelFollowTile({
             href={`https://twitch.tv/${ch.channelLogin}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-600/20 border border-rose-500/40 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-600 hover:text-white transition-all shadow-sm"
+            className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-rose-600/20 border border-rose-500/40 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-600 hover:text-white transition-all shadow-sm"
           >
             <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
             <span>{isRu ? 'Смотреть стрим' : 'Watch Live'}</span>
@@ -311,7 +311,7 @@ function ChannelFollowCard({
     : 'ring-2 ring-line/80';
 
   return (
-    <article className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 ${cardBorder}`}>
+    <article className={`group relative overflow-hidden rounded-lg border transition-all duration-300 ${cardBorder}`}>
       <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
         <a
           href={`https://twitch.tv/${ch.channelLogin}`}
@@ -325,11 +325,11 @@ function ChannelFollowCard({
               src={avatar}
               alt=""
               onError={() => onImageError(ch.channelId)}
-              className={`h-20 w-20 rounded-2xl object-cover transition-all duration-200 group-hover:scale-[1.02] sm:h-24 sm:w-24 ${avatarRing} ${isLive ? 'group-hover:ring-rose-400' : 'group-hover:ring-peach/45'}`}
+              className={`h-20 w-20 rounded-lg object-cover transition-all duration-200 group-hover:scale-[1.02] sm:h-24 sm:w-24 ${avatarRing} ${isLive ? 'group-hover:ring-rose-400' : 'group-hover:ring-peach/45'}`}
             />
           ) : (
             <div
-              className={`grid h-20 w-20 place-items-center rounded-2xl bg-gradient-to-br ${gradient} font-num text-lg font-bold text-mist sm:h-24 sm:w-24 ${avatarRing}`}
+              className={`grid h-20 w-20 place-items-center rounded-lg bg-gradient-to-br ${gradient} font-num text-lg font-bold text-mist sm:h-24 sm:w-24 ${avatarRing}`}
             >
               {initials}
             </div>
@@ -384,7 +384,7 @@ function ChannelFollowCard({
                 href={`https://twitch.tv/${ch.channelLogin}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 rounded-xl bg-rose-600/20 border border-rose-500/40 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-600 hover:text-white transition-all shadow-sm"
+                className="flex items-center gap-1.5 rounded-lg bg-rose-600/20 border border-rose-500/40 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-600 hover:text-white transition-all shadow-sm"
               >
                 <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
                 <span>{isRu ? 'В эфире' : 'Live'}</span>
@@ -515,7 +515,7 @@ export function FollowedChannelsGrid({
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className="h-[7.5rem] animate-pulse rounded-2xl border border-line/50 bg-plum/40 sm:h-[6.5rem]"
+            className="h-[7.5rem] animate-pulse rounded-lg border border-line/50 bg-plum/40 sm:h-[6.5rem]"
           />
         ))}
       </div>
@@ -524,7 +524,7 @@ export function FollowedChannelsGrid({
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-rose/30 bg-rose/10 p-6 text-center text-sm font-medium text-rose">
+      <div className="rounded-lg border border-rose/30 bg-rose/10 p-6 text-center text-sm font-medium text-rose">
         {error}
       </div>
     );
@@ -532,7 +532,7 @@ export function FollowedChannelsGrid({
 
   if (!edges || edges.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line/70 bg-elevated/40 py-16 text-center">
+      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-line/70 bg-elevated/40 py-16 text-center">
         <p className="text-sm text-shade">{t('followerGrid.empty')}</p>
       </div>
     );

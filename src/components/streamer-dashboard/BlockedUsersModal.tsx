@@ -73,7 +73,7 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-mist/10 bg-mist/[0.04] px-3 py-1.5 text-sm font-medium text-mist transition-colors hover:border-mist/15 hover:bg-mist/[0.08] hover:text-mist"
+            className="rounded-lg border border-mist/10 bg-mist/[0.04] px-3 py-1.5 text-sm font-medium text-mist transition-colors hover:border-mist/15 hover:bg-mist/[0.08] hover:text-mist"
           >
             {t('common.close')}
           </button>
@@ -85,7 +85,7 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('blockedUsers.searchPlaceholder')}
-            className="w-full rounded-xl border border-mist/10 bg-veil/60 px-3 py-2 text-sm text-mist placeholder:text-shade focus:border-rose/40 focus:outline-none"
+            className="w-full rounded-lg border border-mist/10 bg-veil/60 px-3 py-2 text-sm text-mist placeholder:text-shade focus:border-rose/40 focus:outline-none"
           />
         </div>
 
@@ -111,7 +111,7 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
                     type="button"
                     onClick={() => askUnblock(b)}
                     disabled={unblocking === b.twitchUserId}
-                    className="shrink-0 rounded-xl border border-mint/25 bg-mint/[0.06] px-3 py-1.5 text-xs font-medium text-mint transition-colors hover:border-mint/45 hover:bg-mint/15 hover:text-mint disabled:opacity-50"
+                    className="shrink-0 rounded-lg border border-mint/25 bg-mint/[0.06] px-3 py-1.5 text-xs font-medium text-mint transition-colors hover:border-mint/45 hover:bg-mint/15 hover:text-mint disabled:opacity-50"
                   >
                     {unblocking === b.twitchUserId ? t('blockedUsers.unblocking') : t('blockedUsers.unblock')}
                   </button>

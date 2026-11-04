@@ -329,7 +329,7 @@ export function AuctionWheel() {
   const displaySec = spinDuration < 1 ? spinDuration.toFixed(1) : spinDuration;
 
   const renderModeSelector = (isLarge = false) => (
-    <div className={`grid grid-cols-2 rounded-2xl border border-mist/[0.08] bg-dusk/80 p-1 gap-1.5 w-full`}>
+    <div className={`grid grid-cols-2 rounded-lg border border-mist/[0.08] bg-dusk/80 p-1 gap-1.5 w-full`}>
       <button
         type="button"
         disabled={isSpinning}
@@ -366,7 +366,7 @@ export function AuctionWheel() {
 
   const renderDurationSelector = (isLarge = false) => (
     <div
-      className={`flex items-center justify-between gap-1.5 rounded-2xl border border-mist/[0.08] bg-dusk/70 ${
+      className={`flex items-center justify-between gap-1.5 rounded-lg border border-mist/[0.08] bg-dusk/70 ${
         isLarge ? 'p-1.5' : 'p-2'
       }`}
     >
@@ -435,7 +435,7 @@ export function AuctionWheel() {
           type="button"
           onClick={handleOpenAndSpin}
           disabled={lots.length === 0}
-          className={`w-full rounded-2xl py-3.5 text-sm font-bold shadow-lg transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-40 ${
+          className={`w-full rounded-lg py-3.5 text-sm font-bold shadow-lg transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-40 ${
             isEliminationMode
               ? 'bg-rose text-mist shadow-rose/25 hover:bg-rose/90'
               : 'bg-peach text-dusk shadow-peach/25 hover:bg-kick-hover'
@@ -467,7 +467,7 @@ export function AuctionWheel() {
 
             {/* Плашка результата: СВЕРХУ НАД КОЛЕСОМ с аккуратным умеренным шрифтом */}
             {eliminatedLot && !isSpinning && (
-              <div className="absolute top-6 left-1/2 -translate-x-1/2 z-50 vl-rise flex items-center gap-2.5 rounded-2xl border border-rose/40 bg-plum/95 px-4 py-2 shadow-2xl backdrop-blur-md max-w-[90vw]">
+              <div className="absolute top-6 left-1/2 -translate-x-1/2 z-50 vl-rise flex items-center gap-2.5 rounded-lg border border-rose/40 bg-plum/95 px-4 py-2 shadow-2xl backdrop-blur-md max-w-[90vw]">
                 <IconEliminate className="h-4 w-4 shrink-0 text-rose" />
                 <span className="font-num text-[11px] font-bold text-rose uppercase tracking-wider shrink-0">
                   Выбывает:
@@ -485,7 +485,7 @@ export function AuctionWheel() {
             )}
 
             {winner && !isSpinning && !eliminatedLot && (
-              <div className="absolute top-6 left-1/2 -translate-x-1/2 z-50 vl-rise flex items-center gap-2.5 rounded-2xl border border-peach/40 bg-plum/95 px-4 py-2 shadow-2xl backdrop-blur-md max-w-[90vw]">
+              <div className="absolute top-6 left-1/2 -translate-x-1/2 z-50 vl-rise flex items-center gap-2.5 rounded-lg border border-peach/40 bg-plum/95 px-4 py-2 shadow-2xl backdrop-blur-md max-w-[90vw]">
                 <IconTrophy className="h-4 w-4 shrink-0 text-peach" />
                 <span className="font-num text-[11px] font-bold text-peach uppercase tracking-wider shrink-0">
                   {isEliminationMode ? 'Финальный победитель:' : 'Победитель:'}
@@ -532,7 +532,7 @@ export function AuctionWheel() {
                 <button
                   type="button"
                   onClick={handleEliminateAndContinue}
-                  className="flex items-center gap-1.5 rounded-2xl bg-rose px-5 py-2.5 text-xs sm:text-sm font-bold text-mist shadow-lg shadow-rose/25 hover:bg-rose/90 transition-transform active:scale-95"
+                  className="flex items-center gap-1.5 rounded-lg bg-rose px-5 py-2.5 text-xs sm:text-sm font-bold text-mist shadow-lg shadow-rose/25 hover:bg-rose/90 transition-transform active:scale-95"
                 >
                   <IconEliminate className="h-4 w-4" />
                   <span>Исключить и крутить дальше</span>
@@ -545,7 +545,7 @@ export function AuctionWheel() {
                   <button
                     type="button"
                     onClick={spin}
-                    className="flex items-center gap-1.5 rounded-2xl bg-peach px-4 py-2.5 text-xs sm:text-sm font-bold text-dusk shadow-md hover:bg-kick-hover transition-colors"
+                    className="flex items-center gap-1.5 rounded-lg bg-peach px-4 py-2.5 text-xs sm:text-sm font-bold text-dusk shadow-md hover:bg-kick-hover transition-colors"
                   >
                     <IconReset className="h-4 w-4" />
                     <span>Крутить снова</span>
@@ -571,7 +571,7 @@ export function AuctionWheel() {
                     isEliminationMode
                       ? 'bg-rose text-mist shadow-rose/25 hover:bg-rose/90'
                       : 'bg-peach text-dusk shadow-peach/25 hover:bg-kick-hover'
-                  } rounded-2xl px-6 py-2.5 text-xs sm:text-sm font-bold shadow-md transition-transform active:scale-95`}
+                  } rounded-lg px-6 py-2.5 text-xs sm:text-sm font-bold shadow-md transition-transform active:scale-95`}
                 >
                   {isEliminationMode ? 'Выбивать' : 'Крутить'} ({displaySec}s)
                 </button>
