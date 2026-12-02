@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { SUPPORT_WALLETS, truncateWalletAddress } from './supportWallets';
@@ -48,7 +49,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
   const wallet = SUPPORT_WALLETS[activeIdx] ?? SUPPORT_WALLETS[0];
   const tone = WALLET_TONES[activeIdx % WALLET_TONES.length];
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4"
       onClick={onClose}
@@ -122,6 +123,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

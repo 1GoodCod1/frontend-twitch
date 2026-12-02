@@ -22,7 +22,7 @@ const TwitchGlyph = ({ className = 'h-4 w-4' }: { className?: string }) => (
 
 function StatCell({ label, value, color, dot }: { label: string; value: string | number; color: string; dot: string }) {
   return (
-    <div className="group/stat relative border-t border-white/[0.06] px-4 py-4 transition-colors hover:bg-mist/[0.02] sm:[&:not(:first-child)]:border-l">
+    <div className="group/stat relative border-t border-mist/[0.06] px-4 py-4 transition-colors hover:bg-mist/[0.02] sm:[&:not(:first-child)]:border-l">
       <p className="flex items-center gap-1.5 truncate font-num text-[10px] uppercase tracking-[0.16em] text-shade">
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} aria-hidden />
         {label}
@@ -36,7 +36,7 @@ function ModeLink({ to, tag, title, desc }: { to: string; tag: string; title: st
   return (
     <Link
       to={to}
-      className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line/70 bg-plum/75 px-5 py-5 text-left transition-all duration-200 hover:border-white/15 hover:bg-plum/95"
+      className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line/70 bg-plum/75 px-5 py-5 text-left transition-all duration-200 hover:border-mist/15 hover:bg-plum/95"
     >
       <span className="relative flex items-center justify-between gap-3">
         <span className="rounded-md bg-kick-soft px-2.5 py-1 font-num text-[10px] font-semibold uppercase tracking-[0.16em] text-peach">
@@ -53,7 +53,7 @@ function ModeLink({ to, tag, title, desc }: { to: string; tag: string; title: st
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
         </svg>
       </span>
-      <h3 className="vl-display relative mt-4 text-[1.3rem] font-bold tracking-[-0.03em] text-mist transition-colors group-hover:text-white">
+      <h3 className="vl-display relative mt-4 text-[1.3rem] font-bold tracking-[-0.03em] text-mist transition-colors group-hover:text-ink">
         {title}
       </h3>
       <p className="relative mt-2 text-[13px] leading-6 text-haze">{desc}</p>
@@ -208,7 +208,7 @@ export default function WelcomePage() {
                 <button
                   type="submit"
                   disabled={isLoadingStats || searchQuery.length < 3}
-                  className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-peach px-4 text-sm font-semibold text-dusk shadow-[0_2px_10px_rgba(115,180,238,0.18)] transition-all hover:bg-kick-hover hover:shadow-[0_4px_16px_rgba(138,197,247,0.3)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7.5rem]"
+                  className="stv-btn-primary flex h-11 shrink-0 items-center justify-center gap-2 px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7.5rem]"
                 >
                   {isLoadingStats ? '…' : t('public.searchSubmit')}
                 </button>

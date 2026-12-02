@@ -18,11 +18,44 @@
     <link rel="dns-prefetch" href="//id.twitch.tv" />
     <meta
       name="description"
-      content="VibeLoot.live — профессиональный инструмент для розыгрышей на Twitch. Панель стримера, статистика и честный выбор победителей."
+      content="STROGO TV — профессиональный инструмент для розыгрышей на Twitch. Панель стримера, статистика и честный выбор победителей."
     />
-    <meta name="theme-color" content="#101012" />
-    <meta property="og:site_name" content="VibeLoot.live" />
-    <title>Поиск</title>
+    <meta name="theme-color" content="#1B1B1B" />
+    <meta property="og:site_name" content="STROGO TV" />
+    <meta property="og:title" content="STROGO TV" />
+    <title>STROGO TV</title>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('strogo-tv-appearance-v1');
+          var bgMap = {
+            classic: '#1B1B1B',
+            midnight: '#0F1117',
+            nord: '#191E28',
+            twilight: '#161724',
+            sage: '#111917',
+            espresso: '#171513',
+            onyx: '#0A0B0E',
+            daylight: '#F2F1EC',
+            obsidian: '#0A0B0E',
+            redline: '#171513',
+            tactical: '#111917',
+            carbon: '#0F1117',
+            crimson: '#171513',
+            cobalt: '#0F1117',
+            violet: '#161724',
+            emerald: '#111917',
+            gold: '#171513',
+            oled: '#0A0B0E'
+          };
+          var p = raw ? JSON.parse(raw) : null;
+          var tid = p && bgMap[p.themeId] ? p.themeId : 'classic';
+          var d = document.documentElement;
+          d.style.backgroundColor = bgMap[tid];
+          d.style.colorScheme = tid === 'daylight' ? 'light' : 'dark';
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

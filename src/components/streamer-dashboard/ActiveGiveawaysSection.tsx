@@ -46,7 +46,7 @@ export default function ActiveGiveawaysSection({
 }: ActiveGiveawaysSectionProps) {
   const { t } = useTranslation();
   return (
-    <section className={`${glassPanel} vl-topline relative flex h-full min-h-[28rem] flex-1 flex-col gap-4 p-4 xl:min-h-0`}>
+    <section className="relative flex flex-col gap-4">
       <PanelHeading
         icon={<SparkIcon className="h-5 w-5" />}
         tone="mint"
@@ -64,15 +64,13 @@ export default function ActiveGiveawaysSection({
         )}
       </PanelHeading>
       {activeGiveaways.length === 0 ? (
-        <div className="vl-stage relative flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden rounded-lg border border-dashed border-line/80 px-6 text-center">
+        <div className={`${glassPanel} relative flex min-h-[14rem] flex-col items-center justify-center gap-4 overflow-hidden border-dashed px-6 py-10 text-center`}>
           <SparkIcon className="relative h-10 w-10 text-peach" />
           <p className="relative max-w-sm text-sm leading-relaxed text-haze">{t('activeGiveaways.empty')}</p>
         </div>
       ) : (
         <div
-          className={`grid min-h-0 flex-1 gap-3 ${
-            activeGiveaways.length > 1 ? 'xl:grid-cols-2' : 'grid-cols-1'
-          }`}
+          className={`grid gap-4 ${activeGiveaways.length > 1 ? '2xl:grid-cols-2' : 'grid-cols-1'}`}
         >
           {activeGiveaways.map((g) => {
             const lobby = getParticipantLobby(g.id);

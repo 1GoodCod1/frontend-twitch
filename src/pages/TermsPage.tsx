@@ -33,7 +33,7 @@ const TermsPage = () => {
         <p>
           {t('terms.s10Body')}{' '}
           <Link to="/privacy" className="text-peach hover:underline">
-            vibeloot.live/privacy
+            strogo.tv/privacy
           </Link>
           {t('terms.s10BodyAfter')}
         </p>

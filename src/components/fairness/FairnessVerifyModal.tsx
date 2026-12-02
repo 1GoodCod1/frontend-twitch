@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { FairnessCertificateView } from './FairnessCertificateView';
 import { glassPanel } from '../streamer-dashboard/dashboardUi';
@@ -25,7 +26,7 @@ export const FairnessVerifyModal: React.FC<FairnessVerifyModalProps> = ({
 
   if (!giveawayId) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2.5 sm:p-5 backdrop-blur-md"
       onClick={onClose}
@@ -76,6 +77,7 @@ export const FairnessVerifyModal: React.FC<FairnessVerifyModalProps> = ({
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

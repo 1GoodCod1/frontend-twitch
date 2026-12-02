@@ -160,14 +160,11 @@ export default function StreamerBlocklistPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         {/* Шапка страницы: без шума и лишнего текста */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-3">
-            <h1 className="vl-display text-2xl font-semibold text-mist sm:text-3xl">
-              Блок-лист
-            </h1>
-            <span className="font-num text-lg font-semibold tabular-nums text-rose">
-              {blocked.length}
-            </span>
-          </div>
+          {/* Заголовок раздела — в шапке-полосе; здесь только количество */}
+          <span className="inline-flex h-10 items-center gap-2 rounded-lg border border-line/80 bg-plum px-3.5 font-num text-sm text-haze">
+            {t('blockedUsers.statTotal')}
+            <span className="font-semibold tabular-nums text-rose">{blocked.length}</span>
+          </span>
 
           <div className="flex items-center gap-2">
             <button

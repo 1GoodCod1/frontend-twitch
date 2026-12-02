@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { PublicGiveawayDrawState, PublicGiveawayWinner } from '../../api/public-giveaway.api';
 import { publicApi } from '../../api/public.api';
@@ -278,7 +279,7 @@ export function CaseReelDrawModal({
   const wonAtIso = drawState ? new Date(drawState.wonAt).toISOString() : null;
   const respondedAtIso = drawState?.respondedAt ? new Date(drawState.respondedAt).toISOString() : null;
 
-  return (
+  return createPortal(
     <div className="vl fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden select-none bg-[#121316]">
       {/* Затемняющий оверлей при раскрытой главной модалке победы */}
       {revealed && hasLanded && !isMinimized && (
@@ -553,6 +554,7 @@ export function CaseReelDrawModal({
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

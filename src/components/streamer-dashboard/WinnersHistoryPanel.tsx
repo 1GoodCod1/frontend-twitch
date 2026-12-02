@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { getTwitchAvatarUrl } from '../../utils/avatar';
@@ -40,12 +41,13 @@ export default function WinnersHistoryPanel({
         <span className="truncate">{t('winnersHistory.title')}</span>
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4"
-          role="presentation"
-          onClick={close}
-        >
+      {open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4"
+            role="presentation"
+            onClick={close}
+          >
           <div
             role="dialog"
             aria-modal="true"
@@ -116,8 +118,9 @@ export default function WinnersHistoryPanel({
               </p>
             )}
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }

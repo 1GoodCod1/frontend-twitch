@@ -66,7 +66,7 @@ export default function FairnessPage() {
 
       <PublicFooter width="xl">
         <span className="text-xs text-shade">
-          © 2026 VibeLoot
+          © 2026 STROGO TV
         </span>
         <Link to="/privacy" className="text-xs text-shade transition-colors hover:text-mist">
           Политика конфиденциальности

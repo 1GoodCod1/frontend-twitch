@@ -75,41 +75,44 @@ export default function ActiveGiveawayCard({
   const joinedLabel = formatParticipantCount(participantJoined, countLocale);
 
   return (
-    <article className="vl-stage vl-topline relative flex h-full min-h-[18rem] flex-col rounded-lg border border-line/80 p-5">
-      <div className="relative z-[2] flex items-center justify-between gap-3">
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-kick/30 bg-kick-soft px-2.5 py-1 font-num text-[10px] font-semibold uppercase tracking-[0.18em] text-peach">
-          <span className="vl-pulse h-1.5 w-1.5 rounded-full bg-peach" aria-hidden />
+    <article className="stv-card relative flex min-h-[18rem] flex-wrap overflow-hidden rounded-lg border border-line/80 bg-plum">
+      {/* Левый блок — счётчик участников */}
+      <div className="relative flex min-w-0 flex-[1_1_16rem] flex-col justify-between gap-6 overflow-hidden border-line/80 bg-canvas p-6 max-[40rem]:border-b min-[40rem]:border-r">
+        <span
+          className="pointer-events-none absolute -bottom-24 -right-24 h-56 w-56 rounded-full border-[28px] border-kick/[0.08]"
+          aria-hidden
+        />
+        <span className="relative inline-flex w-fit items-center gap-1.5 rounded-full bg-kick px-3 py-1 font-num text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--stv-on-accent)]">
+          <span className="vl-pulse h-1.5 w-1.5 rounded-full bg-[var(--stv-on-accent)]" aria-hidden />
           Live
         </span>
-        <p className="min-w-0 truncate rounded-full border border-line/70 bg-plum/70 px-3 py-1 text-center text-[13px] font-medium text-mist">
-          {formatEntryMode(giveaway.settings)}
-          {hasDuration ? ` · ${t('activeGiveawayCard.durationSuffix', { n: giveaway.duration })}` : ''}
-        </p>
-        {hasDuration ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/70 bg-plum/70 px-2.5 py-1 font-num text-[12px] font-semibold tabular-nums text-peach">
-            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
-              <circle cx="12" cy="12" r="8.5" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5V12l3 2" />
-            </svg>
-            {timerRemaining || '0:00'}
+        <div className="relative">
+          <span className="vl-display block font-bold leading-[0.85] text-peach tabular-nums text-[clamp(4rem,7vw,6.5rem)]">
+            {joinedLabel}
           </span>
-        ) : (
-          <span className="w-[3.75rem] shrink-0" aria-hidden />
-        )}
+          <span className="mt-3 block font-num text-xs font-semibold uppercase tracking-[0.2em] text-shade">
+            {t('chat.participantsLabel')}
+          </span>
+        </div>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden py-4">
-        <span className="vl-display relative font-semibold leading-none text-mist tabular-nums text-[clamp(6rem,14vw,10rem)]">
-          {joinedLabel}
-        </span>
-        <p className="relative mt-3 flex items-center gap-3 font-num text-sm uppercase tracking-[0.2em] text-shade">
-          <span className="h-px w-6 bg-line" aria-hidden />
-          {t('chat.participantsLabel')}
-          <span className="h-px w-6 bg-line" aria-hidden />
-        </p>
-      </div>
-
-      <div className="relative z-[2] mx-auto flex w-full max-w-md flex-col gap-2 rounded-xl border border-line/60 bg-plum/80 p-2 backdrop-blur-sm">
+      {/* Правый блок — условие, таймер и управление */}
+      <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-2.5 p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="m-0 min-w-0 truncate text-sm font-semibold text-mist">
+            {formatEntryMode(giveaway.settings)}
+            {hasDuration ? ` · ${t('activeGiveawayCard.durationSuffix', { n: giveaway.duration })}` : ''}
+          </p>
+          {hasDuration && (
+            <span className="inline-flex shrink-0 items-center gap-1.5 font-num text-xl font-bold tabular-nums text-peach">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
+                <circle cx="12" cy="12" r="8.5" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5V12l3 2" />
+              </svg>
+              {timerRemaining || '0:00'}
+            </span>
+          )}
+        </div>
         <WinnerStatsPrompt winners={wonWinners} hiddenWinnerId={hiddenStatsWinnerId} />
         {hasTimerNotExpired && (
           <div className="grid grid-cols-4 gap-1.5">

@@ -51,27 +51,15 @@ const StreamerDashboardPage = () => {
       )}
 
       <div
-        className="relative z-10 mx-auto grid min-h-0 min-w-0 w-full max-w-[1920px] flex-1 grid-cols-1 content-start gap-[clamp(0.75rem,0.4rem+1vw,1.25rem)] overflow-y-auto xl:h-full xl:grid-cols-12 xl:grid-rows-1 xl:content-stretch xl:overflow-hidden"
+        className="vl-scroll relative z-10 mx-auto flex min-h-0 min-w-0 w-full max-w-[1376px] flex-1 flex-col gap-[clamp(0.75rem,0.4rem+1vw,1.25rem)] overflow-y-auto pb-6"
         style={{
           opacity: d.pageReady ? 1 : 0,
           transition: `opacity ${CONTENT_FADE_MS}ms ease-out ${CONTENT_FADE_DELAY_MS}ms`,
         }}
       >
-        {/* Левая колонка: параметры */}
+        {/* Сверху — активные розыгрыши на всю ширину */}
         <div
-          className={`col-span-full flex min-h-0 min-w-0 flex-col overflow-hidden xl:col-span-4 xl:h-full ${d.pageReady ? 'animate-page-in animate-page-in-delay-1' : ''}`}
-        >
-          <GiveawayParamsForm
-            formData={d.formData}
-            setFormData={d.setFormData}
-            activeGiveawaysCount={d.activeGiveaways.length}
-            onHandleCreate={d.handleCreate}
-          />
-        </div>
-
-        {/* Центр целиком под активные розыгрыши */}
-        <div
-          className={`col-span-full flex min-h-[28rem] min-w-0 flex-col xl:col-span-8 xl:h-full xl:min-h-0 ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
+          className={`flex min-w-0 shrink-0 flex-col ${d.pageReady ? 'animate-page-in animate-page-in-delay-1' : ''}`}
         >
           <ActiveGiveawaysSection
             activeGiveaways={d.activeGiveaways}
@@ -94,6 +82,18 @@ const StreamerDashboardPage = () => {
             onExtend={d.handleExtend}
             onEndGiveaway={d.handleEndGiveaway}
             onCreateAnother={() => d.handleCreate({ preventDefault: () => {} } as SubmitEvent<HTMLFormElement>)}
+          />
+        </div>
+
+        {/* Под ними — параметры розыгрыша широкой карточкой */}
+        <div
+          className={`min-w-0 shrink-0 ${d.pageReady ? 'animate-page-in animate-page-in-delay-2' : ''}`}
+        >
+          <GiveawayParamsForm
+            formData={d.formData}
+            setFormData={d.setFormData}
+            activeGiveawaysCount={d.activeGiveaways.length}
+            onHandleCreate={d.handleCreate}
           />
         </div>
       </div>

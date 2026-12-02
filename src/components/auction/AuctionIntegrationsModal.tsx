@@ -98,7 +98,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
     if (isNewLot) {
       daService.emitTestDonation('Новая игра из доната (Gothic 1 Remake)', 600, 'Alex_Donater');
     } else {
-      daService.emitTestDonation(undefined, 500, 'VibeSupporter');
+      daService.emitTestDonation(undefined, 500, 'StrogoSupporter');
     }
   };
 

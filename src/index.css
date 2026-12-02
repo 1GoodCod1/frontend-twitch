@@ -1,12 +1,8 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Премиальная палитра VibeLoot: матовый графитово-угольный холст (#1b1b1b),
-   сочный огненно-янтарный акцент (#ff8a33 / hover #ffa65c), изумрудный (#2ee59d)
-   и неоново-фиолетовый (#a855f7).
-
-   Имена dusk/peach/… — исторические алиасы для разметки; канонические токены
-   ink/canvas/kick.
+   Палитра STROGO TV: по умолчанию сохранена классическая палитра (#1B1B1B + #FF8A33),
+   все ключевые токены динамически переопределяются темой пользователя (appearanceStore).
    ========================================================================== */
 @theme {
   --color-ink: #f4f6f8;
@@ -53,6 +49,22 @@
   --radius-xl: 10px;
   --radius-2xl: 12px;
   --radius-3xl: 14px;
+}
+
+:root {
+  --stv-accent-rgb: 255, 138, 51;
+  --stv-secondary-rgb: 234, 88, 12;
+  --stv-accent-light: #fef08a;
+  --stv-accent-mid: #ffaa66;
+  --stv-accent-end: #ea580c;
+  --stv-accent-deep: #ea580c;
+  --stv-btn-grad: linear-gradient(135deg, #ffaa66 0%, #ff8a33 55%, #ea580c 100%);
+  --stv-on-accent: #141414;
+  --stv-backdrop-center: #1f1f1f;
+  --stv-backdrop-glow: rgba(43, 26, 34, 0.35);
+  --stv-backdrop-glow-alt: rgba(255, 138, 51, 0.08);
+  --stv-plexus-rgb: 255, 255, 255;
+  --stv-btn-radius: 6px;
 }
 
 html,
@@ -122,16 +134,16 @@ code {
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3a3a44;
+  background: var(--color-line);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4a4a54;
+  background: var(--color-ink-faint);
 }
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3a3a44 var(--color-canvas);
+  scrollbar-color: var(--color-line) var(--color-canvas);
 }
 
 select option {
@@ -170,9 +182,9 @@ select option {
   background-color: var(--color-canvas);
 }
 
-/* Свой фон: чистый тёмный холст. */
+/* Свой фон: чистый холст текущей темы. */
 .vl-sheet {
-  background-color: #1b1b1b;
+  background-color: var(--color-canvas);
 }
 
 .vl ::selection {
@@ -253,6 +265,14 @@ select option {
 .vl-d5 { animation-delay: 0.3s; }
 
 /* Живой индикатор: мягкое дыхание вместо мигания. */
+/* Барабан публичного отбора: медленное вращение шкалы и превью. */
+@keyframes stv-drum-spin { to { transform: rotate(360deg); } }
+@keyframes stv-drum-flash { from { opacity: 0.55; } to { opacity: 0; } }
+.stv-drum-flash { opacity: 0; animation: stv-drum-flash 0.9s ease-out; pointer-events: none; }
+@keyframes stv-ball-in { from { opacity: 0; } to { opacity: 1; } }
+.stv-ball-in { animation: stv-ball-in 0.5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .stv-drum-flash, .stv-ball-in { animation: none; } }
+
 @keyframes vl-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.86); } }
 .vl-pulse { animation: vl-pulse 1.8s ease-in-out infinite; }
 
@@ -261,16 +281,16 @@ select option {
 .vl-scroll,
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #3a3a44 transparent;
+  scrollbar-color: var(--color-line) transparent;
 }
 .vl-scroll::-webkit-scrollbar,
 .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
 .vl-scroll::-webkit-scrollbar-track,
 .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
 .vl-scroll::-webkit-scrollbar-thumb,
-.custom-scrollbar::-webkit-scrollbar-thumb { background: #3a3a44; border-radius: 999px; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 999px; }
 .vl-scroll::-webkit-scrollbar-thumb:hover,
-.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #4a4a54; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--color-ink-faint); }
 
 @keyframes pubg-glow { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.85; } }
 .pubg-glow { animation: pubg-glow 3.2s ease-in-out infinite; }
@@ -279,8 +299,8 @@ select option {
 .pubg-eq-bar { transform-origin: bottom; animation: pubg-eq 1s ease-in-out infinite; }
 
 @keyframes pubg-row-in {
-  0%   { opacity: 0; transform: translateX(-8px); box-shadow: inset 0 0 0 999px rgba(255, 138, 51, 0.2); }
-  100% { opacity: 1; transform: translateX(0);    box-shadow: inset 0 0 0 999px rgba(255, 138, 51, 0); }
+  0%   { opacity: 0; transform: translateX(-8px); box-shadow: inset 0 0 0 999px rgba(var(--stv-accent-rgb), 0.2); }
+  100% { opacity: 1; transform: translateX(0);    box-shadow: inset 0 0 0 999px rgba(var(--stv-accent-rgb), 0); }
 }
 .pubg-row-in { animation: pubg-row-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
@@ -368,9 +388,9 @@ select option {
 }
 
 .pf-hash-slice {
-  background: linear-gradient(90deg, rgba(255, 138, 51, 0.24), rgba(46, 229, 157, 0.24));
+  background: linear-gradient(90deg, rgba(var(--stv-accent-rgb), 0.24), rgba(46, 229, 157, 0.24));
   border: 1px solid rgba(46, 229, 157, 0.45);
-  color: #ecfdf5;
+  color: var(--color-ink);
   border-radius: 0.375rem;
   padding: 0.05rem 0.32rem;
   box-shadow: 0 0 14px rgba(46, 229, 157, 0.18);
@@ -396,9 +416,9 @@ select option {
   display: none;
 }
 
-/* Сцена активного розыгрыша: чистый тёмный фон без градиентов. */
+/* Сцена активного розыгрыша: адаптируется к текущей теме. */
 .vl-stage {
-  background-color: rgba(27, 27, 27, 0.55);
+  background-color: color-mix(in srgb, var(--color-elevated) 72%, transparent);
 }
 
 /* Сигнальные кольца за счётчиком участников. */
@@ -411,7 +431,7 @@ select option {
   left: 50%;
   top: 50%;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 138, 51, 0.45);
+  border: 1px solid rgba(var(--stv-accent-rgb), 0.45);
   pointer-events: none;
   animation: vl-signal 3.6s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
 }
@@ -425,7 +445,7 @@ select option {
   top: 50%;
   transform: translate(-50%, -50%);
   border-radius: 9999px;
-  border: 1px dashed rgba(244, 246, 248, 0.07);
+  border: 1px dashed rgba(var(--stv-plexus-rgb), 0.08);
   pointer-events: none;
 }
 @keyframes vl-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
@@ -437,7 +457,7 @@ select option {
   transition: border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
 }
 .vl-command:focus-within {
-  box-shadow: 0 0 0 3px rgba(255, 138, 51, 0.18), 0 24px 70px -28px rgba(255, 138, 51, 0.5);
+  box-shadow: 0 0 0 3px rgba(var(--stv-accent-rgb), 0.18), 0 24px 70px -28px rgba(var(--stv-accent-rgb), 0.5);
 }
 
 /* Клавиша-подсказка. */
@@ -457,7 +477,7 @@ select option {
   color: var(--color-shade);
 }
 
-/* Активный пункт навигации: яркая янтарная метка снизу. */
+/* Активный пункт навигации: яркая метка акцента снизу. */
 .vl-navlink {
   position: relative;
 }
@@ -470,7 +490,7 @@ select option {
   height: 2px;
   border-radius: 9999px;
   background: var(--color-kick);
-  box-shadow: 0 0 12px rgba(255, 138, 51, 0.85);
+  box-shadow: 0 0 12px rgba(var(--stv-accent-rgb), 0.85);
   transform: translateX(-50%);
   transition: width 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
@@ -497,4 +517,295 @@ select option {
     animation: none !important;
   }
   .vl-signal { opacity: 0.25; }
+}
+
+/* ==========================================================================
+   Динамические стили кнопок, полей и формы (управляются data-stv-* на <html>)
+   ========================================================================== */
+
+.stv-field {
+  border-radius: var(--radius-md);
+}
+.stv-field:focus {
+  border-color: var(--color-kick);
+  box-shadow: 0 0 0 3px var(--color-kick-soft);
+}
+
+.stv-btn-primary,
+.stv-btn-success,
+.stv-btn-ghost,
+.stv-btn-accent-soft,
+.stv-btn-danger {
+  border-radius: var(--stv-btn-radius);
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.2s ease, background 0.2s ease,
+    border-color 0.2s ease, color 0.2s ease, filter 0.2s ease;
+}
+
+/* Размерный масштаб пользовательских кнопок */
+html[data-stv-btn-size='compact'] .stv-btn-primary,
+html[data-stv-btn-size='compact'] .stv-btn-success,
+html[data-stv-btn-size='compact'] .stv-btn-ghost,
+html[data-stv-btn-size='compact'] .stv-btn-accent-soft,
+html[data-stv-btn-size='compact'] .stv-btn-danger {
+  font-size: 0.8125rem;
+  letter-spacing: 0.01em;
+}
+html[data-stv-btn-size='large'] .stv-btn-primary,
+html[data-stv-btn-size='large'] .stv-btn-success,
+html[data-stv-btn-size='large'] .stv-btn-ghost,
+html[data-stv-btn-size='large'] .stv-btn-accent-soft,
+html[data-stv-btn-size='large'] .stv-btn-danger {
+  font-size: 0.9375rem;
+  min-height: 2.75rem;
+}
+
+/* Стиль 1: Glow Gradient (по умолчанию) */
+.stv-btn-primary,
+html[data-stv-btn='glow'] .stv-btn-primary {
+  background: var(--stv-btn-grad, linear-gradient(135deg, var(--stv-accent-mid, var(--color-kick)) 0%, var(--color-kick) 58%, var(--stv-accent-deep) 100%));
+  color: var(--stv-on-accent);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 18px var(--color-kick-glow);
+}
+.stv-btn-primary:hover,
+html[data-stv-btn='glow'] .stv-btn-primary:hover {
+  filter: brightness(1.07);
+  box-shadow: 0 8px 26px var(--color-kick-glow);
+}
+
+.stv-btn-success,
+html[data-stv-btn='glow'] .stv-btn-success {
+  background: linear-gradient(180deg, var(--color-mint) 0%, var(--color-mint-hover) 100%);
+  color: #071912;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 18px var(--color-mint-glow);
+}
+.stv-btn-success:hover,
+html[data-stv-btn='glow'] .stv-btn-success:hover {
+  filter: brightness(1.07);
+  box-shadow: 0 8px 26px var(--color-mint-glow);
+}
+
+.stv-btn-ghost {
+  border: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-ink);
+}
+.stv-btn-ghost:hover {
+  border-color: var(--color-kick);
+  background: var(--color-kick-soft);
+  color: var(--color-kick);
+  box-shadow: 0 4px 16px rgba(var(--stv-accent-rgb), 0.16);
+}
+
+.stv-btn-accent-soft {
+  border: 1px solid rgba(var(--stv-accent-rgb), 0.34);
+  background: var(--color-kick-soft);
+  color: var(--color-kick);
+}
+.stv-btn-accent-soft:hover {
+  border-color: rgba(var(--stv-accent-rgb), 0.65);
+  background: rgba(var(--stv-accent-rgb), 0.24);
+  box-shadow: 0 4px 16px rgba(var(--stv-accent-rgb), 0.2);
+}
+
+.stv-btn-danger {
+  background: var(--color-danger-soft);
+  color: var(--color-rose);
+  border: 1px solid rgba(255, 92, 119, 0.28);
+}
+.stv-btn-danger:hover {
+  background: rgba(255, 92, 119, 0.24);
+  border-color: rgba(255, 92, 119, 0.55);
+}
+
+/* Стиль 2: Solid Matte (строгий плоский киберспорт) */
+html[data-stv-btn='solid'] .stv-btn-primary {
+  background: var(--color-kick);
+  color: var(--stv-on-accent);
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+html[data-stv-btn='solid'] .stv-btn-primary:hover {
+  background: var(--color-kick-hover);
+  filter: none;
+  box-shadow: none;
+}
+html[data-stv-btn='solid'] .stv-btn-success {
+  background: var(--color-mint);
+  color: #071912;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+html[data-stv-btn='solid'] .stv-btn-success:hover {
+  background: var(--color-mint-hover);
+  filter: none;
+  box-shadow: none;
+}
+html[data-stv-btn='solid'] .stv-btn-ghost {
+  background: var(--color-raised);
+  border-color: var(--color-line);
+  box-shadow: none;
+}
+
+/* Стиль 3: Outline Glass (стекло + яркий неоновый контур) */
+html[data-stv-btn='outline'] .stv-btn-primary {
+  background: rgba(var(--stv-accent-rgb), 0.12);
+  color: var(--color-kick);
+  border: 1.5px solid var(--color-kick);
+  box-shadow: inset 0 0 14px rgba(var(--stv-accent-rgb), 0.1), 0 0 18px rgba(var(--stv-accent-rgb), 0.18);
+  backdrop-filter: blur(8px);
+}
+html[data-stv-btn='outline'] .stv-btn-primary:hover {
+  background: var(--color-kick);
+  color: var(--stv-on-accent);
+  filter: none;
+  box-shadow: 0 6px 24px var(--color-kick-glow);
+}
+html[data-stv-btn='outline'] .stv-btn-success {
+  background: var(--color-mint-soft);
+  color: var(--color-mint);
+  border: 1.5px solid var(--color-mint);
+  box-shadow: 0 0 16px rgba(46, 229, 157, 0.18);
+}
+html[data-stv-btn='outline'] .stv-btn-success:hover {
+  background: var(--color-mint);
+  color: #071912;
+  filter: none;
+  box-shadow: 0 6px 24px var(--color-mint-glow);
+}
+html[data-stv-btn='outline'] .stv-btn-ghost {
+  border-style: dashed;
+  background: rgba(var(--stv-plexus-rgb), 0.02);
+}
+
+/* Стиль 4: Arcade 3D (механическая объёмная клавиша) */
+html[data-stv-btn='arcade'] .stv-btn-primary {
+  background: var(--color-kick);
+  color: var(--stv-on-accent);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 4px solid var(--stv-accent-deep);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+html[data-stv-btn='arcade'] .stv-btn-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+html[data-stv-btn='arcade'] .stv-btn-primary:active {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+html[data-stv-btn='arcade'] .stv-btn-success {
+  background: var(--color-mint);
+  color: #071912;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 4px solid #047857;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+html[data-stv-btn='arcade'] .stv-btn-success:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+html[data-stv-btn='arcade'] .stv-btn-success:active {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+html[data-stv-btn='arcade'] .stv-btn-ghost {
+  background: var(--color-elevated);
+  border: 1px solid var(--color-line);
+  border-bottom: 3px solid var(--color-line);
+}
+html[data-stv-btn='arcade'] .stv-btn-ghost:active {
+  transform: translateY(1px);
+  border-bottom-width: 1px;
+}
+
+/* Светлая тема: адаптация мелких семантических тонов (изумруд и тени) */
+html[data-stv-scheme='light'] .vl .text-emerald-300,
+html[data-stv-scheme='light'] .vl .text-emerald-400,
+html[data-stv-scheme='light'] .vl .text-emerald-200 {
+  color: #047857;
+}
+html[data-stv-scheme='light'] .vl .text-orange-300 {
+  color: #c2410c;
+}
+html[data-stv-scheme='light'] .vl-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    rgba(19, 21, 27, 0.1) 27px,
+    rgba(19, 21, 27, 0.1) 28px
+  );
+}
+html[data-stv-fx='off'] .vl-pulse,
+html[data-stv-fx='off'] .vl-signal,
+html[data-stv-fx='off'] .vl-orbit-spin,
+html[data-stv-fx='off'] .vl-orbit-spin-rev {
+  animation: none !important;
+}
+
+/* Регистр текста в кнопках */
+html[data-stv-caps='on'] .stv-btn-primary,
+html[data-stv-caps='on'] .stv-btn-success,
+html[data-stv-caps='on'] .stv-btn-ghost,
+html[data-stv-caps='on'] .stv-btn-accent-soft,
+html[data-stv-caps='on'] .stv-btn-danger {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.8em;
+}
+
+/* Поверхность карточек (.stv-card) */
+.stv-card {
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+html[data-stv-surface='glass'] .stv-card {
+  background-color: color-mix(in srgb, var(--color-elevated) 68%, transparent);
+  backdrop-filter: blur(18px) saturate(145%);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 44px -20px rgba(0, 0, 0, 0.58);
+}
+
+html[data-stv-surface='glass'][data-stv-scheme='light'] .stv-card {
+  background-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0 #ffffff, 0 14px 36px -18px rgba(15, 23, 42, 0.16);
+}
+
+html[data-stv-surface='neon'] .stv-card {
+  background-color: color-mix(in srgb, var(--color-elevated) 84%, transparent);
+  border-color: rgba(var(--stv-accent-rgb), 0.48);
+  box-shadow:
+    inset 0 0 22px -12px rgba(var(--stv-accent-rgb), 0.26),
+    0 0 28px -12px rgba(var(--stv-accent-rgb), 0.36);
+  backdrop-filter: blur(10px);
+}
+
+html[data-stv-surface='flat'] .stv-card {
+  background-color: var(--color-elevated);
+  border-color: var(--color-line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* Повышенная неоновая яркость (glowLevel = vivid) */
+html[data-stv-glow='vivid'] .stv-btn-primary {
+  box-shadow: 0 6px 28px var(--color-kick-glow), 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+html[data-stv-glow='vivid'] .stv-btn-success {
+  box-shadow: 0 6px 26px var(--color-mint-glow);
+}
+
+html[data-stv-glow='vivid'] .vl-navlink[aria-current='page']::after {
+  box-shadow: 0 0 18px rgba(var(--stv-accent-rgb), 0.98);
+}
+
+.stv-grid-bg {
+  background-image:
+    linear-gradient(rgba(var(--stv-plexus-rgb), 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--stv-plexus-rgb), 0.055) 1px, transparent 1px);
+  background-size: 36px 36px;
 }

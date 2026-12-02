@@ -22,6 +22,10 @@ function StepLabel({ n, children }: { n?: string; children: React.ReactNode }) {
   );
 }
 
+/** Переключатель-чипса правил: подсвечивается цветом акцента, когда включён. */
+const chipToggle =
+  'inline-flex cursor-pointer select-none items-center gap-2 rounded-lg border border-line/80 bg-veil/40 px-3 py-2 text-xs font-semibold text-haze transition-colors hover:border-kick/45 hover:text-mist has-[:checked]:border-kick has-[:checked]:bg-kick-soft has-[:checked]:text-mist';
+
 const KeyGlyph = () => (
   <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden>
     <circle cx="8" cy="15" r="4" />
@@ -61,7 +65,6 @@ export default function GiveawayParamsForm({
   onHandleCreate,
 }: GiveawayParamsFormProps) {
   const { t } = useTranslation();
-  const labelClass = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.16em] text-shade';
 
   const entryModes = useMemo(
     () =>
@@ -84,7 +87,7 @@ export default function GiveawayParamsForm({
 
   return (
     <section
-      className={`${glassPanel} vl-topline relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-6`}
+      className={`${glassPanel} vl-topline relative flex w-full min-w-0 flex-col p-6`}
     >
       <PanelHeading
         icon={<BoltIcon className="h-5 w-5" />}
@@ -92,9 +95,9 @@ export default function GiveawayParamsForm({
         title={t('giveawayForm.title')}
         className="mb-6"
       />
-      <form onSubmit={onHandleCreate} className="flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden pr-0.5 pb-10 custom-scrollbar">
-          <div className="space-y-6">
+      <form onSubmit={onHandleCreate} className="flex flex-col">
+        <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
+          <div className="grid gap-6 sm:grid-cols-2 lg:col-span-2">
             <div>
               <StepLabel n="01">{t('giveawayForm.entryMode')}</StepLabel>
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('giveawayForm.entryMode')}>
@@ -206,168 +209,84 @@ export default function GiveawayParamsForm({
             </div>
           </div>
 
-          <details className="group/advanced">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-mist/15 bg-mist/[0.04] px-4 py-3 text-sm font-medium text-mist transition-colors hover:border-peach/50 hover:bg-peach/[0.06] marker:content-none group-open/advanced:border-peach/40 group-open/advanced:bg-peach/[0.08] [&::-webkit-details-marker]:hidden">
-              <span className="flex items-center gap-3">
-                <span className="font-num text-[11px] font-semibold tabular-nums text-peach">03</span>
-                {t('giveawayForm.advanced')}
-              </span>
-              <svg
-                className="h-4 w-4 shrink-0 text-haze transition-transform group-open/advanced:rotate-180 group-open/advanced:text-peach"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </summary>
-            <div className="mt-3 space-y-4 rounded-lg border border-line-soft bg-veil/30 p-4">
-            <div>
-              <label className="flex cursor-not-allowed items-center gap-3 opacity-45" aria-disabled="true">
-                <div className="relative flex h-5 w-5 items-center justify-center">
+          {/* 03 — правила участия: всегда на виду, без раскрывашки */}
+          <div className="flex flex-col gap-3 rounded-lg border border-line-soft bg-veil/30 p-4">
+            <StepLabel n="03">{t('giveawayForm.rulesTitle')}</StepLabel>
+
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { key: 'followWithinDays', label: t('giveawayForm.followDays'), min: 1 },
+                  { key: 'accountAgeDaysMin', label: t('giveawayForm.accountAge'), min: 0 },
+                  { key: 'messagesMin', label: t('giveawayForm.messagesMin'), min: 0 },
+                ] as const
+              ).map((f) => (
+                <label key={f.key} className="flex min-w-0 flex-col gap-1">
+                  <span className="truncate text-[9px] font-bold uppercase tracking-[0.14em] text-shade">{f.label}</span>
                   <input
-                    type="radio"
-                    name="entryMode"
-                    disabled
-                    checked={false}
-                    readOnly
-                    className="h-5 w-5 appearance-none rounded-full border border-mist/10 bg-mist/[0.02]"
+                    type="number"
+                    min={f.min}
+                    value={formData.rules?.[f.key] ?? ''}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        rules: {
+                          ...(formData.rules ?? {}),
+                          [f.key]: e.target.value ? parseInt(e.target.value, 10) : undefined,
+                        } satisfies GiveawayRulesDto,
+                      })
+                    }
+                    className={`${inputDashboardSm} font-num tabular-nums`}
+                    placeholder="—"
                   />
-                </div>
-                <span className="text-xs font-bold text-shade">{t('giveawayForm.modeChannelPoints')}</span>
-                <span className="rounded-full border border-mist/15 px-2 py-0.5 font-num text-[10px] uppercase tracking-[0.12em] text-shade">
-                  {t('giveawayForm.beta')}
-                </span>
-              </label>
+                </label>
+              ))}
             </div>
-            <label className="group flex cursor-pointer items-center gap-3">
-              <div className="relative flex h-5 w-5 items-center justify-center">
+
+            <div className="flex flex-wrap gap-2">
+              {ruleToggles.map((rule) => (
+                <label key={rule.id} className={chipToggle}>
+                  <input
+                    type="checkbox"
+                    checked={(formData.rules as Record<string, boolean>)?.[rule.key] ?? false}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        rules: { ...(formData.rules ?? {}), [rule.key]: e.target.checked } as GiveawayRulesDto,
+                      })
+                    }
+                    className="h-3.5 w-3.5 accent-[var(--color-kick)]"
+                  />
+                  {rule.label}
+                </label>
+              ))}
+              <label className={chipToggle}>
                 <input
                   type="checkbox"
                   checked={formData.type === GiveawayType.FM}
                   onChange={(e) =>
                     setFormData({ ...formData, type: e.target.checked ? GiveawayType.FM : GiveawayType.CHAT })
                   }
-                  className="peer h-5 w-5 appearance-none rounded-lg border border-mist/10 bg-mist/[0.02] transition-colors checked:border-peach checked:bg-peach"
+                  className="h-3.5 w-3.5 accent-[var(--color-kick)]"
                 />
-                <svg
-                  className="pointer-events-none absolute h-3 w-3 scale-0 text-mist transition-transform peer-checked:scale-100"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={4} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <span className="text-xs font-bold text-shade transition-colors group-hover:text-mist peer-checked:text-mist">
                 {t('giveawayForm.typeFm')}
+              </label>
+              <span
+                className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg border border-dashed border-line/70 px-3 py-2 text-xs font-semibold text-shade opacity-60"
+                aria-disabled="true"
+              >
+                {t('giveawayForm.modeChannelPoints')}
+                <span className="rounded-full border border-line px-1.5 py-px font-num text-[9px] uppercase tracking-[0.12em]">
+                  {t('giveawayForm.beta')}
+                </span>
               </span>
-            </label>
-            <h3 className={labelClass}>{t('giveawayForm.rulesTitle')}</h3>
-            <div className="grid grid-cols-1 gap-3 min-[22rem]:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-[9px] font-bold uppercase tracking-[0.16em] text-shade">
-                  {t('giveawayForm.followDays')}
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={formData.rules?.followWithinDays ?? ''}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      rules: {
-                        ...(formData.rules ?? {}),
-                        followWithinDays: e.target.value ? parseInt(e.target.value, 10) : undefined,
-                      } satisfies GiveawayRulesDto,
-                    })
-                  }
-                  className={inputDashboardSm}
-                  placeholder="—"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[9px] font-bold uppercase tracking-[0.16em] text-shade">
-                  {t('giveawayForm.accountAge')}
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={formData.rules?.accountAgeDaysMin ?? ''}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      rules: {
-                        ...(formData.rules ?? {}),
-                        accountAgeDaysMin: e.target.value ? parseInt(e.target.value, 10) : undefined,
-                      } satisfies GiveawayRulesDto,
-                    })
-                  }
-                  className={inputDashboardSm}
-                  placeholder="—"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[9px] font-bold uppercase tracking-[0.16em] text-shade">
-                  {t('giveawayForm.messagesMin')}
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={formData.rules?.messagesMin ?? ''}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      rules: {
-                        ...(formData.rules ?? {}),
-                        messagesMin: e.target.value ? parseInt(e.target.value, 10) : undefined,
-                      } satisfies GiveawayRulesDto,
-                    })
-                  }
-                  className={inputDashboardSm}
-                  placeholder="—"
-                />
-              </div>
             </div>
-
-            <div className="flex flex-col gap-3">
-              {ruleToggles.map((rule) => (
-                <label key={rule.id} className="group flex cursor-pointer items-center gap-3">
-                  <div className="relative flex h-5 w-5 items-center justify-center">
-                    <input
-                      type="checkbox"
-                      checked={(formData.rules as Record<string, boolean>)?.[rule.key] ?? false}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          rules: { ...(formData.rules ?? {}), [rule.key]: e.target.checked } as GiveawayRulesDto,
-                        })
-                      }
-                      className="peer h-5 w-5 appearance-none rounded-lg border border-mist/10 bg-mist/[0.02] transition-colors checked:border-peach checked:bg-peach"
-                    />
-                    <svg
-                      className="pointer-events-none absolute h-3 w-3 scale-0 text-mist transition-transform peer-checked:scale-100"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={4} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                  <span className="text-xs font-bold text-shade transition-colors group-hover:text-mist peer-checked:text-mist">
-                    {rule.label}
-                  </span>
-                </label>
-              ))}
-            </div>
-            </div>
-          </details>
+          </div>
         </div>
 
-        <div className="shrink-0 border-t border-line/60 pt-5">
+        <div className="mt-6 flex justify-end border-t border-line/60 pt-5 [&>*]:w-full sm:[&>*]:w-auto">
           {activeGiveawaysCount === 0 && (
-            <button type="submit" className={`${btnLaunch} group inline-flex items-center justify-center gap-2`}>
+            <button type="submit" className={`${btnLaunch} group inline-flex items-center justify-center gap-2 sm:!w-auto sm:px-12`}>
               <BoltIcon className="h-4 w-4" />
               {t('giveawayForm.startButton')}
             </button>

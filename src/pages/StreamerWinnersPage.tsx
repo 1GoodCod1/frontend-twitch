@@ -250,12 +250,10 @@ export default function StreamerWinnersPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         {/* Шапка: заголовок и действия (сортировка + обновить) */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-3">
-            <h1 className="vl-display text-2xl font-semibold text-mist sm:text-3xl">
-              {t('winnersHistory.title')}
-            </h1>
-            <span className="font-num text-lg font-semibold tabular-nums text-shade">{winners.length}</span>
-          </div>
+          {/* Заголовок раздела — в шапке-полосе; здесь только количество */}
+          <span className="inline-flex h-10 items-center rounded-lg border border-line/80 bg-plum px-3.5 font-num text-sm font-semibold tabular-nums text-haze">
+            {t('winnersHistory.total', { count: winners.length })}
+          </span>
 
           <div className="flex items-center gap-2">
             <button

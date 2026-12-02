@@ -30,7 +30,8 @@ export const LOT_COLORS = [
   '#FDE047', // Yellow
 ];
 
-const STORAGE_KEY = 'vibeloot-auction-state-v3';
+const STORAGE_KEY = 'strogo-tv-auction-state-v3';
+const LEGACY_STORAGE_KEY = 'vibeloot-auction-state-v3';
 
 interface AuctionState {
   title: string;
@@ -105,7 +106,7 @@ interface AuctionState {
 
 function loadInitialState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       const initialTimer = typeof parsed.initialTimerSeconds === 'number' ? parsed.initialTimerSeconds : 300;

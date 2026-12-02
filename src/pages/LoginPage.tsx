@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/auth.api';
-import { VibeLootLogo } from '../components/VibeLootLogo';
+import { StrogoLogo } from '../components/StrogoLogo';
+import { ThemeCustomizerButton } from '../components/ThemeCustomizer';
 import { useTranslation } from 'react-i18next';
 import { PublicBackdrop } from '../components/public/PublicChrome';
 import { btnTwitch } from '../theme/publicUi';
@@ -55,7 +56,10 @@ const LoginPage = () => {
       <div className="relative z-10 grid min-h-screen grid-cols-1 lg:grid-cols-[minmax(0,1fr)_28rem]">
         {/* Афиша */}
         <div className="flex flex-col justify-between gap-10 px-6 py-8 sm:px-10 lg:py-12">
-          <VibeLootLogo to="/" size="md" tone="soft" />
+          <div className="flex items-center justify-between gap-4">
+            <StrogoLogo to="/" size="md" tone="soft" />
+            <ThemeCustomizerButton showLabel />
+          </div>
 
           <div className="vl-rise relative max-w-xl">
             <h1 className="vl-display relative text-[clamp(2.2rem,5.5vw,3.5rem)] font-semibold text-mist">
@@ -76,7 +80,7 @@ const LoginPage = () => {
 
         {/* Панель входа */}
         <div className="flex flex-col justify-center px-6 py-10 sm:px-10 lg:pl-0 lg:pr-12">
-          <div className="vl-rise vl-d2 relative flex flex-col gap-5 rounded-xl border border-line/80 bg-plum/90 p-6 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] backdrop-blur-md sm:p-7">
+          <div className="stv-card vl-rise vl-d2 relative flex flex-col gap-5 rounded-xl border border-line/80 bg-plum/90 p-6 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] backdrop-blur-md sm:p-7">
             {authFailed && (
               <div className="flex flex-col gap-3 rounded-lg bg-rose/[0.1] p-4 text-left text-sm leading-relaxed text-rose">
                 <div className="flex gap-3">

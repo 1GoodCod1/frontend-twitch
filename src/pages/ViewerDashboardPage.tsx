@@ -76,7 +76,7 @@ function outcomeMeta(outcome: ViewerParticipationOutcome, rerollReason: string |
     case 'CANCELLED':
       return {
         label: 'Розыгрыш отменён',
-        cls: 'border-mist/12 bg-black/30 text-shade',
+        cls: 'border-mist/12 bg-raised/70 text-shade',
       };
   }
 }
@@ -610,7 +610,7 @@ export default function ViewerDashboardPage() {
                       return (
                         <article
                           key={`${item.giveawayId}-${item.myEntry.entryTimestamp}`}
-                          className={`relative overflow-hidden rounded-2xl border bg-[#171b24]/95 transition-all hover:border-mist/20 ${
+                          className={`relative overflow-hidden rounded-2xl border bg-elevated/95 transition-all hover:border-mist/20 ${
                             item.myEntry.outcome === 'WON'
                               ? 'border-emerald-400/40 shadow-[0_12px_40px_-18px_rgba(16,185,129,0.3)]'
                               : item.status === 'ACTIVE'
@@ -619,7 +619,7 @@ export default function ViewerDashboardPage() {
                           }`}
                         >
                           {/* Верхняя полоса карточки: канал, название, статус */}
-                          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-mist/[0.08] bg-[#1b202c]/70 px-4 py-3.5 sm:px-5">
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-mist/[0.08] bg-raised/70 px-4 py-3.5 sm:px-5">
                             <div className="flex min-w-0 items-center gap-3">
                               <UserAvatar
                                 url={item.channel.avatar}
@@ -632,7 +632,7 @@ export default function ViewerDashboardPage() {
                                   <h3 className="truncate text-sm font-bold text-mist sm:text-base">
                                     {item.title}
                                   </h3>
-                                  <span className="rounded-md border border-mist/10 bg-black/30 px-2 py-0.5 font-num text-[10px] text-shade">
+                                  <span className="rounded-md border border-mist/10 bg-canvas/55 px-2 py-0.5 font-num text-[10px] text-shade">
                                     {item.source === 'PUBLIC_DRAW' ? 'Быстрый отбор' : 'Панель стримера'}
                                   </span>
                                   {item.status === 'ACTIVE' && (
@@ -667,7 +667,7 @@ export default function ViewerDashboardPage() {
                           {/* Основное тело из 2 секций: 1) Моё участие  2) Результаты после ролла + честность */}
                           <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-12">
                             {/* Левая колонка: Моё участие и билет */}
-                            <div className="flex flex-col justify-between rounded-xl border border-mist/8 bg-[#12151e] p-3.5 lg:col-span-5">
+                            <div className="flex flex-col justify-between rounded-xl border border-mist/8 bg-canvas/75 p-3.5 lg:col-span-5">
                               <div>
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="font-num text-[10px] font-bold uppercase tracking-wider text-shade">
@@ -688,14 +688,14 @@ export default function ViewerDashboardPage() {
                                     </span>
                                   </div>
 
-                                  <div className="rounded-lg border border-mist/8 bg-black/25 px-2.5 py-2">
+                                  <div className="rounded-lg border border-mist/8 bg-raised/65 px-2.5 py-2">
                                     <span className="block font-num text-[10px] text-shade">Всего в пуле</span>
                                     <span className="mt-0.5 block font-num text-sm font-bold text-mist">
                                       {item.myEntry.totalTickets.toLocaleString('ru-RU')} бил.
                                     </span>
                                   </div>
 
-                                  <div className="rounded-lg border border-mist/8 bg-black/25 px-2.5 py-2">
+                                  <div className="rounded-lg border border-mist/8 bg-raised/65 px-2.5 py-2">
                                     <span className="block font-num text-[10px] text-shade">Мой шанс</span>
                                     <span className="mt-0.5 block font-num text-sm font-bold text-emerald-300">
                                       {item.myEntry.winChancePercent !== null
@@ -710,7 +710,7 @@ export default function ViewerDashboardPage() {
                                 {item.myEntry.entryMessage ? (
                                   <span className="max-w-full truncate text-haze">
                                     Сообщение:{' '}
-                                    <code className="rounded bg-black/40 px-1.5 py-0.5 text-mist">
+                                    <code className="rounded bg-raised px-1.5 py-0.5 text-mist">
                                       {item.myEntry.entryMessage}
                                     </code>
                                   </span>
@@ -731,7 +731,7 @@ export default function ViewerDashboardPage() {
                             </div>
 
                             {/* Правая колонка: Результаты после ролла и доказательство честности */}
-                            <div className="flex flex-col justify-between rounded-xl border border-mist/8 bg-[#12151e] p-3.5 lg:col-span-7">
+                            <div className="flex flex-col justify-between rounded-xl border border-mist/8 bg-canvas/75 p-3.5 lg:col-span-7">
                               {hasRolled ? (
                                 <div className="space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -809,7 +809,7 @@ export default function ViewerDashboardPage() {
                           </div>
 
                           {/* Нижняя панель действий карточки */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-mist/[0.08] bg-[#141720]/80 px-4 py-2.5 sm:px-5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-mist/[0.08] bg-raised/60 px-4 py-2.5 sm:px-5">
                             <div className="flex items-center gap-2 text-xs">
                               {hasRolled ? (
                                 <span className="inline-flex items-center gap-1.5 font-medium text-emerald-400">

@@ -21,7 +21,7 @@ function apiPreconnectPlugin(): Plugin {
 }
 
 function siteSeoPlugin(): Plugin {
-  const siteUrl = (process.env.VITE_PUBLIC_SITE_URL ?? 'https://vibeloot.live').replace(/\/$/, '')
+  const siteUrl = (process.env.VITE_PUBLIC_SITE_URL ?? 'https://strogo.tv').replace(/\/$/, '')
   return {
     name: 'site-seo',
     closeBundle() {

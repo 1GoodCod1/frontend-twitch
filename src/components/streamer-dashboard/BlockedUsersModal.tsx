@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +54,7 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
     }
   };
 
-  return (
+  return createPortal(
     <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
@@ -131,6 +132,7 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
         onCancel={() => setPendingUnblock(null)}
       />
     )}
-    </>
+    </>,
+    document.body,
   );
 }

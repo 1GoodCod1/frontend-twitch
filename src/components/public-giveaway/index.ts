@@ -1,4 +1,7 @@
 export { ControlPanel } from './ControlPanel';
+export { DrawSetupStage } from './DrawSetupStage';
+export { DrumColumn } from './DrumColumn';
+export { DrumWheel } from './DrumWheel';
 export { EmptyParticipants } from './EmptyParticipants';
 export { GiveawayColumn } from './GiveawayColumn';
 export { GiveawayCountdown } from './GiveawayCountdown';

@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { VibeLootLogo } from '../VibeLootLogo';
+import { StrogoLogo } from '../StrogoLogo';
+import { ThemeCustomizerButton } from '../ThemeCustomizer';
+import { useAppearanceStore } from '../../store/appearanceStore';
 
 /**
  * Каркас публичных страниц: шапка-пилюля, подвал.
@@ -248,12 +250,16 @@ const PLEXUS_EDGES: PlexusEdge[] = [
 /** Общий фон всех страниц — всегда ЗА контентом (z-0, pointer-events-none). */
 export function PublicBackdrop() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const themeId = useAppearanceStore((s) => s.themeId);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    const plexusRgb =
+      getComputedStyle(document.documentElement).getPropertyValue('--stv-plexus-rgb').trim() || '255, 255, 255';
 
     let animationFrameId = 0;
     let width = window.innerWidth;
@@ -332,7 +338,7 @@ export function PublicBackdrop() {
         ctx.lineTo(px[tri.b], py[tri.b]);
         ctx.lineTo(px[tri.c], py[tri.c]);
         ctx.closePath();
-        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(4)})`;
+        ctx.fillStyle = `rgba(${plexusRgb}, ${alpha.toFixed(4)})`;
         ctx.fill();
       }
 
@@ -343,7 +349,7 @@ export function PublicBackdrop() {
         ctx.beginPath();
         ctx.moveTo(px[e.a], py[e.a]);
         ctx.lineTo(px[e.b], py[e.b]);
-        ctx.strokeStyle = `rgba(255, 255, 255, ${e.alpha.toFixed(3)})`;
+        ctx.strokeStyle = `rgba(${plexusRgb}, ${e.alpha.toFixed(3)})`;
         ctx.stroke();
       }
 
@@ -356,13 +362,13 @@ export function PublicBackdrop() {
         if (n.alpha >= 0.48) {
           ctx.beginPath();
           ctx.arc(x, y, n.r * 2.1, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${(n.alpha * 0.14).toFixed(3)})`;
+          ctx.fillStyle = `rgba(${plexusRgb}, ${(n.alpha * 0.14).toFixed(3)})`;
           ctx.fill();
         }
 
         ctx.beginPath();
         ctx.arc(x, y, n.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${n.alpha.toFixed(3)})`;
+        ctx.fillStyle = `rgba(${plexusRgb}, ${n.alpha.toFixed(3)})`;
         ctx.fill();
       }
 
@@ -381,17 +387,18 @@ export function PublicBackdrop() {
         window.cancelAnimationFrame(animationFrameId);
       }
     };
-  }, []);
+  }, [themeId]);
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#1b1b1b]" aria-hidden>
-      {/* Мягкая графитовая глубина фона (#1f1f1f в рабочей зоне -> #1b1b1b к краям) */}
+    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-canvas" aria-hidden>
+      {/* Мягкая студийная глубина фона с двойной подсветкой выбранной палитры */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 transition-colors duration-300"
         style={{
           background: [
-            'radial-gradient(ellipse 85% 75% at 55% 45%, #1f1f1f 0%, #1d1d1d 55%, #1b1b1b 100%)',
-            'radial-gradient(ellipse 45% 30% at 8% 0%, rgba(43, 26, 34, 0.35) 0%, transparent 70%)',
+            'radial-gradient(ellipse 56% 42% at 14% 0%, var(--stv-backdrop-glow, rgba(255, 138, 51, 0.16)) 0%, transparent 72%)',
+            'radial-gradient(ellipse 48% 42% at 88% 92%, var(--stv-backdrop-glow-alt, rgba(255, 138, 51, 0.08)) 0%, transparent 72%)',
+            'radial-gradient(ellipse 85% 75% at 55% 45%, var(--stv-backdrop-center, #1F1F1F) 0%, var(--color-canvas, #1B1B1B) 100%)',
           ].join(', '),
         }}
       />
@@ -443,8 +450,11 @@ export function PublicNav({
     <header className="vl-topline sticky top-0 z-50 border-b border-mist/[0.06] bg-dusk/85 backdrop-blur-md">
       <Container width={width}>
         <div className="flex h-[70px] items-center justify-between gap-4">
-          <VibeLootLogo to="/" size={logoSize} tone="soft" />
-          <div className="flex items-center gap-3 sm:gap-5">{children}</div>
+          <StrogoLogo to="/" size={logoSize} tone="soft" />
+          <div className="flex items-center gap-2.5 sm:gap-4">
+            <ThemeCustomizerButton />
+            {children}
+          </div>
         </div>
       </Container>
     </header>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -70,7 +71,7 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
 
   const wonWhen = format(new Date(winner.wonAt), 'd MMMM yyyy, HH:mm', { locale: dfLocale });
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
       onClick={onClose}
@@ -217,6 +218,7 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

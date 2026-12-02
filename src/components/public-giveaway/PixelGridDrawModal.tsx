@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { PublicGiveawayDrawState, PublicGiveawayWinner } from '../../api/public-giveaway.api';
 import { publicApi } from '../../api/public.api';
@@ -116,7 +117,7 @@ export function PixelGridDrawModal({
   const wonAtIso = drawState ? new Date(drawState.wonAt).toISOString() : null;
   const respondedAtIso = drawState?.respondedAt ? new Date(drawState.respondedAt).toISOString() : null;
 
-  return (
+  return createPortal(
     <div className="vl fixed inset-0 z-[100] overflow-hidden select-none bg-[#141416]">
       {/* Сетка участников с живым интерактивным рендером */}
       <PixelGridCanvas
@@ -270,6 +271,7 @@ export function PixelGridDrawModal({
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

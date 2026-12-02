@@ -64,8 +64,8 @@ export function LanguageSwitcher({ className = '', size = 'sm', tone = 'violet' 
         onClick={() => void i18n.changeLanguage('en')}
         className={`${base} ${pad} ${
           !isRu
-            ? 'bg-twitch-purple/30 text-white'
-            : 'bg-white/[0.04] text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-300'
+            ? 'bg-kick/20 text-ink ring-1 ring-kick/35'
+            : 'bg-raised/60 text-ink-faint hover:bg-raised hover:text-ink-muted'
         }`}
         aria-pressed={!isRu}
       >
@@ -76,8 +76,8 @@ export function LanguageSwitcher({ className = '', size = 'sm', tone = 'violet' 
         onClick={() => void i18n.changeLanguage('ru')}
         className={`${base} ${pad} ${
           isRu
-            ? 'bg-twitch-purple/30 text-white'
-            : 'bg-white/[0.04] text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-300'
+            ? 'bg-kick/20 text-ink ring-1 ring-kick/35'
+            : 'bg-raised/60 text-ink-faint hover:bg-raised hover:text-ink-muted'
         }`}
         aria-pressed={isRu}
       >

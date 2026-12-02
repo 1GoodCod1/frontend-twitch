@@ -7,6 +7,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import Layout from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ThemeCustomizerModal } from './components/ThemeCustomizer';
 
 const WelcomePage = lazy(() => import('./pages/WelcomePage'));
 const PublicGiveawayPage = lazy(() => import('./pages/PublicGiveawayPage'));
@@ -55,26 +56,29 @@ function DocumentTitle() {
 }
 
 function documentTitleFor(pathname: string, streamerName: string, t: (key: string) => string): string {
-  if (pathname === '/streamer/dashboard' || pathname === '/dashboard') return streamerName;
-  if (pathname === '/streamer/deposits') return t('depositStats.title');
-  if (pathname === '/streamer/winners' || pathname === '/winners') return t('winnersHistory.title');
-  if (pathname === '/streamer/blocklist' || pathname === '/blocklist') return t('blockedUsers.title');
-  if (pathname === '/' || pathname === '/search' || pathname === '/welcome' || pathname === '/stats') {
-    return t('layout.navSearch');
+  const brand = 'STROGO TV';
+  if (pathname === '/streamer/dashboard' || pathname === '/dashboard') {
+    return streamerName ? `${streamerName} — ${brand}` : brand;
   }
-  if (pathname === '/draw' || pathname === '/quick') return t('publicGiveaway.title');
-  if (pathname === '/auction') return t('auction.navAuction');
-  if (pathname === '/privacy') return t('privacy.title');
-  if (pathname === '/terms') return t('terms.title');
-  if (pathname === '/login' || pathname === '/streamer/login') return t('login.title');
-  if (pathname.startsWith('/winner/')) return t('winnerResponse.title');
-  if (/^\/user\/[^/]+\/history\/?$/.test(pathname)) return t('viewerDashboard.winHistory');
+  if (pathname === '/streamer/deposits') return `${t('depositStats.title')} — ${brand}`;
+  if (pathname === '/streamer/winners' || pathname === '/winners') return `${t('winnersHistory.title')} — ${brand}`;
+  if (pathname === '/streamer/blocklist' || pathname === '/blocklist') return `${t('blockedUsers.title')} — ${brand}`;
+  if (pathname === '/' || pathname === '/search' || pathname === '/welcome' || pathname === '/stats') {
+    return brand;
+  }
+  if (pathname === '/draw' || pathname === '/quick') return `${t('publicGiveaway.title')} — ${brand}`;
+  if (pathname === '/auction') return `${t('auction.navAuction')} — ${brand}`;
+  if (pathname === '/privacy') return `${t('privacy.title')} — ${brand}`;
+  if (pathname === '/terms') return `${t('terms.title')} — ${brand}`;
+  if (pathname === '/login' || pathname === '/streamer/login') return `${t('login.title')} — ${brand}`;
+  if (pathname.startsWith('/winner/')) return `${t('winnerResponse.title')} — ${brand}`;
+  if (/^\/user\/[^/]+\/history\/?$/.test(pathname)) return `${t('viewerDashboard.winHistory')} — ${brand}`;
   const profile = pathname.match(/^\/user\/([^/]+)\/?$/);
-  if (profile) return decodeURIComponent(profile[1]);
-  if (pathname === '/viewer/dashboard') return t('viewerDashboard.title');
-  if (pathname.startsWith('/fairness/')) return 'Честность розыгрыша — VibeLoot';
-  if (pathname === '/auth/callback' || pathname === '/viewer/callback') return t('app.redirecting');
-  return t('notFound.title');
+  if (profile) return `${decodeURIComponent(profile[1])} — ${brand}`;
+  if (pathname === '/viewer/dashboard') return `${t('viewerDashboard.title')} — ${brand}`;
+  if (pathname.startsWith('/fairness/')) return `Честность розыгрыша — ${brand}`;
+  if (pathname === '/auth/callback' || pathname === '/viewer/callback') return `${t('app.redirecting')} — ${brand}`;
+  return `${t('notFound.title')} — ${brand}`;
 }
 
 function AppLoadingFallback() {
@@ -205,7 +209,17 @@ function App() {
     <ErrorBoundary>
     <BrowserRouter>
       <DocumentTitle />
-      <Toaster position="top-right" />
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          style: {
+            background: 'var(--color-elevated)',
+            color: 'var(--color-ink)',
+            border: '1px solid var(--color-line)',
+          },
+        }}
+      />
+      <ThemeCustomizerModal />
       <Suspense fallback={<AppLoadingFallback />}>
         <Routes>
           {/* Главная — поиск и быстрый доступ к отбору и панели */}

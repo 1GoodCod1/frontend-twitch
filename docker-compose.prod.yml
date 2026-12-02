@@ -12,8 +12,8 @@ services:
       dockerfile: Dockerfile
       target: production
       args:
-        VITE_API_URL: ${VITE_API_URL:-https://api.vibeloot.live}
-        VITE_PUBLIC_SITE_URL: ${VITE_PUBLIC_SITE_URL:-https://vibeloot.live}
+        VITE_API_URL: ${VITE_API_URL:-https://api.strogo.tv}
+        VITE_PUBLIC_SITE_URL: ${VITE_PUBLIC_SITE_URL:-https://strogo.tv}
     container_name: twitch-frontend-web
     restart: unless-stopped
     security_opt:

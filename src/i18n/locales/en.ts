@@ -1,5 +1,75 @@
 export const en = {
   languageSwitcher: { ariaLabel: 'Language' },
+  appearance: {
+    buttonTitle: 'Customize theme, colors, buttons & backdrop',
+    buttonFull: 'Appearance',
+    buttonShort: 'Theme',
+    kicker: 'Personalization Studio',
+    title: 'STROGO TV Style & Palette',
+    reset: 'Reset all',
+    sectionTheme: '1. Theme & Atmosphere',
+    sectionAccent: '2. Primary Accent',
+    sectionSecondary: 'Gradient Pair (Secondary)',
+    secondaryAuto: 'Auto',
+    customColor: 'Custom primary color',
+    customSecondary: 'Custom gradient color',
+    sectionSurface: 'Card Surface',
+    surface_standard: 'Standard',
+    surface_glass: 'Frosted Glass',
+    surface_neon: 'Neon Frame',
+    surface_flat: 'Solid Contrast',
+    sectionGlow: 'Neon Intensity',
+    glow_soft: 'Soft',
+    glow_normal: 'Normal',
+    glow_vivid: 'Vivid MAX',
+    sectionButtons: '3. Button Style',
+    sectionRadius: 'Corners',
+    sectionSize: 'Size',
+    sectionCaps: 'Text Case',
+    capsNormal: 'Normal',
+    capsUpper: 'CAPS',
+    sectionBackdrop: 'Scene Backdrop',
+    backdrop_plexus: 'Constellations',
+    backdrop_grid: 'HUD Grid',
+    backdrop_aurora: 'Neon Aura',
+    backdrop_clean: 'Minimal Clean',
+    sectionFont: 'Typography',
+    font_sans: 'Manrope',
+    font_mono: 'Tech Mono',
+    liveCheck: 'Live Studio Preview',
+    sampleTitle: 'CS2 Skin Drop',
+    sampleLive: 'Live',
+    sampleInput: 'Channel or link…',
+    samplePrimary: 'Join Drop',
+    sampleSecondary: 'History',
+    sampleSuccess: 'Launch',
+    theme_classic: 'Classic (default)',
+    theme_midnight: 'Midnight Slate',
+    theme_nord: 'Nord Frost',
+    theme_twilight: 'Twilight Indigo',
+    theme_sage: 'Calm Sage',
+    theme_espresso: 'Warm Espresso',
+    theme_onyx: 'Clean Onyx',
+    theme_daylight: 'Soft Daylight',
+    themeShort_classic: 'Classic',
+    themeShort_midnight: 'Midnight',
+    themeShort_nord: 'Nord',
+    themeShort_twilight: 'Indigo',
+    themeShort_sage: 'Sage',
+    themeShort_espresso: 'Warm Stone',
+    themeShort_onyx: 'Onyx',
+    themeShort_daylight: 'Daylight',
+    btnGlow: 'Gradient Glow',
+    btnSolid: 'Matte Solid',
+    btnOutline: 'Neon Outline',
+    btnArcade: '3D Key',
+    radiusSharp: 'Sharp',
+    radiusModern: 'Modern',
+    radiusPill: 'Pill',
+    sizeCompact: 'S',
+    sizeNormal: 'M',
+    sizeLarge: 'L',
+  },
   common: {
     loading: 'Loading…',
     cancel: 'Cancel',
@@ -79,7 +149,7 @@ export const en = {
     statWins: 'Wins',
     emptySearchHint: 'Enter a Twitch username to search',
     supportProject: 'Support the project',
-    footerCopyright: '© 2026 VibeLoot.live — All rights reserved',
+    footerCopyright: '© 2026 STROGO TV — All rights reserved',
     footerPrivacy: 'Privacy policy',
     footerTerms: 'Terms of use',
   },
@@ -107,7 +177,7 @@ export const en = {
     searchChannels: 'Search channels…',
     noChannelsFound: 'No channels found',
     emptyFollows: 'No followed channels',
-    footer: '© 2026 VibeLoot.live — Viewer dashboard',
+    footer: '© 2026 STROGO TV — Viewer dashboard',
   },
   userFollows: {
     userNotFound: 'User not found',
@@ -118,7 +188,7 @@ export const en = {
     channelsTitle: 'CHANNELS (FOLLOW)',
     searchPlaceholder: 'Search channel…',
     notFound: 'Channel “{{query}}” not found in subscriptions.',
-    footer: '© 2026 VibeLoot.live — Twitch stats',
+    footer: '© 2026 STROGO TV — Twitch stats',
   },
   giveawayHistory: {
     title: 'Giveaway history',
@@ -447,7 +517,7 @@ export const en = {
   support: {
     title: 'Support the site ✨',
     intro:
-      'Funds support VibeLoot.live: hosting and infrastructure, improvements, bug fixes, and performance under load. Below are USDT and Bitcoin addresses if you want to help. Thank you for your support 🙏',
+      'Funds support STROGO TV: hosting and infrastructure, improvements, bug fixes, and performance under load. Below are USDT and Bitcoin addresses if you want to help. Thank you for your support 🙏',
     walletHintUsdtTron: 'Tron · low fees',
     walletHintUsdtTon: 'The Open Network',
     walletHintBtc: 'BTC · mainnet',
@@ -629,19 +699,19 @@ export const en = {
     updated: 'Last updated: May 5, 2026',
     title: 'Privacy policy',
     intro:
-      'VibeLoot is a giveaway platform for Twitch streamers and viewers. It consists of the website at vibeloot.live (streamer dashboard) and the VibeLoot Twitch Extension (viewer panel installed on a streamer\'s channel). This policy explains what data we process, why, and your rights. By using VibeLoot you acknowledge that you have read this document.',
+      'STROGO TV is a giveaway platform for Twitch streamers and viewers. It consists of the website at strogo.tv (streamer dashboard) and the STROGO TV Twitch Extension (viewer panel installed on a streamer\'s channel). This policy explains what data we process, why, and your rights. By using STROGO TV you acknowledge that you have read this document.',
 
     s1Title: '1. Who we are',
     s1Body:
-      'The data controller is the operator of VibeLoot. For privacy questions, data access requests, or to exercise your rights, contact: privacy@vibeloot.live.',
+      'The data controller is the operator of STROGO TV. For privacy questions, data access requests, or to exercise your rights, contact: privacy@strogo.tv.',
 
     s2Title: '2. Data we collect',
     s2p1Strong: 'Streamer account data.',
     s2p1:
-      'When a streamer signs in with Twitch on vibeloot.live, we receive Twitch user ID, login, display name, avatar, and email (if granted), plus OAuth access/refresh tokens. Tokens are encrypted at rest and used only to call the Twitch Helix API on behalf of the streamer.',
+      'When a streamer signs in with Twitch on strogo.tv, we receive Twitch user ID, login, display name, avatar, and email (if granted), plus OAuth access/refresh tokens. Tokens are encrypted at rest and used only to call the Twitch Helix API on behalf of the streamer.',
     s2p2Strong: 'Viewer data (Twitch Extension).',
     s2p2:
-      'When you open the VibeLoot Extension on a channel, Twitch provides an opaque user identifier and channel context. Your real Twitch user ID is shared with the Extension only if you explicitly tap "Share Identity" inside the panel. Without that consent, we cannot link your participation across sessions.',
+      'When you open the STROGO TV Extension on a channel, Twitch provides an opaque user identifier and channel context. Your real Twitch user ID is shared with the Extension only if you explicitly tap "Share Identity" inside the panel. Without that consent, we cannot link your participation across sessions.',
     s2p3Strong: 'Giveaway participation.',
     s2p3:
       'When you join a giveaway (via chat keyword or panel), we store: your Twitch user ID, username, the giveaway you joined, eligibility checks performed (follower duration, subscription status, etc.), and the timestamp. Winners are stored together with their response messages sent through the personal winner link.',
@@ -662,19 +732,19 @@ export const en = {
 
     s5Title: '5. Cookies and browser storage',
     s5Body:
-      'On vibeloot.live we use a single HTTP-only session cookie for authentication and a server-side session record. The Extension uses Twitch\'s built-in JWT helper — no first-party cookies are set by VibeLoot inside the Extension. We do not use advertising or tracking cookies.',
+      'On strogo.tv we use a single HTTP-only session cookie for authentication and a server-side session record. The Extension uses Twitch\'s built-in JWT helper — no first-party cookies are set by STROGO TV inside the Extension. We do not use advertising or tracking cookies.',
 
     s6Title: '6. Retention',
     s6Body:
-      'Streamer accounts and giveaway records are kept while your account is active. You can request deletion at any time via privacy@vibeloot.live. Security logs are retained up to 90 days. Backups are rotated within 30 days.',
+      'Streamer accounts and giveaway records are kept while your account is active. You can request deletion at any time via privacy@strogo.tv. Security logs are retained up to 90 days. Backups are rotated within 30 days.',
 
     s7Title: '7. Your rights',
     s7Body:
-      'Depending on your jurisdiction (GDPR, CCPA, and similar laws) you may request access to, correction, deletion, export, or restriction of processing of your personal data, and object to processing. Contact privacy@vibeloot.live — we respond within 30 days.',
+      'Depending on your jurisdiction (GDPR, CCPA, and similar laws) you may request access to, correction, deletion, export, or restriction of processing of your personal data, and object to processing. Contact privacy@strogo.tv — we respond within 30 days.',
 
     s8Title: '8. Children',
     s8Body:
-      'VibeLoot is not directed at children under 13 (or the age of digital consent in your country). If you believe a child has provided us data without proper consent, contact privacy@vibeloot.live and we will delete it promptly.',
+      'STROGO TV is not directed at children under 13 (or the age of digital consent in your country). If you believe a child has provided us data without proper consent, contact privacy@strogo.tv and we will delete it promptly.',
 
     s9Title: '9. Changes',
     s9Body: 'We may update this policy. The current version is always available at',
@@ -686,30 +756,30 @@ export const en = {
     updated: 'Last updated: May 5, 2026',
     title: 'Terms of Service',
     intro:
-      'These Terms of Service ("Terms") govern your use of VibeLoot — the website at vibeloot.live and the VibeLoot Twitch Extension (collectively, the "Service"). By using the Service you agree to these Terms. If you do not agree, do not use the Service.',
+      'These Terms of Service ("Terms") govern your use of STROGO TV — the website at strogo.tv and the STROGO TV Twitch Extension (collectively, the "Service"). By using the Service you agree to these Terms. If you do not agree, do not use the Service.',
 
     s1Title: '1. Who can use the Service',
     s1Body:
-      'You must be at least 13 years old, or the age of digital consent in your country, whichever is higher. By using the Service you confirm that you meet this requirement and that you comply with the Twitch Terms of Service and Community Guidelines. Streamers must own the Twitch channel they connect to VibeLoot.',
+      'You must be at least 13 years old, or the age of digital consent in your country, whichever is higher. By using the Service you confirm that you meet this requirement and that you comply with the Twitch Terms of Service and Community Guidelines. Streamers must own the Twitch channel they connect to STROGO TV.',
 
-    s2Title: '2. What VibeLoot does',
+    s2Title: '2. What STROGO TV does',
     s2Body:
-      'VibeLoot helps Twitch streamers run giveaways and helps viewers participate in them. Streamers configure giveaway rules (entry method, eligibility, duration, number of winners) on vibeloot.live or in the Extension live config panel. Viewers join either by typing a configured keyword in chat or by clicking Join in the Extension panel. Winners are picked randomly from the eligible pool by the Service.',
+      'STROGO TV helps Twitch streamers run giveaways and helps viewers participate in them. Streamers configure giveaway rules (entry method, eligibility, duration, number of winners) on strogo.tv or in the Extension live config panel. Viewers join either by typing a configured keyword in chat or by clicking Join in the Extension panel. Winners are picked randomly from the eligible pool by the Service.',
 
     s3Title: '3. Your responsibilities as a streamer',
     s3li1: 'You are solely responsible for any prize you offer in your giveaway, for fulfilling it, and for any taxes, fees, or legal obligations that arise from it;',
     s3li2: 'You must comply with all applicable laws and Twitch policies — including those covering giveaways, sweepstakes, gambling, alcohol, and prohibited goods;',
-    s3li3: 'You must not use VibeLoot to run paid-entry, lottery-like, or gambling-style promotions where local law forbids them;',
+    s3li3: 'You must not use STROGO TV to run paid-entry, lottery-like, or gambling-style promotions where local law forbids them;',
     s3li4: 'Your giveaway rules and prize must be clearly described to viewers before they enter;',
-    s3li5: 'You authorize VibeLoot to use your Twitch OAuth tokens solely to call the Twitch API on your behalf for the features you enable.',
+    s3li5: 'You authorize STROGO TV to use your Twitch OAuth tokens solely to call the Twitch API on your behalf for the features you enable.',
 
     s4Title: '4. Your responsibilities as a viewer',
     s4Body:
-      'Use of the Service is free for viewers. You must not attempt to manipulate giveaway outcomes — through automation, bots, multiple accounts, identity spoofing, or any other means. We may exclude entries we determine to be abusive, and we cooperate with Twitch on enforcement. Winning a giveaway does not create an obligation between VibeLoot and you; the prize obligation is solely between the streamer and the winner.',
+      'Use of the Service is free for viewers. You must not attempt to manipulate giveaway outcomes — through automation, bots, multiple accounts, identity spoofing, or any other means. We may exclude entries we determine to be abusive, and we cooperate with Twitch on enforcement. Winning a giveaway does not create an obligation between STROGO TV and you; the prize obligation is solely between the streamer and the winner.',
 
     s5Title: '5. No guarantee of winners or prizes',
     s5Body:
-      'VibeLoot is a tool that helps streamers select winners. We do not provide prizes, do not hold prize funds, and do not guarantee that a streamer will deliver any promised prize. Disputes about prizes must be resolved between the streamer and the winner. We are not a party to that relationship.',
+      'STROGO TV is a tool that helps streamers select winners. We do not provide prizes, do not hold prize funds, and do not guarantee that a streamer will deliver any promised prize. Disputes about prizes must be resolved between the streamer and the winner. We are not a party to that relationship.',
 
     s6Title: '6. Acceptable use',
     s6Body:
@@ -717,7 +787,7 @@ export const en = {
 
     s7Title: '7. Intellectual property',
     s7Body:
-      'The VibeLoot name, logo, source code, design, and content are owned by us. We grant you a limited, non-exclusive, non-transferable license to use the Service as provided, for personal or streaming-channel use. You retain ownership of content you submit (chat messages, prize descriptions, winner notes), and you grant us a non-exclusive license to host and display that content as needed to operate the Service.',
+      'The STROGO TV name, logo, source code, design, and content are owned by us. We grant you a limited, non-exclusive, non-transferable license to use the Service as provided, for personal or streaming-channel use. You retain ownership of content you submit (chat messages, prize descriptions, winner notes), and you grant us a non-exclusive license to host and display that content as needed to operate the Service.',
 
     s8Title: '8. Service availability and changes',
     s8Body:
@@ -725,7 +795,7 @@ export const en = {
 
     s9Title: '9. Disclaimer and limitation of liability',
     s9Body:
-      'The Service is provided "as is" without warranties of any kind, express or implied. To the maximum extent permitted by law, VibeLoot is not liable for indirect, incidental, special, or consequential damages, lost profits, or lost data arising from your use of the Service. Our total liability to you for any claim is limited to the amount you paid us in the twelve (12) months before the claim — which, for free use of the Service, is zero.',
+      'The Service is provided "as is" without warranties of any kind, express or implied. To the maximum extent permitted by law, STROGO TV is not liable for indirect, incidental, special, or consequential damages, lost profits, or lost data arising from your use of the Service. Our total liability to you for any claim is limited to the amount you paid us in the twelve (12) months before the claim — which, for free use of the Service, is zero.',
 
     s10Title: '10. Privacy',
     s10Body: 'Your use of the Service is also governed by our Privacy Policy at',
@@ -733,13 +803,13 @@ export const en = {
 
     s11Title: '11. Termination, governing law, and changes',
     s11Body:
-      'You may stop using the Service at any time. We may suspend or terminate your access for breach of these Terms or applicable law. These Terms are governed by the laws of the operator\'s jurisdiction; disputes that cannot be resolved informally will be handled by the competent courts of that jurisdiction. We may update these Terms; the current version is always at vibeloot.live/terms. Continued use after changes means you accept the updated version unless the law requires otherwise. Contact: support@vibeloot.live.',
+      'You may stop using the Service at any time. We may suspend or terminate your access for breach of these Terms or applicable law. These Terms are governed by the laws of the operator\'s jurisdiction; disputes that cannot be resolved informally will be handled by the competent courts of that jurisdiction. We may update these Terms; the current version is always at strogo.tv/terms. Continued use after changes means you accept the updated version unless the law requires otherwise. Contact: support@strogo.tv.',
 
     homeLink: '← Back to home',
   },
 
   welcome: {
-    kicker: 'vibeloot.live',
+    kicker: 'strogo.tv',
     navQuick: 'Selection',
     heroTitle: 'Stats by username',
     heroLead:
@@ -766,7 +836,7 @@ export const en = {
     noteTitle: 'Under the hood',
     noteBody:
       'Chat via EventSub (reliable on big channels, not sampled IRC). Participants in Redis; duplicate messages ignored. Public selection needs no OAuth; streamer panel is for channel owners only.',
-    footerCopyright: '© 2026 VibeLoot.live',
+    footerCopyright: '© 2026 STROGO TV',
   },
 
   publicGiveaway: {
@@ -842,6 +912,12 @@ export const en = {
     errKeyword: 'Enter a keyword',
     messagesTotal: 'Total messages',
     duplicatesTotal: 'Duplicates',
+    stepSetup: 'Setup',
+    stepDrum: 'Drum',
+    setupTitle: 'Set up the draw —',
+    setupTitleAccent: 'spin the drum',
+    drumSpinning: 'Spinning…',
+    drumWinnerOpen: 'Winner card',
   },
 
   auction: {

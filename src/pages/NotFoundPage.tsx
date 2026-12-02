@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { VibeLootLogo } from '../components/VibeLootLogo';
+import { StrogoLogo } from '../components/StrogoLogo';
 import { PublicBackdrop } from '../components/public/PublicChrome';
 import { btnGhost, btnPrimary } from '../theme/publicUi';
 
@@ -13,7 +13,7 @@ const NotFoundPage = () => {
       <PublicBackdrop />
 
       <div className="relative z-10 flex min-h-screen flex-col px-6 py-8 sm:px-10 lg:py-12">
-        <VibeLootLogo to="/" size="md" tone="soft" />
+        <StrogoLogo to="/" size="md" tone="soft" />
 
         <div className="vl-rise flex flex-1 flex-col justify-center">
           <div className="relative">

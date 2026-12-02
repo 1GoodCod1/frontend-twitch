@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { PixelGridCanvas } from '../public-giveaway/PixelGridCanvas';
 import { btnGhost } from '../public-giveaway/publicGiveawayUi';
@@ -17,7 +18,7 @@ export function StreamerGridModal({ count, picked, busy, onPick, onClose }: Stre
   const frozenCount = useRef(Math.max(1, count)).current;
   const countLabel = new Intl.NumberFormat(i18n.language).format(frozenCount);
 
-  return (
+  return createPortal(
     <div className="vl fixed inset-0 z-[90] bg-[#101012]">
       <PixelGridCanvas
         count={frozenCount}
@@ -39,6 +40,7 @@ export function StreamerGridModal({ count, picked, busy, onPick, onClose }: Stre
       <button type="button" onClick={onClose} disabled={busy} className={`${btnGhost} absolute right-4 top-16 z-10 px-4 py-2 sm:right-5`}>
         {t('common.close')}
       </button>
-    </div>
+    </div>,
+    document.body,
   );
 }

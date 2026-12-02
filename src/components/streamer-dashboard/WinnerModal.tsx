@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -88,7 +89,7 @@ export default function WinnerModal({
     : '';
   const avatar = getTwitchAvatarUrl(winner.user?.twitchAvatar, 70);
 
-  return (
+  return createPortal(
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4">
         <div className={`${glassPanel} relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden`}>
@@ -294,6 +295,7 @@ export default function WinnerModal({
           onCancel={() => setPending(null)}
         />
       )}
-    </>
+    </>,
+    document.body,
   );
 }

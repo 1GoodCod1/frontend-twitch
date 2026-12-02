@@ -1,4 +1,5 @@
-﻿import type { PublicGiveawayDrawState, PublicGiveawayWinner } from '../../api/public-giveaway.api';
+import { createPortal } from 'react-dom';
+import type { PublicGiveawayDrawState, PublicGiveawayWinner } from '../../api/public-giveaway.api';
 import { PublicWinnerDialog } from './PublicWinnerDialog';
 
 interface WinnerRouletteModalProps {
@@ -14,8 +15,8 @@ interface WinnerRouletteModalProps {
  * Сразу показывает победителя без задержек отсчёта в едином дизайне с режимом сетки.
  */
 export function WinnerRouletteModal({ giveawayId, winners, drawState, onReroll, onClose }: WinnerRouletteModalProps) {
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm select-none">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4 text-ink-muted backdrop-blur-sm select-none">
       <PublicWinnerDialog
         giveawayId={giveawayId}
         winners={winners}
@@ -23,6 +24,7 @@ export function WinnerRouletteModal({ giveawayId, winners, drawState, onReroll, 
         onReroll={onReroll}
         onClose={onClose}
       />
-    </div>
+    </div>,
+    document.body,
   );
 }

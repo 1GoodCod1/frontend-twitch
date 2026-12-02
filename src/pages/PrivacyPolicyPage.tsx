@@ -52,7 +52,7 @@ const PrivacyPolicyPage = () => {
         <p>
           {t('privacy.s9Body')}{' '}
           <Link to="/privacy" className="text-peach hover:underline">
-            vibeloot.live/privacy
+            strogo.tv/privacy
           </Link>
           {t('privacy.s9BodyAfter')}
         </p>

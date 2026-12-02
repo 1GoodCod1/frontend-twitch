@@ -199,14 +199,11 @@ export default function DepositStatsPage() {
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6">
         {/* Шапка страницы: крупный заголовок + курс валюты + кнопка добавления */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-baseline gap-3.5">
-            <h1 className="vl-display text-3xl font-bold tracking-tight text-mist sm:text-4xl">
-              {t('depositStats.title')}
-            </h1>
-            <span className="font-num text-xl font-semibold tabular-nums text-shade">
-              {cases.length}
-            </span>
-          </div>
+          {/* Заголовок раздела — в шапке-полосе; здесь только количество записей */}
+          <span className="inline-flex h-11 items-center gap-2 rounded-xl border border-line/80 bg-plum px-4 font-num text-sm text-haze">
+            {t('depositStats.records')}
+            <span className="font-semibold tabular-nums text-mist">{cases.length}</span>
+          </span>
 
           <div className="flex flex-wrap items-center gap-3">
             {/* Курс доллара к рублю — аккуратным крупным блоком в шапке рядом с действием */}

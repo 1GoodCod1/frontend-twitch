@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errors';
 import { useTranslation } from 'react-i18next';
 import { PublicBackdrop } from '../components/public/PublicChrome';
-import { VibeLootLogo } from '../components/VibeLootLogo';
+import { StrogoLogo } from '../components/StrogoLogo';
 import { btnPrimary } from '../theme/publicUi';
 
 /**
@@ -91,7 +91,7 @@ const WinnerResponsePage = () => {
       <Ticket
         stub={
           <div className="flex items-center justify-between gap-4">
-            <VibeLootLogo to="/" size="sm" tone="soft" />
+            <StrogoLogo to="/" size="sm" tone="soft" />
           </div>
         }
       >
@@ -105,7 +105,7 @@ const WinnerResponsePage = () => {
       <Ticket
         stub={
           <div className="flex items-center justify-between gap-4">
-            <VibeLootLogo to="/" size="sm" tone="soft" />
+            <StrogoLogo to="/" size="sm" tone="soft" />
             <span className="rounded-full bg-mint/15 px-3.5 py-1 font-num text-[10px] uppercase tracking-[0.14em] text-mint">
               ✓
             </span>
@@ -125,7 +125,7 @@ const WinnerResponsePage = () => {
       stub={
         <>
           <div className="flex items-center justify-between gap-4">
-            <VibeLootLogo to="/" size="sm" tone="soft" />
+            <StrogoLogo to="/" size="sm" tone="soft" />
             <span className="rounded-full bg-peach/20 px-3.5 py-1 font-num text-[10px] uppercase tracking-[0.14em] text-peach">
               🏆 {t('winnerResponse.title')}
             </span>
