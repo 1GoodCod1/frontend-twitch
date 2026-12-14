@@ -6,6 +6,7 @@ interface AuthState {
   user: Streamer | null;
   token: string | null;
   isLoading: boolean;
+  isLoggingOut: boolean;
   isAuthenticated: boolean;
   error: string | null;
   sessionChecked: boolean;
@@ -16,6 +17,7 @@ interface AuthActions {
   refreshToken: () => Promise<void>;
   setToken: (token: string) => void;
   setUser: (user: Streamer) => void;
+  beginLogout: () => void;
   logout: () => void;
   markSessionChecked: () => void;
   clearError: () => void;
@@ -25,6 +27,7 @@ const initialState: AuthState = {
   user: null,
   token: null,
   isLoading: false,
+  isLoggingOut: false,
   isAuthenticated: false,
   error: null,
   sessionChecked: false,
@@ -41,6 +44,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       const user = await authApi.getMe();
       set({
         isLoading: false,
+        isLoggingOut: false,
         user,
         isAuthenticated: true,
         sessionChecked: true,
@@ -48,6 +52,8 @@ export const useAuthStore = create<AuthStore>((set) => ({
     } catch (error) {
       set({
         isLoading: false,
+        isLoggingOut: false,
+        user: null,
         error: getApiErrorMessage(error, 'Failed to fetch user'),
         isAuthenticated: false,
         sessionChecked: true,
@@ -68,11 +74,21 @@ export const useAuthStore = create<AuthStore>((set) => ({
 
   setUser: (user) => set({ user }),
 
+  beginLogout: () =>
+    set({
+      isLoggingOut: true,
+      user: null,
+      token: null,
+      isAuthenticated: false,
+      error: null,
+    }),
+
   logout: () =>
     set({
       user: null,
       token: null,
       isAuthenticated: false,
+      isLoggingOut: false,
       sessionChecked: true,
       isLoading: false,
       error: null,

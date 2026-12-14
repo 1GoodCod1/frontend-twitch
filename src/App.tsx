@@ -8,6 +8,7 @@ import LoginPage from './pages/LoginPage';
 import Layout from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeCustomizerModal } from './components/ThemeCustomizer';
+import { ASK_TRADE_AFTER_LOGIN, TradeUrlAfterLogin } from './components/viewer/TradeUrlAfterLogin';
 
 const WelcomePage = lazy(() => import('./pages/WelcomePage'));
 const PublicGiveawayPage = lazy(() => import('./pages/PublicGiveawayPage'));
@@ -23,6 +24,18 @@ const UserWinHistoryPage = lazy(() => import('./pages/UserWinHistoryPage'));
 const DepositStatsPage = lazy(() => import('./pages/DepositStatsPage'));
 const StreamerWinnersPage = lazy(() => import('./pages/StreamerWinnersPage'));
 const StreamerBlocklistPage = lazy(() => import('./pages/StreamerBlocklistPage'));
+const StreamerBotPage = lazy(() => import('./pages/StreamerBotPage'));
+const StreamerCommandsPage = lazy(() => import('./pages/StreamerCommandsPage'));
+const StreamerHomePage = lazy(() => import('./pages/StreamerHomePage'));
+const StreamerAirdropPage = lazy(() => import('./pages/StreamerAirdropPage'));
+const StreamerAdminPage = lazy(() => import('./pages/StreamerAdminPage'));
+const FairnessPage = lazy(() => import('./pages/FairnessPage'));
+const FairnessIndexPage = lazy(() => import('./pages/FairnessIndexPage'));
+const FairnessHowPage = lazy(() => import('./pages/FairnessHowPage'));
+const StreamerPublicPage = lazy(() => import('./pages/StreamerPublicPage'));
+const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'));
+const SkinDropPage = lazy(() => import('./pages/SkinDropPage'));
+const StreamerSkinDropsPage = lazy(() => import('./pages/StreamerSkinDropsPage'));
 
 function UserFollowsLegacyRedirect() {
   const { username } = useParams<{ username: string }>();
@@ -56,11 +69,15 @@ function DocumentTitle() {
 }
 
 function documentTitleFor(pathname: string, streamerName: string, t: (key: string) => string): string {
-  const brand = 'STROGO TV';
+  const brand = '1MP Studio';
   if (pathname === '/streamer/dashboard' || pathname === '/dashboard') {
     return streamerName ? `${streamerName} — ${brand}` : brand;
   }
+  if (pathname === '/streamer/giveaways') return `${t('depositStats.giveawaysNav')} — ${brand}`;
+  if (pathname === '/streamer/commands') return `${t('botCommands.title')} — ${brand}`;
   if (pathname === '/streamer/deposits') return `${t('depositStats.title')} — ${brand}`;
+  if (pathname === '/streamer/airdrop') return `Аирдроп — ${brand}`;
+  if (pathname === '/streamer/admin' || pathname === '/admin') return `Админка — ${brand}`;
   if (pathname === '/streamer/winners' || pathname === '/winners') return `${t('winnersHistory.title')} — ${brand}`;
   if (pathname === '/streamer/blocklist' || pathname === '/blocklist') return `${t('blockedUsers.title')} — ${brand}`;
   if (pathname === '/' || pathname === '/search' || pathname === '/welcome' || pathname === '/stats') {
@@ -76,6 +93,7 @@ function documentTitleFor(pathname: string, streamerName: string, t: (key: strin
   const profile = pathname.match(/^\/user\/([^/]+)\/?$/);
   if (profile) return `${decodeURIComponent(profile[1])} — ${brand}`;
   if (pathname === '/viewer/dashboard') return `${t('viewerDashboard.title')} — ${brand}`;
+  if (pathname === '/fairness') return `Проверка честности — ${brand}`;
   if (pathname.startsWith('/fairness/')) return `Честность розыгрыша — ${brand}`;
   if (pathname === '/auth/callback' || pathname === '/viewer/callback') return `${t('app.redirecting')} — ${brand}`;
   return `${t('notFound.title')} — ${brand}`;
@@ -93,7 +111,18 @@ function AppLoadingFallback() {
 // Viewer OAuth callback: кука уже установлена бэкендом → идём на дашборд
 function ViewerCallback() {
   useEffect(() => {
-    window.location.replace('/viewer/dashboard');
+    // Вход со страницы раздачи — возвращаем туда же
+    let back = '/viewer/dashboard';
+    try {
+      // Сразу после входа спросим трейд-ссылку, если её нет
+      sessionStorage.setItem(ASK_TRADE_AFTER_LOGIN, '1');
+      const saved = sessionStorage.getItem('viewerReturnTo');
+      sessionStorage.removeItem('viewerReturnTo');
+      if (saved && saved.startsWith('/') && !saved.startsWith('//')) back = saved;
+    } catch {
+      /* ignore */
+    }
+    window.location.replace(back);
   }, []);
   return (
     <div className="vl flex min-h-screen items-center justify-center">
@@ -104,6 +133,7 @@ function ViewerCallback() {
 
 function App() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isLoggingOut = useAuthStore((s) => s.isLoggingOut);
   const sessionChecked = useAuthStore((s) => s.sessionChecked);
   const isLoading = useAuthStore((s) => s.isLoading);
   const fetchMe = useAuthStore((s) => s.fetchMe);
@@ -126,16 +156,28 @@ function App() {
     }
   }, [isAuthenticated]);
 
-  // Защита от доступа к защищённым страницам после logout через кнопку "назад"
+  // Защита от доступа к защищённым страницам после logout и через bfcache (кнопка "Назад" в браузере)
   useEffect(() => {
     const path = window.location.pathname;
     const isProtectedPath = path.startsWith('/streamer') && path !== '/streamer/login';
 
-    // Если пользователь неавторизован, сессия проверена, и он на защищённой странице
-    if (!isAuthenticated && sessionChecked && isProtectedPath) {
+    if (!isLoggingOut && !isAuthenticated && sessionChecked && isProtectedPath) {
       window.location.replace('/streamer/login');
     }
-  }, [isAuthenticated, sessionChecked]);
+  }, [isAuthenticated, isLoggingOut, sessionChecked]);
+
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      const path = window.location.pathname;
+      const isProtectedPath = path.startsWith('/streamer') && path !== '/streamer/login';
+      if (event.persisted && isProtectedPath) {
+        useAuthStore.getState().beginLogout();
+        void fetchMe();
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, [fetchMe]);
 
   // Восстановление сессии из httpOnly cookie при загрузке
   useEffect(() => {
@@ -220,6 +262,7 @@ function App() {
         }}
       />
       <ThemeCustomizerModal />
+      <TradeUrlAfterLogin />
       <Suspense fallback={<AppLoadingFallback />}>
         <Routes>
           {/* Главная — поиск и быстрый доступ к отбору и панели */}
@@ -241,7 +284,12 @@ function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/viewer/callback" element={<ViewerCallback />} />
           <Route path="/viewer/dashboard" element={<ViewerDashboardPage />} />
-          <Route path="/fairness/:giveawayId" element={<Navigate to="/" replace />} />
+          <Route path="/drop/:slug" element={<SkinDropPage />} />
+          <Route path="/fairness" element={<FairnessIndexPage />} />
+          <Route path="/fairness/how" element={<FairnessHowPage />} />
+          <Route path="/c/:login" element={<StreamerPublicPage />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
+          <Route path="/fairness/:giveawayId" element={<FairnessPage />} />
           <Route path="/user/:username/follows" element={<UserFollowsLegacyRedirect />} />
           <Route path="/user/:username/history" element={<UserWinHistoryPage />} />
           <Route
@@ -253,12 +301,17 @@ function App() {
             }
           >
             <Route index element={<Navigate to="/streamer/dashboard" replace />} />
-            <Route path="dashboard" element={<StreamerDashboardPage />} />
+            <Route path="dashboard" element={<StreamerHomePage />} />
+            <Route path="airdrop" element={<StreamerAirdropPage />} />
+            <Route path="skin-drops" element={<StreamerSkinDropsPage />} />
+            <Route path="admin" element={<StreamerAdminPage />} />
+            <Route path="bot" element={<StreamerBotPage />} />
+            <Route path="commands" element={<StreamerCommandsPage />} />
             <Route path="deposits" element={<DepositStatsPage />} />
             <Route path="winners" element={<StreamerWinnersPage />} />
             <Route path="blocklist" element={<StreamerBlocklistPage />} />
-            <Route path="giveaways" element={<Navigate to="/streamer/dashboard?tab=giveaways" replace />} />
-            <Route path="giveaways/:id" element={<Navigate to="/streamer/dashboard?tab=giveaways" replace />} />
+            <Route path="giveaways" element={<StreamerDashboardPage />} />
+            <Route path="giveaways/:id" element={<Navigate to="/streamer/giveaways" replace />} />
           </Route>
 
           <Route path="/dashboard" element={<Navigate to="/streamer/dashboard" replace />} />
@@ -266,6 +319,7 @@ function App() {
           <Route path="/giveaways/:id" element={<Navigate to="/streamer/giveaways/:id" replace />} />
           <Route path="/winners" element={<Navigate to="/streamer/winners" replace />} />
           <Route path="/blocklist" element={<Navigate to="/streamer/blocklist" replace />} />
+          <Route path="/admin" element={<Navigate to="/streamer/admin" replace />} />
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

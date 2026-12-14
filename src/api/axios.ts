@@ -30,9 +30,12 @@ const PUBLIC_PATHS = [
   '/privacy',
   '/user',
   '/viewer',
+  '/fairness',
+  '/drop',
   '/search',
   '/stats',
   '/welcome',
+  '/c/',
 ];
 
 const REFRESH_URL = '/auth/refresh';
@@ -52,7 +55,11 @@ function isRouteWithoutStreamerRecovery(pathname: string): boolean {
     pathname.startsWith('/stats') ||
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/terms') ||
-    pathname.startsWith('/winner')
+    pathname.startsWith('/winner') ||
+    pathname.startsWith('/fairness') ||
+    pathname.startsWith('/c/') ||
+    pathname.startsWith('/drop') ||
+    pathname.startsWith('/leaderboard')
   );
 }
 let refreshPromise: Promise<void> | null = null;
