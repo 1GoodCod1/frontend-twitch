@@ -111,7 +111,7 @@ export const TicketPoolBar: React.FC<TicketPoolBarProps> = ({
         {rerollMarkers.map((m, idx) => (
           <div
             key={`reroll-${m.ticket}-${idx}`}
-            className="absolute inset-y-0 w-[3px] -translate-x-1/2 bg-amber-400/80"
+            className="absolute inset-y-0 w-[3px] -translate-x-1/2 bg-amber-400/80 rounded-full"
             style={{ left: `${toPos(m.ticket)}%` }}
             title={`Реролл / отклонён: билет #${m.ticket} (@${m.username})`}
           />
@@ -145,7 +145,7 @@ export const TicketPoolBar: React.FC<TicketPoolBarProps> = ({
             className="inline-flex items-center gap-1.5 font-num font-semibold text-emerald-400"
           >
             <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
-            Победа: #{m.ticket} (@${m.username})
+            Победа: #{m.ticket} (@{m.username})
           </span>
         ))}
 

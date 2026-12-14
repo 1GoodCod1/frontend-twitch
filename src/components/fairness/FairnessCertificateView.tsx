@@ -1,55 +1,31 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
   fairnessApi,
-  type FairnessRollOutcome,
+  type FairnessRollPublicView,
   type PublicFairnessCertificate,
   type PublicFairnessPoolResponse,
 } from '../../api/fairness.api';
 import {
+  isV2Roll,
   verifyCertificateInBrowser,
+  type BrowserRollVerificationItem,
   type BrowserVerificationReport,
 } from '../../utils/provablyFairVerifier';
 import { dateFnsLocaleForUi } from '../../utils/dateFnsLocale';
-import { UserAvatar } from '../common/UserAvatar';
-import { glassNested, glassPanel } from '../streamer-dashboard/dashboardUi';
-import { TicketPoolBar, type TicketMarker } from './TicketPoolBar';
+import { buildFairnessVerifyScript } from '../../utils/fairnessVerifyScript';
+import { LuckBalancePanel } from './LuckBalancePanel';
 
 export interface FairnessCertificateViewProps {
   giveawayId: string;
+  rollIndex?: number | null;
   viewerTwitchId?: string | null;
   compactHeader?: boolean;
 }
 
-const PAGE_LIMIT = 50;
-
-function rollOutcomeBadge(outcome: FairnessRollOutcome, reason: string | null) {
-  switch (outcome) {
-    case 'WON':
-      return {
-        label: 'Победитель',
-        cls: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
-      };
-    case 'REROLLED':
-      return {
-        label: reason === 'NO_RESPONSE' ? 'Реролл · не ответил' : 'Реролл',
-        cls: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
-      };
-    case 'REJECTED_BY_RULES':
-      return {
-        label: reason ? `Отклонён (${reason})` : 'Не прошёл правила',
-        cls: 'border-orange-500/30 bg-orange-500/10 text-orange-400',
-      };
-    case 'BLOCKED':
-      return {
-        label: 'Заблокирован',
-        cls: 'border-rose/30 bg-rose/10 text-rose',
-      };
-  }
-}
+const PAGE_LIMIT = 100;
 
 function entryModeTitle(mode: string, keywords: string[]): string {
   if (mode === 'channel_points') return 'Баллы канала';
@@ -58,10 +34,257 @@ function entryModeTitle(mode: string, keywords: string[]): string {
   return 'Ключевое слово';
 }
 
+function drandRoundUrl(chainHash: string, round: number): string {
+  return `https://api.drand.sh/${chainHash}/public/${round}`;
+}
+
+type CheckRow = {
+  key: string;
+  label: string;
+  status: 'ok' | 'fail' | 'warn' | 'pending';
+  reason: string;
+};
+
+function buildCheckRows(
+  cert: PublicFairnessCertificate,
+  won: FairnessRollPublicView | null,
+  report: BrowserVerificationReport | null,
+  wonCheck: BrowserRollVerificationItem | null,
+): CheckRow[] {
+  const { fairness } = cert;
+  const rows: CheckRow[] = [];
+
+  // 1. Seed commit
+  if (!report) {
+    rows.push({
+      key: 'seed',
+      label: 'Сид зафиксирован заранее',
+      status: 'pending',
+      reason: 'проверяем…',
+    });
+  } else if (report.seedCheck.status === 'PASSED') {
+    rows.push({
+      key: 'seed',
+      label: 'Сид зафиксирован заранее',
+      status: 'ok',
+      reason: 'sha256(seed) совпал с commit',
+    });
+  } else if (report.seedCheck.status === 'LOCKED') {
+    rows.push({
+      key: 'seed',
+      label: 'Сид зафиксирован заранее',
+      status: 'pending',
+      reason: 'сид раскроется после розыгрыша',
+    });
+  } else {
+    rows.push({
+      key: 'seed',
+      label: 'Сид зафиксирован заранее',
+      status: 'fail',
+      reason: 'sha256(seed) не совпадает с commit',
+    });
+  }
+
+  // 2. Pool hash
+  if (!report) {
+    rows.push({
+      key: 'pool',
+      label: 'Список участников',
+      status: 'pending',
+      reason: 'проверяем…',
+    });
+  } else if (report.poolCheck.status === 'PASSED') {
+    rows.push({
+      key: 'pool',
+      label: 'Список участников',
+      status: 'ok',
+      reason: `хэш пула совпал (${report.poolCheck.checkedEntriesCount})`,
+    });
+  } else if (report.poolCheck.status === 'TRUNCATED') {
+    rows.push({
+      key: 'pool',
+      label: 'Список участников',
+      status: 'pending',
+      reason: 'пул больше 15 000 записей',
+    });
+  } else if (report.poolCheck.status === 'NOT_LOADED' || report.poolCheck.status === 'EMPTY') {
+    rows.push({
+      key: 'pool',
+      label: 'Список участников',
+      status: 'pending',
+      reason: 'пул не загружен',
+    });
+  } else {
+    rows.push({
+      key: 'pool',
+      label: 'Список участников',
+      status: 'fail',
+      reason: 'хэш пула не совпадает',
+    });
+  }
+
+  if (!won) {
+    return rows;
+  }
+
+  // 3. Randomness source (V2 drand vs legacy V1)
+  if (isV2Roll(won)) {
+    const dc = wonCheck?.drandCheck;
+    if (!report || !dc) {
+      rows.push({
+        key: 'drand',
+        label: won.drand ? `drand раунд #${won.drand.round}` : 'Маяк drand',
+        status: 'pending',
+        reason: 'проверяем подпись BLS…',
+      });
+    } else {
+      rows.push({
+        key: 'drand',
+        label: won.drand ? `drand раунд #${won.drand.round}` : 'Маяк drand',
+        status: dc.status === 'PASSED' ? 'ok' : 'fail',
+        reason: dc.reason,
+      });
+    }
+
+    // Пул и номер раунда зафиксированы до выхода раунда (метка RFC 3161)
+    const cc = wonCheck?.commitCheck;
+    rows.push(
+      !report || !cc
+        ? { key: 'commit', label: 'Зафиксировано до раунда', status: 'pending', reason: 'проверяем…' }
+        : cc.status === 'PASSED'
+          ? {
+              key: 'commit',
+              label: 'Зафиксировано до раунда',
+              status: 'ok',
+              reason: cc.reason,
+            }
+          : {
+              key: 'commit',
+              label: 'Зафиксировано до раунда',
+              status: cc.status === 'FAILED' ? 'fail' : 'warn',
+              reason: cc.reason,
+            },
+    );
+
+    // 4. Formula recomputation
+    if (!report || !wonCheck) {
+      rows.push({
+        key: 'formula',
+        label: 'Пересчёт формулы',
+        status: 'pending',
+        reason: 'проверяем…',
+      });
+    } else if (!fairness.seedRevealed) {
+      rows.push({
+        key: 'formula',
+        label: 'Пересчёт формулы',
+        status: 'pending',
+        reason: 'ждёт раскрытия сида',
+      });
+    } else if (wonCheck.hmacMatches && wonCheck.ticketMatches) {
+      rows.push({
+        key: 'formula',
+        label: 'Пересчёт формулы',
+        status: 'ok',
+        reason: `билет #${wonCheck.computedTicket} совпал`,
+      });
+    } else {
+      rows.push({
+        key: 'formula',
+        label: 'Пересчёт формулы',
+        status: 'fail',
+        reason: `получился #${wonCheck.computedTicket}, записан #${wonCheck.expectedTicket}`,
+      });
+    }
+  } else {
+    // Legacy V1
+    if (won.randomOrg) {
+      if (wonCheck?.randomOrgWarning) {
+        rows.push({
+          key: 'legacy-source',
+          label: `RANDOM.ORG #${won.randomOrg.serialNumber}`,
+          status: 'fail',
+          reason: wonCheck.randomOrgWarning,
+        });
+      } else {
+        rows.push({
+          key: 'legacy-source',
+          label: `RANDOM.ORG #${won.randomOrg.serialNumber}`,
+          status: 'ok',
+          reason: 'старый формат, userData совпадает',
+        });
+      }
+      rows.push({
+        key: 'legacy-ticket',
+        label: 'Сверка числа RANDOM.ORG',
+        status: !wonCheck ? 'pending' : wonCheck.ticketMatches ? 'ok' : 'fail',
+        reason: !wonCheck
+          ? 'проверяем…'
+          : wonCheck.ticketMatches
+            ? `билет #${won.winningTicket} совпал`
+            : `в подписи #${wonCheck.computedTicket}, а записан #${wonCheck.expectedTicket}`,
+      });
+    } else {
+      rows.push({
+        key: 'legacy-hmac',
+        label: 'Локальный расчёт (старый формат)',
+        status: !wonCheck ? 'pending' : wonCheck.hmacMatches && wonCheck.ticketMatches ? 'ok' : 'fail',
+        reason: !wonCheck
+          ? 'проверяем…'
+          : wonCheck.hmacMatches && wonCheck.ticketMatches
+            ? `билет #${won.winningTicket} совпал`
+            : 'HMAC или билет не совпали',
+      });
+    }
+  }
+
+  // 5. Владелец билета — ищется в проверенном пуле, а не берётся из записи броска
+  const oc = report?.ownerCheck;
+  const range = (from: number | null, to: number | null) =>
+    from == null || to == null ? '' : from === to ? ` (билет ${from})` : ` (билеты ${from}–${to})`;
+  if (!report || !oc || oc.status === 'NOT_LOADED') {
+    rows.push({ key: 'owner', label: 'Владелец билета', status: 'pending', reason: report ? 'пул не загружен' : 'проверяем…' });
+  } else if (oc.status === 'PASSED') {
+    rows.push({
+      key: 'owner',
+      label: 'Владелец билета',
+      status: 'ok',
+      reason: `@${oc.ownerUsername ?? won.winnerUsername}${range(oc.ticketFrom, oc.ticketTo)}`,
+    });
+  } else {
+    rows.push({
+      key: 'owner',
+      label: 'Владелец билета',
+      status: 'fail',
+      reason: oc.ownerUsername
+        ? `в пуле билет #${won.winningTicket} у @${oc.ownerUsername}`
+        : `билета #${won.winningTicket} нет в пуле`,
+    });
+  }
+
+  // 6. Сорванные попытки — открыто: каким был бы билет, если бы бросок досчитали
+  const failed = report?.failedAttempts ?? [];
+  if ((fairness.failedAttempts?.length ?? 0) > 0) {
+    const parts = failed.map((a) =>
+      a.wouldBeTicket != null
+        ? `#${a.rollIndex}: был бы билет ${a.wouldBeTicket}`
+        : `#${a.rollIndex}: ${a.reason ?? 'не завершён'}`,
+    );
+    rows.push({
+      key: 'failed',
+      label: `Сорванные броски: ${fairness.failedAttempts?.length ?? 0}`,
+      status: 'warn',
+      reason: parts.length > 0 ? parts.join(' · ') : 'проверяем…',
+    });
+  }
+
+  return rows;
+}
+
 export const FairnessCertificateView: React.FC<FairnessCertificateViewProps> = ({
   giveawayId,
+  rollIndex: requestedRollIndex = null,
   viewerTwitchId,
-  compactHeader = false,
 }) => {
   const { i18n } = useTranslation();
   const dfLocale = dateFnsLocaleForUi(i18n.language);
@@ -73,13 +296,45 @@ export const FairnessCertificateView: React.FC<FairnessCertificateViewProps> = (
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [offset, setOffset] = useState(0);
+  const winnerPagePinned = useRef<string | null>(null);
   const [tableLoading, setTableLoading] = useState(false);
 
   const [poolData, setPoolData] = useState<PublicFairnessPoolResponse | null>(null);
-  const [loadingPool, setLoadingPool] = useState(false);
+  const [poolRollLoaded, setPoolRollLoaded] = useState<number | null>(null);
   const [report, setReport] = useState<BrowserVerificationReport | null>(null);
-  const [scanning, setScanning] = useState(false);
-  const [expandedRolls, setExpandedRolls] = useState<Record<number, boolean>>({});
+  /** Чей вес по балансу удачи разбираем (по умолчанию — победителя) */
+  const [luckUser, setLuckUser] = useState<string | null>(null);
+  const luckRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * Номера билетов в выбранном броске. После перебросов список броска другой (без выбывших,
+   * без зашедших позже), поэтому номера в списке берём из него, а не из общего порядка входа.
+   */
+  const [rollTickets, setRollTickets] = useState<{ rollIndex: number; byUser: Map<string, { from: number; to: number }> } | null>(null);
+  const viewedRoll = cert
+    ? ((requestedRollIndex ? cert.fairness.rolls.find((r) => r.rollIndex === requestedRollIndex) : null) ??
+      [...cert.fairness.rolls].reverse().find((r) => r.outcome === 'WON') ??
+      null)
+    : null;
+  const viewedRollIndex = viewedRoll?.rollIndex ?? null;
+  const needRollNumbers = !!viewedRoll && !!cert && viewedRoll.participantsCount !== cert.totalParticipants;
+  useEffect(() => {
+    if (!needRollNumbers || viewedRollIndex == null) {
+      setRollTickets(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    fairnessApi
+      .getPublicPool(giveawayId, viewedRollIndex, ctrl.signal)
+      .then((pool) => {
+        if (pool.truncated) return setRollTickets(null);
+        setRollTickets({
+          rollIndex: viewedRollIndex,
+          byUser: new Map(pool.entries.map((e) => [e.twitchUserId, { from: e.ticketFrom, to: e.ticketTo }])),
+        });
+      })
+      .catch(() => setRollTickets(null));
+    return () => ctrl.abort();
+  }, [giveawayId, viewedRollIndex, needRollNumbers]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -106,10 +361,6 @@ export const FairnessCertificateView: React.FC<FairnessCertificateViewProps> = (
           signal,
         });
         setCert(data);
-        if (isInitial && data.fairness.rolls.length > 0) {
-          const firstIdx = data.fairness.rolls[data.fairness.rolls.length - 1].rollIndex;
-          setExpandedRolls({ [firstIdx]: true });
-        }
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
         setError(err instanceof Error ? err.message : 'Не удалось загрузить сертификат честности');
@@ -127,57 +378,58 @@ export const FairnessCertificateView: React.FC<FairnessCertificateViewProps> = (
     return () => ctrl.abort();
   }, [giveawayId, viewerTwitchId, debouncedSearch, offset]);
 
-  // Автоматическая крипто-проверка в браузере при получении данных
+  useEffect(() => {
+    winnerPagePinned.current = null;
+    setOffset(0);
+    setPoolData(null);
+    setPoolRollLoaded(null);
+    setReport(null);
+  }, [giveawayId]);
+
+  useEffect(() => {
+    if (!cert || cert.giveawayId !== giveawayId || debouncedSearch) return;
+    if (winnerPagePinned.current === giveawayId) return;
+    const roll = [...cert.fairness.rolls].reverse().find((item) => item.outcome === 'WON');
+    if (!roll) return;
+    const start = roll.winnerTicketFrom > 0 ? roll.winnerTicketFrom : roll.winningTicket;
+    const next = Math.floor(Math.max(0, start - 1) / PAGE_LIMIT) * PAGE_LIMIT;
+    winnerPagePinned.current = giveawayId;
+    if (next !== offset) setOffset(next);
+  }, [cert, giveawayId, debouncedSearch, offset]);
+
+  // Автоматическая крипто-проверка в браузере (включая drand BLS и пул для активного броска)
   useEffect(() => {
     if (!cert) return;
     let cancelled = false;
+    const wonRoll =
+      (requestedRollIndex
+        ? cert.fairness.rolls.find((item) => item.rollIndex === requestedRollIndex)
+        : null) ??
+      [...cert.fairness.rolls].reverse().find((item) => item.outcome === 'WON') ??
+      cert.fairness.rolls[0];
+    const targetRollIndex = wonRoll?.rollIndex ?? 1;
+
     (async () => {
       try {
-        let currentPool = poolData;
-        if (!currentPool && cert.totalParticipants > 0 && cert.totalParticipants <= 2000) {
-          currentPool = await fairnessApi.getPublicPool(giveawayId, 1).catch(() => null);
-          if (currentPool && !cancelled) setPoolData(currentPool);
+        let currentPool = poolRollLoaded === targetRollIndex ? poolData : null;
+        if (!currentPool && cert.totalParticipants > 0 && cert.totalParticipants <= 15000) {
+          currentPool = await fairnessApi.getPublicPool(giveawayId, targetRollIndex).catch(() => null);
+          if (currentPool && !cancelled) {
+            setPoolData(currentPool);
+            setPoolRollLoaded(targetRollIndex);
+          }
         }
-        const rep = await verifyCertificateInBrowser(cert, currentPool);
+        const rep = await verifyCertificateInBrowser(cert, currentPool, { targetRollIndex });
         if (!cancelled) setReport(rep);
       } catch {
         /* ignore */
       }
     })();
+
     return () => {
       cancelled = true;
     };
-  }, [cert, poolData, giveawayId]);
-
-  const handleRunFullVerify = async () => {
-    if (!cert) return;
-    setScanning(true);
-    setLoadingPool(true);
-    try {
-      let currentPool = poolData;
-      if (!currentPool && cert.totalParticipants > 0) {
-        currentPool = await fairnessApi.getPublicPool(giveawayId, 1).catch(() => null);
-        if (currentPool) setPoolData(currentPool);
-      }
-      const [rep] = await Promise.all([
-        verifyCertificateInBrowser(cert, currentPool),
-        new Promise((r) => setTimeout(r, 420)),
-      ]);
-      setReport(rep);
-      if (rep.overallStatus === 'VERIFIED') {
-        toast.success('Криптографическая проверка пройдена в вашем браузере!');
-      } else if (rep.overallStatus === 'COMMITTED_LOCKED') {
-        toast('Хэш сида зафиксирован. Полная проверка откроется сразу после ролла.', {
-          icon: '🔒',
-        });
-      } else {
-        toast.error('Обнаружено несовпадение контрольной суммы!');
-      }
-    } finally {
-      setScanning(false);
-      setLoadingPool(false);
-    }
-  };
+  }, [cert, poolData, poolRollLoaded, giveawayId, requestedRollIndex]);
 
   const copyText = async (value: string, label: string) => {
     try {
@@ -188,660 +440,586 @@ export const FairnessCertificateView: React.FC<FairnessCertificateViewProps> = (
     }
   };
 
-  const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/fairness/${encodeURIComponent(giveawayId)}`
-      : `/fairness/${giveawayId}`;
-
-  const ticketMarkers: TicketMarker[] = useMemo(() => {
-    if (!cert) return [];
-    return cert.fairness.rolls.map((r) => ({
-      ticket: r.winningTicket,
-      username: r.winnerUsername,
-      kind: r.outcome === 'WON' ? 'won' : 'rerolled',
-    }));
-  }, [cert]);
-
-  const wonSet = useMemo(() => {
-    const s = new Set<string>();
-    cert?.winners.forEach((w) => {
-      if (w.status === 'WON') s.add(w.twitchUserId || w.username.toLowerCase());
-    });
-    return s;
-  }, [cert]);
-
   if (loading && !cert) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
+      <div className="flex items-center justify-center py-20">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-kick" />
-        <p className="mt-4 font-num text-xs uppercase tracking-wider text-shade">
-          Загрузка сертификата…
-        </p>
       </div>
     );
   }
 
   if (error || !cert) {
     return (
-      <div className={`${glassPanel} border-rose/30 bg-rose/5 p-8 text-center`}>
+      <div className="rounded-xl bg-[var(--hud-bg-solid)] p-8 text-center">
         <h3 className="text-base font-bold text-mist">Сертификат не найден</h3>
         <p className="mt-1.5 text-xs text-haze">
-          {error || 'Для этого розыгрыша ещё нет данных Provably Fair или срок хранения истёк.'}
+          {error || 'Для этого розыгрыша ещё нет данных честности или срок хранения истёк.'}
         </p>
       </div>
     );
   }
 
   const { fairness } = cert;
-  const myChance =
-    cert.viewerEntry && cert.totalTickets > 0
-      ? Math.round((cert.viewerEntry.entryWeight / cert.totalTickets) * 10000) / 100
-      : null;
+  const won =
+    (requestedRollIndex
+      ? fairness.rolls.find((roll) => roll.rollIndex === requestedRollIndex)
+      : null) ??
+    [...fairness.rolls].reverse().find((roll) => roll.outcome === 'WON') ??
+    null;
+  // Кто чем закончил по всем броскам: победа или переброс (победа важнее, если человек выпадал дважды)
+  const statusByUser = new Map<string, 'won' | 'rerolled'>();
+  for (const r of fairness.rolls) {
+    if (r.outcome === 'WON') statusByUser.set(r.winnerTwitchUserId, 'won');
+    else if ((r.outcome === 'REROLLED' || r.outcome === 'BLOCKED') && !statusByUser.has(r.winnerTwitchUserId))
+      statusByUser.set(r.winnerTwitchUserId, 'rerolled');
+  }
+  // Номера в броске пересчитаны, если его список не совпадает с общим (были выбывшие или дозаходили позже)
+  const renumbered = Boolean(won && won.participantsCount !== cert.totalParticipants);
+  const roll = rollTickets && won && rollTickets.rollIndex === won.rollIndex ? rollTickets.byUser : null;
+  const precedingRolls = won
+    ? fairness.rolls.filter(
+        (roll) => roll.rollIndex < won.rollIndex && roll.outcome !== 'REJECTED_BY_RULES',
+      )
+    : [];
+  const immediatePrevRoll =
+    precedingRolls.length > 0 ? precedingRolls[precedingRolls.length - 1] : null;
+  const replaced =
+    immediatePrevRoll && immediatePrevRoll.outcome === 'REROLLED' ? immediatePrevRoll : null;
+  const wonCheck = won ? report?.rollChecks.find((c) => c.rollIndex === won.rollIndex) ?? null : null;
+  const isLegacy = Boolean(won && !isV2Roll(won));
+  const place = entryModeTitle(cert.entryMode, cert.keywords);
+  const checks = buildCheckRows(cert, won, report, wonCheck);
+  const targetRollIndex = won?.rollIndex ?? 1;
+  const activePool = poolRollLoaded === targetRollIndex ? poolData : null;
+  const scriptPoolPending = cert.totalParticipants > 0 && cert.totalParticipants <= 15000 && !activePool;
+  const scriptText = buildFairnessVerifyScript(cert, won, activePool);
+
+  const downloadVerifyScript = () => {
+    const url = URL.createObjectURL(new Blob([scriptText], { type: 'text/x-python;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `verify-${cert.giveawayId.slice(0, 8)}.py`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadCommitStamp = (token: string, rollIndex: number) => {
+    const binary = atob(token);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/timestamp-reply' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `commit-${cert.giveawayId.slice(0, 8)}-${rollIndex}.tsr`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadTsr = () => {
+    if (!cert.timestampToken) return;
+    const binary = atob(cert.timestampToken);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/timestamp-reply' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '1mpstudio-fairness.tsr';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div className="space-y-4">
-      {/* 1. Шапка розыгрыша */}
-      <div className={`${glassPanel} p-4 sm:p-5`}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
-            <UserAvatar
-              url={cert.channel.avatar}
-              username={cert.channel.displayName || cert.channel.login}
-              size="md"
-              className="!h-12 !w-12 shrink-0 rounded-xl ring-1 ring-line"
-            />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-[11px] font-semibold ${
-                    cert.status === 'ACTIVE'
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                      : cert.status === 'CANCELLED'
-                        ? 'border-rose/30 bg-rose/10 text-rose'
-                        : 'border-line bg-veil/60 text-shade'
-                  }`}
-                >
-                  {cert.status === 'ACTIVE' && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  )}
-                  {cert.status === 'ACTIVE'
-                    ? 'Идёт сейчас'
-                    : cert.status === 'CANCELLED'
-                      ? 'Отменён'
-                      : 'Завершён'}
-                </span>
-
-                <span className="rounded-md border border-peach/30 bg-kick-soft px-2.5 py-0.5 text-[11px] font-semibold text-peach">
-                  {cert.source === 'PUBLIC_DRAW' ? 'Быстрый отбор' : 'Розыгрыш стримера'}
-                </span>
-
-                <span className="font-num text-xs text-shade">
-                  {format(new Date(cert.startedAt), 'd MMM yyyy, HH:mm', { locale: dfLocale })}
-                </span>
-              </div>
-
-              <h2
-                className={`mt-1.5 truncate font-bold text-mist tracking-tight ${
-                  compactHeader ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'
-                }`}
-              >
-                {cert.title}
-              </h2>
-
-              <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-haze">
-                <a
-                  href={`https://twitch.tv/${cert.channel.login}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-peach transition-colors hover:text-lilac"
-                >
-                  @{cert.channel.login}
-                </a>
-                <span className="text-shade/40">·</span>
-                <span>{entryModeTitle(cert.entryMode, cert.keywords)}</span>
-                <span className="text-shade/40">·</span>
-                <span className="font-num">
-                  Участников: <strong className="text-mist font-semibold">{cert.totalParticipants.toLocaleString('ru-RU')}</strong>
-                  {' · '}Билетов: <strong className="text-mist font-semibold">{cert.totalTickets.toLocaleString('ru-RU')}</strong>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center">
-            <button
-              type="button"
-              onClick={() => void copyText(shareUrl, 'Ссылка на проверку')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-veil/60 px-3 py-1.5 text-xs font-medium text-mist transition-colors hover:border-kick/50 hover:bg-kick-soft"
-            >
-              <svg className="h-3.5 w-3.5 text-peach" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              <span>Поделиться</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Статус верификации */}
-      <div className={`${glassPanel} p-4 sm:p-5`}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3.5">
-            <div
-              className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg border ${
-                report?.overallStatus === 'VERIFIED'
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                  : report?.overallStatus === 'MISMATCH'
-                    ? 'border-rose/30 bg-rose/10 text-rose'
-                    : 'border-peach/30 bg-kick-soft text-peach'
-              }`}
-            >
-              {report?.overallStatus === 'VERIFIED' ? (
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              ) : report?.overallStatus === 'MISMATCH' ? (
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              ) : (
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-              )}
-            </div>
-
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-semibold text-mist sm:text-base">
-                  {report?.overallStatus === 'VERIFIED'
-                    ? 'Криптографическая проверка пройдена'
-                    : report?.overallStatus === 'MISMATCH'
-                      ? 'Внимание: контрольная сумма не совпала'
-                      : 'Исход зафиксирован до старта'}
-                </h3>
-                {report && (
-                  <span className="rounded-md border border-line bg-dusk/80 px-2 py-0.5 font-num text-[10px] text-shade">
-                    Web Crypto · {report.durationMs} мс
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 text-xs text-haze leading-relaxed">
-                {report?.overallStatus === 'VERIFIED'
-                  ? 'SHA-256 сида сервера, канонический хэш участников и HMAC бросков проверены в вашем браузере. Подмена результата исключена.'
-                  : report?.overallStatus === 'MISMATCH'
-                    ? 'Контрольная сумма броска или сида не совпала с зафиксированными данными.'
-                    : 'Секретный сид зафиксирован до выбора победителя. Полная проверка откроется сразу после ролла.'}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void handleRunFullVerify()}
-            disabled={scanning || loadingPool}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-kick hover:bg-kick-hover px-4 py-2 text-xs font-semibold text-dusk transition-colors disabled:opacity-50"
-          >
-            <svg
-              className={`h-3.5 w-3.5 ${scanning || loadingPool ? 'animate-spin' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>{scanning || loadingPool ? 'Проверка…' : 'Перепроверить в браузере'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 3. Персональный билет зрителя + шкала (если есть зритель или билетов больше 1) */}
-      {(cert.viewerEntry || cert.totalTickets > 1) && (
-        <div className={`${glassPanel} p-4 sm:p-5 space-y-3.5`}>
-          {cert.viewerEntry && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-peach/30 bg-kick-soft px-4 py-3">
-              <div className="flex items-center gap-3">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-kick-soft font-num text-xs font-bold text-peach ring-1 ring-peach/30">
-                  #
-                </span>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-mist">
-                      Ваше участие (@{cert.viewerEntry.username})
-                    </span>
-                    <span className="rounded bg-kick px-2 py-0.5 font-num text-xs font-bold text-dusk">
-                      {cert.viewerEntry.ticketFrom === cert.viewerEntry.ticketTo
-                        ? `Билет #${cert.viewerEntry.ticketFrom}`
-                        : `Билеты #${cert.viewerEntry.ticketFrom}–#${cert.viewerEntry.ticketTo} (×${cert.viewerEntry.entryWeight})`}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 font-num text-[11px] text-haze">
-                    Вход: {format(new Date(cert.viewerEntry.entryTimestamp), 'HH:mm:ss', { locale: dfLocale })}
-                    {myChance !== null ? ` · Шанс на победу: ${myChance}%` : ''}
-                  </p>
-                </div>
-              </div>
-
-              <span
-                className={`rounded-full border px-2.5 py-0.5 font-num text-xs font-semibold ${
-                  wonSet.has(cert.viewerEntry.twitchUserId)
-                    ? 'border-emerald-500/30 bg-emerald-500/20 text-emerald-300'
-                    : !cert.viewerEntry.isEligible
-                      ? 'border-rose/30 bg-rose/15 text-rose'
-                      : 'border-line bg-veil/60 text-haze'
-                }`}
-              >
-                {wonSet.has(cert.viewerEntry.twitchUserId)
-                  ? '🏆 Выигрышный билет!'
-                  : !cert.viewerEntry.isEligible
-                    ? `Не прошёл правила${cert.viewerEntry.rejectionReason ? `: ${cert.viewerEntry.rejectionReason}` : ''}`
-                    : 'В пуле ✓'}
-              </span>
-            </div>
-          )}
-
-          {cert.totalTickets > 1 && (
-            <TicketPoolBar
-              totalTickets={cert.totalTickets}
-              myTicketFrom={cert.viewerEntry?.ticketFrom}
-              myTicketTo={cert.viewerEntry?.ticketTo}
-              markers={ticketMarkers}
-              scanning={scanning}
-            />
-          )}
-        </div>
-      )}
-
-      {/* 4. Победители и журнал бросков */}
-      <div className={`${glassPanel} p-4 sm:p-5`}>
-        <div className="mb-3.5">
-          <h3 className="text-sm font-bold text-mist sm:text-base">
-            Победители и журнал бросков ({fairness.rolls.length || cert.winners.length})
-          </h3>
-          <p className="mt-0.5 text-xs text-shade">
-            Каждый бросок зафиксирован математическим алгоритмом HMAC-SHA256
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 font-sans">
+      {won && (
+        <section className="rounded-xl bg-[var(--hud-bg-solid)] px-5 py-6 sm:px-7">
+          <p className="text-sm font-medium text-haze">{cert.channel.displayName || cert.channel.login}</p>
+          <h2 className="mt-1.5 truncate text-3xl font-bold tracking-tight text-mist sm:text-4xl">
+            {won.winnerUsername}
+          </h2>
+          <p className="font-num mt-2.5 text-2xl font-bold text-peach">
+            #{won.winningTicket}
+            <span className="font-normal text-haze"> / {won.totalTickets}</span>
           </p>
-        </div>
-
-        {fairness.rolls.length === 0 ? (
-          cert.winners.length > 0 ? (
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {cert.winners.map((w, idx) => (
-                  <div
-                    key={`${w.twitchUserId}-${idx}`}
-                    className={`flex items-center justify-between ${glassNested} px-4 py-3 text-xs`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-emerald-400">🏆</span>
-                      <Link to={`/user/${w.username}`} className="font-semibold text-mist hover:text-peach transition-colors">
-                        @{w.username}
-                      </Link>
-                    </div>
-                    <span className="font-num text-[11px] text-shade">
-                      {format(new Date(w.wonAt), 'd MMM yyyy, HH:mm', { locale: dfLocale })}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className={`rounded-lg border border-line-soft bg-veil/40 py-8 text-center text-xs text-shade`}>
-              Розыгрыш победителя ещё не проводился. Журнал бросков появится сразу после ролла.
-            </div>
-          )
-        ) : (
-          <div className="space-y-2.5">
-            {fairness.rolls.map((r) => {
-              const badge = rollOutcomeBadge(r.outcome, r.rejectionReason);
-              const rollVerify = report?.rollChecks.find((c) => c.rollIndex === r.rollIndex);
-              const isOpen = !!expandedRolls[r.rollIndex];
-
-              return (
-                <div
-                  key={r.rollIndex}
-                  className={`${glassNested} overflow-hidden`}
-                >
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() =>
-                      setExpandedRolls((prev) => ({ ...prev, [r.rollIndex]: !prev[r.rollIndex] }))
-                    }
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setExpandedRolls((prev) => ({
-                          ...prev,
-                          [r.rollIndex]: !prev[r.rollIndex],
-                        }));
-                      }
-                    }}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-veil/40 cursor-pointer"
-                  >
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="rounded-md border border-line bg-dusk/70 px-2 py-0.5 font-num text-xs font-semibold text-mist">
-                        #{r.rollIndex}
-                      </span>
-
-                      <span className={`rounded-md border px-2 py-0.5 font-num text-[11px] font-semibold ${badge.cls}`}>
-                        {badge.label}
-                      </span>
-
-                      <span className="font-num text-xs text-haze">
-                        Билет <strong className="text-emerald-400 font-semibold">#{r.winningTicket}</strong> из{' '}
-                        {r.totalTickets.toLocaleString('ru-RU')}
-                      </span>
-
-                      <span className="text-shade/40">→</span>
-
-                      <Link
-                        to={`/user/${r.winnerUsername}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="font-medium text-xs text-mist hover:text-peach transition-colors"
-                      >
-                        @{r.winnerUsername}
-                      </Link>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      {rollVerify && (
-                        <span
-                          className={`font-num text-[11px] font-semibold ${
-                            rollVerify.passed ? 'text-emerald-400' : 'text-rose'
-                          }`}
-                        >
-                          {rollVerify.passed ? '✓ Проверено' : '✕ Ошибка'}
-                        </span>
-                      )}
-                      <span className="font-num text-[11px] text-shade">
-                        {format(new Date(r.drawnAt), 'HH:mm:ss', { locale: dfLocale })}
-                      </span>
-                      <span className="text-xs text-peach">
-                        {isOpen ? 'Скрыть расчёт ▲' : 'Формула расчёта ▼'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {isOpen && (
-                    <div className="space-y-2 border-t border-line-soft bg-dusk/90 px-4 py-3 font-mono text-xs">
-                      <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between">
-                        <span className="font-sans text-[11px] text-shade">Входная строка:</span>
-                        <span className="break-all text-[11px] text-mist">{r.payload}</span>
-                      </div>
-
-                      <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between">
-                        <span className="font-sans text-[11px] text-shade">
-                          HMAC-SHA256 (52 бита):
-                        </span>
-                        <span className="break-all text-[11px] text-shade">
-                          <span className="font-semibold text-emerald-400">{r.sliceHex}</span>
-                          <span>{r.hmacHex.slice(13)}</span>
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-2 text-[11px]">
-                        <span className="text-haze">
-                          0x{r.sliceHex} = <strong className="text-mist font-semibold">{r.rollDecimal}</strong> → ({r.rollDecimal} mod{' '}
-                          {r.totalTickets}) + 1 ={' '}
-                          <strong className="text-emerald-400 font-semibold">Билет #{r.winningTicket}</strong>
-                        </span>
-                        <span className="font-sans text-shade">
-                          Билеты @{r.winnerUsername}:{' '}
-                          <strong className="text-mist font-semibold">
-                            {r.winnerTicketFrom === r.winnerTicketTo
-                              ? `#${r.winnerTicketFrom}`
-                              : `#${r.winnerTicketFrom}–#${r.winnerTicketTo} (×${r.winnerWeight})`}
-                          </strong>
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* 5. Технические параметры и ключи (по умолчанию свёрнуто) */}
-      <details className={`group ${glassPanel} transition-colors`}>
-        <summary className="flex cursor-pointer items-center justify-between p-4 sm:p-5 list-none select-none">
-          <div className="flex items-center gap-3">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line-soft bg-veil/60 text-peach">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-              </svg>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-mist">
-                  Технические ключи и хэши
-                </h3>
-                <span className="font-mono text-[10px] text-shade">{fairness.algorithm}</span>
-              </div>
-              <p className="text-xs text-shade">
-                Исходные данные для независимой сверки в сторонних утилитах
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-xs font-medium text-peach group-open:text-mist">
-            <span className="group-open:hidden">Показать ключи ▼</span>
-            <span className="hidden group-open:inline">Скрыть ключи ▲</span>
-          </div>
-        </summary>
-
-        <div className="border-t border-line/70 p-4 sm:p-5 space-y-3">
-          {/* Server Seed Hash */}
-          <div className={`${glassNested} p-3 sm:p-3.5`}>
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-sans text-[11px] font-medium text-shade">
-                Server Seed Hash (SHA-256 до старта)
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {won.outcome === 'WON' && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-mint-soft px-2.5 py-1 text-xs font-semibold text-mint">
+                <svg className="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                  <path d="M5 3h14v2h2a1 1 0 011 1v3a5 5 0 01-4.1 4.92A6 6 0 0113 17.92V20h4v2H7v-2h4v-2.08a6 6 0 01-4.9-4A5 5 0 012 9V6a1 1 0 011-1h2V3zm-1 4v2a3 3 0 002.1 2.86A6 6 0 016 11V7H4zm16 0h-2v4a6 6 0 01-.1.86A3 3 0 0020 9V7z" />
+                </svg>
+                Победа
               </span>
-              {fairness.serverSeedHash && (
-                <button
-                  type="button"
-                  onClick={() => void copyText(fairness.serverSeedHash, 'Server Seed Hash')}
-                  className="text-[11px] font-medium text-peach hover:text-lilac transition-colors"
-                >
-                  Копировать
-                </button>
-              )}
-            </div>
-            <code className="mt-1.5 block break-all font-mono text-xs text-mist select-all">
-              {fairness.serverSeedHash || '—'}
-            </code>
-          </div>
-
-          {/* Server Seed */}
-          <div className={`${glassNested} p-3 sm:p-3.5`}>
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-sans text-[11px] font-medium text-shade">
-                Server Seed (секретный сид сервера)
-              </span>
-              {fairness.seedRevealed && fairness.serverSeed && (
-                <button
-                  type="button"
-                  onClick={() => void copyText(fairness.serverSeed!, 'Server Seed')}
-                  className="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
-                >
-                  Копировать
-                </button>
-              )}
-            </div>
-            {fairness.seedRevealed && fairness.serverSeed ? (
-              <code className="mt-1.5 block break-all font-mono text-xs text-emerald-400 select-all">
-                {fairness.serverSeed}
-              </code>
+            )}
+            <span className="rounded-lg bg-lilac/15 px-2.5 py-1 text-xs font-medium text-lilac">
+              @{cert.channel.displayName || cert.channel.login}
+            </span>
+            <span className="rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-xs text-mist">{place}</span>
+            <span className="rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-xs text-haze">
+              {won.participantsCount.toLocaleString('ru-RU')} в пуле
+            </span>
+            {isV2Roll(won) && won.drand ? (
+              <a
+                href={drandRoundUrl(won.drand.chainHash, won.drand.round)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg bg-mint-soft px-2.5 py-1 text-xs font-medium text-mint transition-opacity hover:opacity-85"
+              >
+                drand раунд #{won.drand.round}
+              </a>
             ) : (
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-amber-400/90">
-                <span>🔒</span>
-                <span>
-                  Секретный сид заблокирован до выбора всех победителей для предотвращения подтасовки.
+              <span className="rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-xs text-haze">
+                старый формат
+              </span>
+            )}
+            {won.outcome === 'REROLLED' ? (
+              <span className="rounded-lg bg-kick-soft px-2.5 py-1 text-xs font-medium text-peach">
+                Реролл
+              </span>
+            ) : (
+              replaced && (
+                <span className="rounded-lg bg-kick-soft px-2.5 py-1 text-xs font-medium text-peach">
+                  вместо {replaced.winnerUsername}
                 </span>
-              </p>
+              )
             )}
           </div>
+        </section>
+      )}
 
-          {/* Participants Pool Hash */}
-          <div className={`${glassNested} p-3 sm:p-3.5`}>
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-sans text-[11px] font-medium text-shade">
-                Participants Pool Hash (хэш канонического пула участников)
+      <section className="grid gap-2 sm:grid-cols-2">
+        {checks.map((item) => (
+          <div
+            key={item.key}
+            className="flex items-start gap-3 rounded-xl bg-[var(--hud-bg-solid)] px-4 py-3.5"
+          >
+            <span
+              className={`mt-0.5 text-sm font-bold leading-none ${
+                item.status === 'ok'
+                  ? 'text-mint'
+                  : item.status === 'fail'
+                    ? 'text-rose'
+                    : item.status === 'warn'
+                      ? 'text-amber-400'
+                      : 'text-shade'
+              }`}
+              aria-hidden
+            >
+              {item.status === 'pending' ? '○' : '●'}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium text-mist">{item.label}</div>
+              <div
+                className={`mt-0.5 text-xs ${
+                  item.status === 'fail' ? 'text-rose' : item.status === 'warn' ? 'text-amber-300' : 'text-haze'
+                }`}
+              >
+                {item.reason}
+              </div>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <div className="flex flex-col gap-2">
+        <details className="group rounded-xl bg-[var(--hud-bg-solid)]">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm font-medium text-mist">
+            <span className="text-haze transition-transform group-open:rotate-90">›</span>
+            Технические данные
+          </summary>
+          <div className="space-y-3 px-5 pb-5 text-xs text-haze">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>Алгоритм</span>
+              <span className="font-mono text-mist">
+                {won?.algorithm || fairness.algorithm}
+                {isLegacy ? ' (старый формат)' : ''}
               </span>
-              {fairness.participantsHash && (
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span>Commit (sha256 сида)</span>
                 <button
                   type="button"
-                  onClick={() => void copyText(fairness.participantsHash!, 'Participants Hash')}
-                  className="text-[11px] font-medium text-peach hover:text-lilac transition-colors"
+                  onClick={() => void copyText(fairness.serverSeedHash, 'Commit')}
+                  className="rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-[11px] text-mist transition-opacity hover:opacity-85"
                 >
                   Копировать
                 </button>
-              )}
+              </div>
+              <p className="break-all rounded-lg bg-[var(--hud-bg-3)] px-3 py-2 font-mono text-[11px] text-mist">
+                {fairness.serverSeedHash}
+              </p>
             </div>
-            <code className="mt-1.5 block break-all font-mono text-xs text-haze select-all">
-              {fairness.participantsHash || 'Пул ещё формируется (нет участников)'}
-            </code>
-          </div>
-        </div>
-      </details>
 
-      {/* 6. Реестр билетов участников с поиском */}
-      <div className={`${glassPanel} p-4 sm:p-5`}>
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-sm font-bold text-mist sm:text-base">
-              Список участников и билетов ({cert.entriesPreview.total.toLocaleString('ru-RU')})
-            </h3>
-            <p className="mt-0.5 text-xs text-shade">
-              Порядковый номер билета каждого зрителя в каноническом пуле
-            </p>
-          </div>
+            {fairness.serverSeed && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span>Серверный сид</span>
+                  <button
+                    type="button"
+                    onClick={() => void copyText(fairness.serverSeed!, 'Сид')}
+                    className="rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-[11px] text-mist transition-opacity hover:opacity-85"
+                  >
+                    Копировать
+                  </button>
+                </div>
+                <p className="break-all rounded-lg bg-[var(--hud-bg-3)] px-3 py-2 font-mono text-[11px] text-mist">
+                  {fairness.serverSeed}
+                </p>
+              </div>
+            )}
 
-          <div className="relative w-full sm:w-64">
+            <div className="space-y-1">
+              <span>Хэш участников</span>
+              <p className="break-all rounded-lg bg-[var(--hud-bg-3)] px-3 py-2 font-mono text-[11px] text-mist">
+                {won?.participantsHash || fairness.participantsHash || '—'}
+              </p>
+            </div>
+
+            {won?.drand && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span>drand раунд #{won.drand.round}</span>
+                  <a
+                    href={drandRoundUrl(won.drand.chainHash, won.drand.round)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all font-mono text-[11px] text-peach hover:underline"
+                  >
+                    {drandRoundUrl(won.drand.chainHash, won.drand.round)}
+                  </a>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span>Randomness</span>
+                    <button
+                      type="button"
+                      onClick={() => void copyText(won.drand!.randomness, 'Randomness')}
+                      className="rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-[11px] text-mist transition-opacity hover:opacity-85"
+                    >
+                      Копировать
+                    </button>
+                  </div>
+                  <p className="break-all rounded-lg bg-[var(--hud-bg-3)] px-3 py-2 font-mono text-[11px] text-mist">
+                    {won.drand.randomness}
+                  </p>
+                </div>
+
+                <details className="rounded-lg bg-[var(--hud-bg-3)]">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs text-mist">
+                    <span>Подпись BLS</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        void copyText(won.drand!.signature, 'Подпись BLS');
+                      }}
+                      className="rounded-md bg-[var(--hud-bg-solid)] px-2.5 py-1 text-[11px] text-mist transition-opacity hover:opacity-85"
+                    >
+                      Копировать
+                    </button>
+                  </summary>
+                  <p className="break-all px-3 pb-3 font-mono text-[11px] text-haze">
+                    {won.drand.signature}
+                  </p>
+                </details>
+
+                {won.commit && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span>
+                        Фиксация до раунда
+                        {won.commit.stampedAt && won.commit.tsa
+                          ? ` · ${won.commit.tsa}, ${new Date(won.commit.stampedAt).toLocaleTimeString('ru-RU')}`
+                          : ''}
+                      </span>
+                      {won.commit.stampToken && (
+                        <button
+                          type="button"
+                          onClick={() => downloadCommitStamp(won.commit!.stampToken!, won.rollIndex)}
+                          className="rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-[11px] text-mist transition-opacity hover:opacity-85"
+                        >
+                          Метка .tsr
+                        </button>
+                      )}
+                    </div>
+                    <p className="break-all rounded-lg bg-[var(--hud-bg-3)] px-3 py-2 font-mono text-[11px] text-mist">
+                      {won.commit.payload}
+                    </p>
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <span>Формула</span>
+                  <div className="rounded-lg bg-[var(--hud-bg-3)] px-3 py-2 font-mono text-[11px] leading-relaxed text-mist">
+                    <div>payload = giveawayId:participantsHash:rollIndex:round:randomness</div>
+                    <div>hmac = HMAC-SHA256(seed, payload)</div>
+                    <div>limit = floor(2^52 / totalTickets) * totalTickets</div>
+                    <div>ticket = (x % totalTickets) + 1, первый 52-битный кусок x &lt; limit</div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {isLegacy && won?.randomOrg && (
+              <>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span>RANDOM.ORG (старый формат)</span>
+                  <span className="font-mono text-mist">#{won.randomOrg.serialNumber}</span>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span>Данные (JSON)</span>
+                    <button
+                      type="button"
+                      onClick={() => void copyText(JSON.stringify(won.randomOrg!.random), 'Данные')}
+                      className="rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-[11px] text-mist"
+                    >
+                      Копировать
+                    </button>
+                  </div>
+                  <p className="break-all rounded-lg bg-[var(--hud-bg-3)] px-3 py-2 font-mono text-[11px] text-mist">
+                    {JSON.stringify(won.randomOrg.random)}
+                  </p>
+                </div>
+                <details className="rounded-lg bg-[var(--hud-bg-3)]">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs text-mist">
+                    <span>Подпись RANDOM.ORG</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        void copyText(won.randomOrg!.signature, 'Подпись');
+                      }}
+                      className="rounded-md bg-[var(--hud-bg-solid)] px-2.5 py-1 text-[11px] text-mist"
+                    >
+                      Копировать
+                    </button>
+                  </summary>
+                  <p className="break-all px-3 pb-3 font-mono text-[11px] text-haze">
+                    {won.randomOrg.signature}
+                  </p>
+                </details>
+              </>
+            )}
+          </div>
+        </details>
+
+        {fairness.luckBalance && (
+          <div ref={luckRef}>
+            <LuckBalancePanel
+              giveawayId={cert.giveawayId}
+              config={fairness.luckBalance}
+              selected={luckUser ?? won?.winnerTwitchUserId ?? cert.viewerEntry?.twitchUserId ?? null}
+              selectedName={
+                cert.entriesPreview.items.find((r) => r.twitchUserId === luckUser)?.username ??
+                (luckUser ? null : won?.winnerUsername)
+              }
+            />
+          </div>
+        )}
+
+        <details className="group rounded-xl bg-[var(--hud-bg-solid)]">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm font-medium text-mist">
+            <span className="text-haze transition-transform group-open:rotate-90">›</span>
+            Все участники ({cert.entriesPreview.total.toLocaleString('ru-RU')})
+          </summary>
+          <div className="px-5 pb-5">
             <input
               type="search"
               value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Поиск ника в пуле…"
-              className="w-full rounded-lg border border-line bg-dusk/80 px-3.5 py-2 text-xs text-mist placeholder:text-shade focus:border-kick outline-none transition-colors"
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Поиск ника"
+              className="mb-3 w-full rounded-lg bg-[var(--hud-bg-3)] px-3 py-2 text-xs text-mist outline-none placeholder:text-shade"
             />
-          </div>
-        </div>
-
-        {tableLoading ? (
-          <div className="flex justify-center py-8">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-line border-t-kick" />
-          </div>
-        ) : cert.entriesPreview.items.length === 0 ? (
-          <div className="rounded-lg border border-line-soft bg-veil/40 py-8 text-center text-xs text-shade">
-            {debouncedSearch
-              ? `Участник «${debouncedSearch}» не найден в этом пуле`
-              : 'Список участников пока пуст'}
-          </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto rounded-lg border border-line-soft">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-line/70 bg-veil/40 font-num text-[11px] uppercase tracking-wider text-shade">
-                    <th className="px-4 py-3">Билет</th>
-                    <th className="px-4 py-3">Участник</th>
-                    <th className="px-4 py-3">Вес</th>
-                    <th className="px-4 py-3">Время входа</th>
-                    <th className="px-4 py-3 text-right">Статус</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line/60 bg-dusk/40">
-                  {cert.entriesPreview.items.map((row) => {
-                    const isMe = Boolean(viewerTwitchId && row.twitchUserId === viewerTwitchId);
-                    const isWinner = wonSet.has(row.twitchUserId) || wonSet.has(row.username.toLowerCase());
-
-                    return (
-                      <tr
-                        key={`${row.twitchUserId}-${row.ticketFrom}`}
-                        className={
-                          isWinner
-                            ? 'bg-emerald-500/10'
-                            : isMe
-                              ? 'bg-kick-soft'
-                              : 'hover:bg-veil/30'
-                        }
-                      >
-                        <td className="whitespace-nowrap px-4 py-3 font-num font-semibold text-mist">
-                          {row.ticketFrom === row.ticketTo
-                            ? `#${row.ticketFrom}`
-                            : `#${row.ticketFrom}–#${row.ticketTo}`}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <Link
-                              to={`/user/${row.username}`}
-                              className="font-medium text-mist hover:text-peach transition-colors"
-                            >
-                              @{row.username}
-                            </Link>
-                            {isMe && (
-                              <span className="rounded bg-kick-soft px-1.5 py-0.5 font-num text-[10px] font-semibold text-peach">
-                                Вы
-                              </span>
-                            )}
-                            {isWinner && (
-                              <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-num text-[10px] font-semibold text-emerald-400">
-                                🏆 Победитель
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-num text-haze">
-                          ×{row.entryWeight}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-num text-shade">
-                          {format(new Date(row.entryTimestamp), 'HH:mm:ss', { locale: dfLocale })}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-num">
-                          {row.isEligible ? (
-                            <span className="text-emerald-400 font-medium">В пуле ✓</span>
-                          ) : (
-                            <span className="text-rose font-medium" title={row.rejectionReason || undefined}>
-                              Отклонён
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
+            {tableLoading ? (
+              <p className="py-6 text-center text-xs text-haze">Загрузка…</p>
+            ) : cert.entriesPreview.items.length === 0 ? (
+              <p className="py-6 text-center text-xs text-haze">Никого не нашли</p>
+            ) : (
+              <>
+              {won && renumbered && (
+                <p className="mb-2.5 rounded-lg bg-[var(--hud-bg-3)] px-3 py-2 text-[11px] leading-relaxed text-haze">
+                  {roll
+                    ? <>Номера билетов — как в броске №{won.rollIndex}: выбывшие до него и зашедшие позже в нём не участвовали.</>
+                    : <>В броске №{won.rollIndex} билеты считались заново, без уже выбывших: у @{won.winnerUsername} там билет №{won.winningTicket}.</>}
+                </p>
+              )}
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {cert.entriesPreview.items.map((row) => {
+                  // Только по нику: номер билета в броске считается по списку того броска (без выбывших),
+                  // и он не совпадает с номером в общем списке
+                  const rowStatus = statusByUser.get(row.twitchUserId);
+                  const isWinner = rowStatus === 'won';
+                  const isRerolled = rowStatus === 'rerolled';
+                  // Номер в выбранном броске; null — в нём не участвовал (выбыл раньше или зашёл позже)
+                  const inRoll = roll
+                    ? (roll.get(row.twitchUserId) ?? null)
+                    : { from: row.ticketFrom, to: row.ticketTo };
+                  const lateJoiner = inRoll === null && !isRerolled && !isWinner;
+                  return (
+                    <li
+                      key={`${row.twitchUserId}-${row.ticketFrom}`}
+                      onClick={
+                        row.luck
+                          ? () => {
+                              setLuckUser(row.twitchUserId);
+                              luckRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                          : undefined
+                      }
+                      className={`min-w-0 rounded-lg px-2.5 py-2 ${isWinner ? 'bg-kick-soft' : 'bg-[var(--hud-bg-3)]'} ${isRerolled ? 'opacity-60' : ''} ${
+                        row.luck ? 'cursor-pointer transition-opacity hover:opacity-80' : ''
+                      } ${luckUser === row.twitchUserId ? 'ring-1 ring-[var(--color-kick)]' : ''}`}
+                    >
+                      <div className="flex items-baseline gap-1.5">
+                        <span className={`font-num shrink-0 text-[11px] ${inRoll === null ? 'text-shade' : 'text-peach'}`}>
+                          {inRoll === null ? '—' : inRoll.from === inRoll.to ? `#${inRoll.from}` : `#${inRoll.from}–${inRoll.to}`}
+                        </span>
+                        <span
+                          className={`truncate text-xs ${isWinner ? 'font-semibold text-peach' : isRerolled ? 'text-haze line-through decoration-shade/60' : 'text-mist'}`}
+                        >
+                          @{row.username}
+                        </span>
+                      </div>
+                      <p className="font-num mt-0.5 text-[11px] text-haze">
+                        {format(new Date(row.entryTimestamp), 'HH:mm:ss.SSS', { locale: dfLocale })}
+                        {isWinner ? ' · победитель' : isRerolled ? ' · переброшен' : lateJoiner ? ' · зашёл после броска' : ''}
+                      </p>
+                      {row.luck && (
+                        <p className="font-num mt-0.5 text-[11px] text-shade">
+                          {row.entryWeight} бил. ·{' '}
+                          <span
+                            className={
+                              row.luck.factorPermille < 1000
+                                ? 'text-peach'
+                                : row.luck.factorPermille > 1000
+                                  ? 'text-mint'
+                                  : ''
+                            }
+                          >
+                            ×{(row.luck.factorPermille / 1000).toFixed(2)}
+                          </span>
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              </>
+            )}
             {cert.entriesPreview.total > PAGE_LIMIT && (
-              <div className="mt-3 flex items-center justify-between text-xs text-shade">
-                <span className="font-num">
-                  Показаны {offset + 1}–{Math.min(offset + PAGE_LIMIT, cert.entriesPreview.total)} из{' '}
-                  {cert.entriesPreview.total}
-                </span>
-                <div className="flex items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="font-num text-[11px] text-haze">
+                  {offset + 1}–{Math.min(offset + cert.entriesPreview.items.length, cert.entriesPreview.total)} из{' '}
+                  {cert.entriesPreview.total.toLocaleString('ru-RU')}
+                </p>
+                <div className="flex flex-wrap items-center gap-1">
                   <button
                     type="button"
-                    disabled={offset === 0}
-                    onClick={() => setOffset((o) => Math.max(0, o - PAGE_LIMIT))}
-                    className="rounded-md border border-line bg-veil/60 px-3 py-1.5 text-xs font-medium text-mist hover:border-kick/50 hover:bg-kick-soft transition-colors disabled:opacity-30"
+                    disabled={offset <= 0}
+                    onClick={() => setOffset(Math.max(0, offset - PAGE_LIMIT))}
+                    className="rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-[11px] text-mist disabled:opacity-40"
                   >
-                    ← Назад
+                    Назад
                   </button>
+                  {Array.from({ length: Math.ceil(cert.entriesPreview.total / PAGE_LIMIT) }, (_, i) => i + 1)
+                    .filter((n) => {
+                      const current = Math.floor(offset / PAGE_LIMIT) + 1;
+                      const last = Math.ceil(cert.entriesPreview.total / PAGE_LIMIT);
+                      return n === 1 || n === last || Math.abs(n - current) <= 1;
+                    })
+                    .map((n, index, list) => {
+                      const prev = list[index - 1];
+                      const current = Math.floor(offset / PAGE_LIMIT) + 1;
+                      return (
+                        <span key={n} className="flex items-center gap-1">
+                          {prev != null && n - prev > 1 && <span className="px-0.5 text-[11px] text-shade">…</span>}
+                          <button
+                            type="button"
+                            onClick={() => setOffset((n - 1) * PAGE_LIMIT)}
+                            className={
+                              n === current
+                                ? 'rounded-lg bg-kick px-2.5 py-1 text-[11px] font-semibold text-[#141414]'
+                                : 'rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-[11px] text-mist'
+                            }
+                          >
+                            {n}
+                          </button>
+                        </span>
+                      );
+                    })}
                   <button
                     type="button"
                     disabled={offset + PAGE_LIMIT >= cert.entriesPreview.total}
-                    onClick={() => setOffset((o) => o + PAGE_LIMIT)}
-                    className="rounded-md border border-line bg-veil/60 px-3 py-1.5 text-xs font-medium text-mist hover:border-kick/50 hover:bg-kick-soft transition-colors disabled:opacity-30"
+                    onClick={() => setOffset(offset + PAGE_LIMIT)}
+                    className="rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1 text-[11px] text-mist disabled:opacity-40"
                   >
-                    Вперёд →
+                    Дальше
                   </button>
                 </div>
               </div>
             )}
-          </>
+          </div>
+        </details>
+
+        <details className="group rounded-xl bg-[var(--hud-bg-solid)]">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm font-medium text-mist">
+            <span className="text-haze transition-transform group-open:rotate-90">›</span>
+            Проверить самому (Python)
+          </summary>
+          <div className="px-5 pb-5">
+            {scriptPoolPending ? (
+              <p className="py-4 text-xs text-haze">Загружаем полный пул участников для скрипта…</p>
+            ) : (
+              <>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void copyText(scriptText, 'Python-скрипт')}
+                      className="rounded-lg bg-[var(--hud-bg-3)] px-3 py-1.5 text-xs font-medium text-mist transition-opacity hover:opacity-85"
+                    >
+                      Скопировать код
+                    </button>
+                    <button
+                      type="button"
+                      onClick={downloadVerifyScript}
+                      className="rounded-lg bg-[var(--hud-bg-3)] px-3 py-1.5 text-xs font-medium text-haze transition-colors hover:text-mist"
+                    >
+                      Скачать .py
+                    </button>
+                  </div>
+                  <span className="text-[11px] text-haze">
+                    Python 3 · без библиотек · пул броска #{targetRollIndex}
+                    {activePool && !activePool.truncated ? ` (${activePool.entries.length})` : ''}
+                  </span>
+                </div>
+                <pre className="max-h-72 overflow-auto whitespace-pre rounded-lg bg-[var(--hud-bg-3)] p-3 font-mono text-[11px] leading-relaxed text-haze">
+                  {scriptText}
+                </pre>
+              </>
+            )}
+          </div>
+        </details>
+
+        {cert.timestampedAt && cert.timestampToken && (
+          <details className="group rounded-xl bg-[var(--hud-bg-solid)]">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm font-medium text-mist">
+              <span className="text-haze transition-transform group-open:rotate-90">›</span>
+              Метка времени итога
+            </summary>
+            <div className="flex items-center justify-between gap-3 px-5 pb-5 text-xs text-haze">
+              <span>{format(new Date(cert.timestampedAt), 'd MMM yyyy, HH:mm:ss', { locale: dfLocale })}</span>
+              <button
+                type="button"
+                onClick={downloadTsr}
+                className="rounded-lg bg-[var(--hud-bg-3)] px-3 py-1.5 text-xs text-mist transition-opacity hover:opacity-85"
+              >
+                Скачать .tsr
+              </button>
+            </div>
+          </details>
         )}
       </div>
     </div>
