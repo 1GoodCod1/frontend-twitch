@@ -207,11 +207,15 @@ class DonationAlertsService {
           }
 
           if (donationData && (donationData.amount !== undefined || donationData.username !== undefined)) {
-            const rawAmount = donationData.amount ?? donationData.sum ?? 0;
+            // Донат в долларах/евро DonationAlerts уже пересчитал в основную валюту стримера —
+            // берём эту сумму, иначе $5 попадали в лот как 5 ₽
+            const converted = Number(donationData.amount_in_user_currency);
+            const rawAmount = Number.isFinite(converted) && converted > 0 ? converted : (donationData.amount ?? donationData.sum ?? 0);
             const amount = typeof rawAmount === 'number' ? rawAmount : parseFloat(String(rawAmount)) || 0;
             const username = String(donationData.username || donationData.name || donationData.sender || 'Аноним');
             const message = String(donationData.message_user || donationData.message || '');
-            const currency = String(donationData.currency || 'RUB');
+            const currency =
+              Number.isFinite(converted) && converted > 0 ? 'RUB' : String(donationData.currency || 'RUB');
 
             this.notify({
               id: donationData.id ? String(donationData.id) : Math.random().toString(36).substring(2, 9),

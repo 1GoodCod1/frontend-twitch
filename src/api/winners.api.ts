@@ -84,6 +84,7 @@ export interface WinnerMessage {
   message: string;
   timestamp: string;
   channelId: string;
+  giveawayId?: string | null;
 }
 
 export const winnersApi = {
@@ -113,8 +114,13 @@ export const winnersApi = {
     return response.data;
   },
 
-  reroll: async (id: string, reason: NonNullable<Winner['rerollReason']>): Promise<Winner | null> => {
-    const response = await api.post(`/winners/${id}/reroll`, { reason });
+  reroll: async (
+    id: string,
+    reason: NonNullable<Winner['rerollReason']>,
+    opts?: { pick?: boolean },
+  ): Promise<Winner | null> => {
+    const response = await api.post(`/winners/${id}/reroll`, { reason }, opts?.pick === false ? { params: { pick: 0 } } : undefined);
+    if (opts?.pick === false) return null;
     return response.data;
   },
 

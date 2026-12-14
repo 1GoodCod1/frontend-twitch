@@ -10,17 +10,14 @@ import { useSocket } from './useSocket';
 import type { Winner } from '../api/winners.api';
 import type { GiveawayFormData } from '../types/streamer-dashboard';
 import { DEFAULT_GIVEAWAY_FORM_DATA } from '../types/streamer-dashboard';
-import { buildCreateGiveawayDto } from '../utils/giveawayForm';
+import { buildCreateGiveawayDto, giveawayToCreateDto } from '../utils/giveawayForm';
 import { getTwitchAvatarUrl } from '../utils/avatar';
 import { getErrorMessage } from '../utils/errors';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 
 export function useStreamerDashboard() {
-  const { t, i18n } = useTranslation();
-  const dateLocale = i18n.language.startsWith('ru') ? 'ru-RU' : 'en-US';
-  const defaultGiveawayTitle = () =>
-    t('giveawayDefaultTitle', { date: new Date().toLocaleDateString(dateLocale) });
+  const { t } = useTranslation();
 
   const authUser = useAuthStore((s) => s.user);
   const authToken = useAuthStore((s) => s.token);
@@ -70,8 +67,9 @@ export function useStreamerDashboard() {
   const [newNoteText, setNewNoteText] = useState('');
   const [notesLoading, setNotesLoading] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
-  const [isExtending, setIsExtending] = useState(false);
-  const [isEnding, setIsEnding] = useState(false);
+  const [selectingGiveawayId, setSelectingGiveawayId] = useState<string | null>(null);
+  const [extendingGiveawayId, setExtendingGiveawayId] = useState<string | null>(null);
+  const [endingGiveawayId, setEndingGiveawayId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [deletingGiveawayId, setDeletingGiveawayId] = useState<string | null>(null);
   const [pageReady, setPageReady] = useState(false);
@@ -130,12 +128,17 @@ export function useStreamerDashboard() {
       }, 500);
     },
     onWinnerSelected: (data) => {
-      const w = data?.winner as Winner | undefined;
-      if (w?.id && w?.giveawayId) {
-        lastOpenedWinnerIdRef.current = w.id;
-        setGiveawayWinner(w);
+      const incoming = data?.winner as Winner | undefined;
+      if (!incoming?.id || !incoming.giveawayId) return;
+      const current = useWinnersStore.getState().giveawayWinner;
+      // Сокет часто повторяет уже загруженного победителя более бедной копией.
+      if (current?.id === incoming.id) {
         setShowWinnerModal(true);
+        return;
       }
+      lastOpenedWinnerIdRef.current = incoming.id;
+      setGiveawayWinner(incoming);
+      setShowWinnerModal(true);
     },
   });
 
@@ -152,23 +155,11 @@ export function useStreamerDashboard() {
     });
   }, [activeGiveawayIds, fetchGiveaway, fetchWinnersByGiveaway]);
 
-  // Поток Twitch-чата: при активном розыгрыше / перезапуске, и пока открыта модалка победителя (ручное «Завершить»).
-  const needStreamerRoom =
-    activeGiveaways.length > 0 || isRestarting || (!!giveawayWinner && showWinnerModal);
+  // Чат кабинета: комната стримера на всё время страницы. Повтор при новом розыгрыше подтягивает историю.
   useEffect(() => {
-    if (needStreamerRoom) {
-      joinStreamerChat();
-      return () => leaveStreamerChat();
-    }
-    leaveStreamerChat();
-  }, [needStreamerRoom, joinStreamerChat, leaveStreamerChat]);
-
-  // После F5 сокет подключается с задержкой — джойним чат при появлении соединения
-  useEffect(() => {
-    if (isConnected && needStreamerRoom) {
-      joinStreamerChat();
-    }
-  }, [isConnected, needStreamerRoom, joinStreamerChat]);
+    joinStreamerChat();
+    return () => leaveStreamerChat();
+  }, [joinStreamerChat, leaveStreamerChat, isConnected, activeGiveawayIds]);
 
   useEffect(() => {
     if (!giveawayWinner?.id) return;
@@ -279,16 +270,30 @@ export function useStreamerDashboard() {
   const firstActive = activeGiveaways[0];
   const entryMode =
     (firstActive?.settings?.entryMode as string) || formData.entryMode || 'keyword';
-  const keyword = (firstActive?.settings?.keyword as string) ?? formData.keyword ?? '+';
+  const activeKeywords = [
+    ...new Set(
+      activeGiveaways
+        .map((g) => {
+          const mode = (g.settings?.entryMode as string) || 'keyword';
+          if (mode !== 'keyword') return '';
+          return typeof g.settings?.keyword === 'string' ? g.settings.keyword : '';
+        })
+        .filter((word) => word.length > 0),
+    ),
+  ];
+  const keyword =
+    activeKeywords.length > 0
+      ? activeKeywords.join(' / ')
+      : ((firstActive?.settings?.keyword as string) ?? formData.keyword ?? '+');
   const hasActiveGiveaway = activeGiveaways.length > 0;
 
-  function getParticipantLobby(giveawayId: string): { joined: number; eligible: number } {
+  function getParticipantLobby(giveawayId: string): { joined: number; eligible: number; rejected: number | null } {
     const g = giveaways.find((x) => x.id === giveawayId);
     const apiJoined = g?._count?.participants ?? 0;
     const s = participantStatsByGiveaway[giveawayId];
     const joined = Math.max(s?.joined ?? 0, apiJoined);
     const eligible = s !== undefined ? s.eligible : joined;
-    return { joined, eligible };
+    return { joined, eligible, rejected: typeof s?.rejected === 'number' ? s.rejected : null };
   }
 
   function getParticipantCount(giveawayId: string): number {
@@ -375,7 +380,7 @@ export function useStreamerDashboard() {
     
     setIsCreating(true);
     try {
-      const createDto = buildCreateGiveawayDto(formData, defaultGiveawayTitle());
+      const createDto = buildCreateGiveawayDto(formData);
       const newGiveaway = await createGiveaway(createDto);
       await startGiveaway(newGiveaway.id);
       toast.success(t('toasts.giveawayCreated'));
@@ -398,14 +403,15 @@ export function useStreamerDashboard() {
     return true;
   };
 
-  const handleSelectWinner = async (giveawayId: string) => {
+  const handleSelectWinner = async (giveawayId: string, opts?: { quiet?: boolean }) => {
     if (!giveawayId) return false;
     if (getWonCount(giveawayId) >= getWinnersCount(giveawayId)) {
       return openExistingWinner(giveawayId);
     }
+    setSelectingGiveawayId(giveawayId);
     try {
       await selectWinnerGiveaway(giveawayId);
-      toast.success(t('toasts.winnerPicked'));
+      if (!opts?.quiet) toast.success(t('toasts.winnerPicked'));
       const winner = await fetchWinnersByGiveaway(giveawayId);
       if (winner) {
         lastOpenedWinnerIdRef.current = winner.id;
@@ -418,9 +424,20 @@ export function useStreamerDashboard() {
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, t('toasts.pickWinnerError')));
       return false;
+    } finally {
+      setSelectingGiveawayId((current) => (current === giveawayId ? null : current));
     }
   };
 
+  const promptEarlySelect = (giveawayId: string) => {
+    if (!giveawayId) return;
+    if (getWonCount(giveawayId) >= getWinnersCount(giveawayId)) {
+      openExistingWinner(giveawayId);
+      return;
+    }
+    setConfirmGiveawayId(giveawayId);
+    setShowSelectWinnerConfirm(true);
+  };
   const requestSelectWinner = (giveawayId: string) => {
     if (!giveawayId) return;
     if (getWonCount(giveawayId) >= getWinnersCount(giveawayId)) {
@@ -477,7 +494,7 @@ export function useStreamerDashboard() {
     setTimeout(() => {
       if (endingGiveawayIdRef.current === giveawayId) endingGiveawayIdRef.current = null;
     }, 3000);
-    setIsEnding(true);
+    setEndingGiveawayId(giveawayId);
     try {
       await endGiveaway(giveawayId);
       if (giveawayWinner?.giveawayId === giveawayId) {
@@ -498,18 +515,21 @@ export function useStreamerDashboard() {
         toast.error(msg || t('toasts.endError'));
       }
     } finally {
-      setIsEnding(false);
+      setEndingGiveawayId((current) => (current === giveawayId ? null : current));
     }
   };
 
   const handleRestart = async () => {
     const idToRestart = giveawayWinner?.giveawayId;
     if (!idToRestart) return;
+    const source = giveaways.find((g) => g.id === idToRestart);
     setIsRestarting(true);
     try {
       await endGiveaway(idToRestart);
       setShowWinnerModal(false);
-      const createDto = buildCreateGiveawayDto(formData, defaultGiveawayTitle());
+      const createDto = source
+        ? giveawayToCreateDto(source)
+        : buildCreateGiveawayDto(formData);
       const newGiveaway = await createGiveaway(createDto);
       await startGiveaway(newGiveaway.id);
       toast.success(t('toasts.giveawayRestarted'));
@@ -523,7 +543,7 @@ export function useStreamerDashboard() {
 
   const handleExtend = async (giveawayId: string, additionalMinutes: number) => {
     if (!giveawayId) return;
-    setIsExtending(true);
+    setExtendingGiveawayId(giveawayId);
     try {
       await extendGiveaway({ id: giveawayId, additionalMinutes });
       toast.success(t('toasts.giveawayExtended', { minutes: additionalMinutes }));
@@ -531,7 +551,7 @@ export function useStreamerDashboard() {
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, t('toasts.extendError')));
     } finally {
-      setIsExtending(false);
+      setExtendingGiveawayId((current) => (current === giveawayId ? null : current));
     }
   };
 
@@ -620,15 +640,22 @@ export function useStreamerDashboard() {
     }
   };
 
-  const handleReroll = async (id: string, reason: NonNullable<Winner['rerollReason']>) => {
+  /** pick: false — только снять победителя, нового стример выберет сам тем же способом */
+  const handleReroll = async (
+    id: string,
+    reason: NonNullable<Winner['rerollReason']>,
+    opts?: { pick?: boolean },
+  ): Promise<boolean> => {
     try {
-      await rerollWinner(id, reason);
+      await rerollWinner(id, reason, opts);
       toast.success(t('toasts.winnerRerolled'));
       void fetchWinners();
       const gid = giveawayWinner?.giveawayId;
       if (gid) void fetchWinnersByGiveaway(gid);
+      return true;
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, t('toasts.rerollError')));
+      return false;
     }
   };
 
@@ -700,8 +727,11 @@ export function useStreamerDashboard() {
     streamerFromGiveaway,
     streamerAvatarUrl,
     isRestarting,
-    isExtending,
-    isEnding,
+    selectingGiveawayId,
+    isExtending: extendingGiveawayId !== null,
+    isEnding: endingGiveawayId !== null,
+    extendingGiveawayId,
+    endingGiveawayId,
     isCreating,
     pageReady,
     winnersLoading,
@@ -722,6 +752,7 @@ export function useStreamerDashboard() {
     canCreateAnother,
     handleCreate,
     requestSelectWinner,
+    promptEarlySelect,
     selectWinner: handleSelectWinner,
     showSelectWinnerConfirm,
     handleConfirmSelectWinner,

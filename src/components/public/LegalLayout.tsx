@@ -32,9 +32,9 @@ export function LegalLayout({ updated, title, intro, sections, homeLabel }: Lega
       <main className="flex-1">
         <Container width="xl" className="py-12 sm:py-16">
           <div className="vl-rise max-w-3xl">
-            <span className="font-num text-[10px] uppercase tracking-[0.16em] text-shade">{updated}</span>
-            <h1 className="vl-display mt-4 text-[clamp(2.1rem,5vw,3.1rem)] font-semibold text-mist">{title}</h1>
-            <p className="mt-5 text-[15px] leading-[1.8] text-haze">{intro}</p>
+            <span className="text-xs text-shade">{updated}</span>
+            <h1 className="mt-2 font-sans text-2xl font-bold tracking-tight text-mist sm:text-3xl">{title}</h1>
+            <p className="mt-4 text-[15px] leading-[1.8] text-haze">{intro}</p>
           </div>
 
           <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-14">
@@ -66,11 +66,11 @@ export function LegalLayout({ updated, title, intro, sections, homeLabel }: Lega
                 <section
                   key={s.title}
                   id={slug(i)}
-                  className="scroll-mt-28 rounded-xl border border-mist/[0.06] bg-plum/70 p-6 sm:p-8"
+                  className="scroll-mt-28 rounded-2xl bg-[var(--hud-bg-solid)] p-6 sm:p-8"
                 >
                   <div className="flex items-baseline gap-4">
-                    <span className="font-num text-[13px] text-peach">{String(i + 1).padStart(2, '0')}</span>
-                    <h2 className="vl-display text-[1.25rem] font-semibold text-mist">{s.title}</h2>
+                    <span className="font-num text-sm font-semibold text-peach">{String(i + 1).padStart(2, '0')}</span>
+                    <h2 className="font-sans text-lg font-bold tracking-tight text-mist">{s.title}</h2>
                   </div>
                   <div className="mt-4 space-y-3 pl-0 text-[14.5px] leading-[1.8] text-haze sm:pl-9">{s.body}</div>
                 </section>

@@ -16,7 +16,11 @@ interface WinnersActions {
   fetchWinners: (streamerId?: string) => Promise<void>;
   fetchWinnersByGiveaway: (giveawayId: string) => Promise<Winner | null>;
   fetchWinner: (id: string) => Promise<void>;
-  rerollWinner: (id: string, reason: NonNullable<Winner['rerollReason']>) => Promise<Winner | null>;
+  rerollWinner: (
+    id: string,
+    reason: NonNullable<Winner['rerollReason']>,
+    opts?: { pick?: boolean },
+  ) => Promise<Winner | null>;
   blockWinner: (id: string) => Promise<Winner>;
   setCurrentWinner: (w: Winner | null) => void;
   setGiveawayWinner: (w: Winner | null) => void;
@@ -115,9 +119,9 @@ export const useWinnersStore = create<WinnersStore>((set) => ({
     });
   },
 
-  rerollWinner: async (id: string, reason: NonNullable<Winner['rerollReason']>) => {
+  rerollWinner: async (id: string, reason: NonNullable<Winner['rerollReason']>, opts?: { pick?: boolean }) => {
     try {
-      const winner = await winnersApi.reroll(id, reason);
+      const winner = await winnersApi.reroll(id, reason, opts);
       set((state) => {
         const marked = state.winners.map((row) =>
           row.id === id

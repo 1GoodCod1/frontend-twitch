@@ -8,25 +8,20 @@ import type { TwitchBadge } from './types';
 
 interface ChatBadgesProps {
   badges: TwitchBadge[];
+  /** «set/version» → url — настоящие значки Twitch (глобальные + канала) */
+  badgeMap?: Record<string, string>;
 }
 
-export const ChatBadges = memo(function ChatBadges({ badges }: ChatBadgesProps) {
+export const ChatBadges = memo(function ChatBadges({ badges, badgeMap }: ChatBadgesProps) {
   const { t } = useTranslation();
   const sorted = sortBadges(badges);
   return (
-    <span className="mr-0.5 inline-flex flex-wrap items-center gap-0.5 align-middle">
+    <span className="mr-1 inline-flex items-center gap-[3px] align-[-3px]">
       {sorted.map((b) => {
         const n = b.name.toLowerCase();
-        const key = `badges.${n}`;
-        const label = t(key, { defaultValue: twitchBadgeAbbrev(b.name) });
-        return (
-          <ChatBadgeItem
-            key={`${b.name}-${b.version}`}
-            b={b}
-            imageUrl={twitchGlobalBadgeImageUrl(b.name, b.version)}
-            label={label}
-          />
-        );
+        const label = t(`badges.${n}`, { defaultValue: twitchBadgeAbbrev(b.name) });
+        const url = badgeMap?.[`${n}/${b.version}`] ?? twitchGlobalBadgeImageUrl(b.name, b.version);
+        return <ChatBadgeItem key={`${b.name}-${b.version}`} b={b} imageUrl={url} label={label} />;
       })}
     </span>
   );

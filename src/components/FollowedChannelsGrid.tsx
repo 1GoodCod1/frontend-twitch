@@ -201,7 +201,7 @@ function ChannelFollowTile({
         href={`https://twitch.tv/${ch.channelLogin}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="relative block aspect-square w-full overflow-hidden bg-canvas/40"
+        className="relative block aspect-square w-full overflow-hidden bg-canvas/40 rounded-xl"
         title={t('followerGrid.openChannel')}
       >
         {hasImage ? (
@@ -251,7 +251,7 @@ function ChannelFollowTile({
         </div>
 
         {enriched?.isInstantFollow && enriched.gapFormatted && (
-          <span className="w-fit rounded bg-kick-soft px-1.5 py-0.5 font-num text-[10px] font-medium text-peach">+{enriched.gapFormatted}</span>
+          <span className="w-fit rounded-lg bg-kick-soft px-1.5 py-0.5 font-num text-[10px] font-medium text-peach">+{enriched.gapFormatted}</span>
         )}
 
         {isLive && (
@@ -500,9 +500,9 @@ export function FollowedChannelsGrid({
         <div className={GRID_CLASS}>
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
             <div key={i} className="overflow-hidden rounded-xl border border-line/50 bg-plum/40">
-              <div className="aspect-square animate-pulse bg-canvas/30" />
+              <div className="aspect-square animate-pulse bg-canvas/30 rounded-xl" />
               <div className="space-y-2 p-3">
-                <div className="mx-auto h-3 w-3/4 animate-pulse rounded bg-line/40" />
+                <div className="mx-auto h-3 w-3/4 animate-pulse rounded-lg bg-line/40" />
                 <div className="h-10 animate-pulse rounded-lg bg-line/30" />
               </div>
             </div>

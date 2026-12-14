@@ -39,7 +39,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const [participantCount, setParticipantCount] = useState(0);
   const [participantCountByGiveaway, setParticipantCountByGiveaway] = useState<Record<string, number>>({});
   const [participantStatsByGiveaway, setParticipantStatsByGiveaway] = useState<
-    Record<string, { joined: number; eligible: number }>
+    Record<string, { joined: number; eligible: number; rejected?: number }>
   >({});
 
   // === Сообщения чата (батчинг + дедупликация + sliding window) ===
@@ -107,7 +107,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       s.on('participants-joined-batch', () => {});
       s.on(
         'participant-count',
-        (data: { count?: number; eligible?: number; joined?: number; giveawayId?: string }) => {
+        (data: { count?: number; eligible?: number; joined?: number; rejected?: number; giveawayId?: string }) => {
           const eligibleVal =
             typeof data.eligible === 'number'
               ? data.eligible
@@ -120,7 +120,12 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             setParticipantCountByGiveaway((prev) => ({ ...prev, [gid]: eligibleVal }));
             setParticipantStatsByGiveaway((prev) => ({
               ...prev,
-              [gid]: { eligible: eligibleVal, joined: Math.max(joinedVal, eligibleVal) },
+              [gid]: {
+                eligible: eligibleVal,
+                joined: Math.max(joinedVal, eligibleVal),
+                // Старые события без поля rejected не сбрасывают уже известный счётчик
+                rejected: typeof data.rejected === 'number' ? data.rejected : prev[gid]?.rejected,
+              },
             }));
           } else {
             setParticipantCount(eligibleVal);

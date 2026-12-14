@@ -51,16 +51,16 @@ export default function SupportModal({ onClose }: SupportModalProps) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg overflow-hidden rounded-lg border border-mist/[0.08] bg-plum shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]"
+        className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-[var(--hud-bg-solid)] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
-          className="absolute right-5 top-5 z-10 grid h-9 w-9 place-items-center rounded-full bg-mist/[0.06] text-haze transition-colors hover:bg-mist/[0.12] hover:text-mist"
+          className="absolute right-5 top-5 z-10 grid h-9 w-9 place-items-center rounded-xl bg-[var(--hud-bg-3)] text-haze transition-colors hover:text-mist"
           aria-label={t('support.closeWindow')}
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -68,13 +68,15 @@ export default function SupportModal({ onClose }: SupportModalProps) {
           </svg>
         </button>
 
-        <div className="relative p-7 sm:p-9">
-          <h2 className="vl-display max-w-[80%] text-[1.6rem] font-semibold text-mist">{t('support.title')}</h2>
-          <p className="mt-4 text-sm leading-[1.8] text-haze">{t('support.intro')}</p>
+        <div className="relative p-6 font-sans sm:p-8">
+          <h2 className="max-w-[82%] text-xl font-bold tracking-tight text-mist sm:text-2xl">
+            {t('support.title')}
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-haze">{t('support.intro')}</p>
 
           {/* Сегменты вместо списка карточек */}
           <div
-            className="mt-7 grid gap-1 rounded-full border border-mist/[0.07] bg-veil/50 p-1"
+            className="mt-6 grid gap-1 rounded-xl bg-[var(--hud-bg-3)] p-1"
             style={{ gridTemplateColumns: `repeat(${SUPPORT_WALLETS.length}, minmax(0, 1fr))` }}
             role="tablist"
             aria-label={t('support.title')}
@@ -86,7 +88,7 @@ export default function SupportModal({ onClose }: SupportModalProps) {
                 role="tab"
                 aria-selected={i === activeIdx}
                 onClick={() => setActiveIdx(i)}
-                className={`truncate rounded-full px-3 py-2 text-[13px] font-medium transition-colors ${
+                className={`truncate rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors ${
                   i === activeIdx ? WALLET_TONES[i % WALLET_TONES.length].active : 'text-haze hover:text-mist'
                 }`}
               >
@@ -96,13 +98,13 @@ export default function SupportModal({ onClose }: SupportModalProps) {
           </div>
 
           {/* Один активный адрес */}
-          <div className={`mt-5 rounded-lg p-5 ${tone.soft}`}>
+          <div className="mt-4 rounded-xl bg-[var(--hud-bg-3)] p-4">
             <div className="flex items-center gap-2">
               <span className={`h-2 w-2 rounded-full ${tone.dot}`} aria-hidden />
-              <span className="font-num text-[10px] uppercase tracking-[0.14em] text-shade">{t(wallet.hintKey)}</span>
+              <span className="text-xs text-haze">{t(wallet.hintKey)}</span>
             </div>
 
-            <p className="mt-4 break-all font-num text-[13px] leading-relaxed text-mist">
+            <p className="mt-3 break-all font-mono text-[13px] leading-relaxed text-mist">
               <span className="sm:hidden">{truncateWalletAddress(wallet.address, 14, 12)}</span>
               <span className="hidden sm:inline">{wallet.address}</span>
             </p>
@@ -111,13 +113,13 @@ export default function SupportModal({ onClose }: SupportModalProps) {
           <button
             type="button"
             onClick={() => copy(wallet.address, wallet.label)}
-            className={`${btnPrimary} mt-4 w-full px-5 py-3.5`}
+            className={`${btnPrimary} mt-4 w-full rounded-xl px-5 py-3.5`}
           >
             {t('support.copyAddress')}
           </button>
 
-          <div className="mt-6 text-center">
-            <button onClick={onClose} className="text-sm text-shade transition-colors hover:text-mist">
+          <div className="mt-4 text-center">
+            <button onClick={onClose} className="text-xs font-medium text-shade transition-colors hover:text-mist">
               {t('support.closeWindow')}
             </button>
           </div>

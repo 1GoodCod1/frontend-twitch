@@ -1,22 +1,9 @@
 /**
- * Синтезатор звуковых эффектов для интерактивного аукциона (Web Audio API).
- * Не требует загрузки внешних mp3/wav файлов, работает мгновенно и без задержек.
+ * Звуки аукциона выключены: в интерфейсе остаётся только клик.
  */
 
-let audioCtx: AudioContext | null = null;
-
 function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (AudioContextClass) {
-      audioCtx = new AudioContextClass();
-    }
-  }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    void audioCtx.resume();
-  }
-  return audioCtx;
+  return null;
 }
 
 export const auctionSound = {

@@ -29,7 +29,7 @@ export function AuctionWinnerModal() {
       </div>
 
       {/* Карточка победы */}
-      <div className="vl-rise relative z-10 w-full max-w-lg overflow-hidden rounded-lg border border-peach/50 bg-plum p-7 text-center shadow-2xl ring-2 ring-peach/30 sm:p-9">
+      <div className="vl-rise relative z-10 w-full max-w-lg overflow-hidden rounded-2xl bg-[var(--hud-bg-solid)] p-7 text-center shadow-2xl ring-2 ring-peach/30 sm:p-9">
         {/* Верхняя светящаяся плашка */}
         <span className="inline-flex items-center gap-1.5 rounded-full bg-peach/20 px-3.5 py-1 font-num text-[11px] font-bold uppercase tracking-[0.18em] text-peach">
           <IconTrophy className="h-3.5 w-3.5" />
@@ -42,7 +42,7 @@ export function AuctionWinnerModal() {
         </h2>
 
         {/* Статистика победы */}
-        <div className="mt-6 flex items-center justify-center gap-6 rounded-lg border border-mist/[0.08] bg-dusk/70 p-4 font-num">
+        <div className="mt-6 flex items-center justify-center gap-6 rounded-lg bg-[var(--hud-bg-3)] p-4 font-num">
           <div>
             <span className="block text-[10px] uppercase tracking-[0.14em] text-shade">
               {t('auction.finalBid')}

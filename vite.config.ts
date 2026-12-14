@@ -21,7 +21,7 @@ function apiPreconnectPlugin(): Plugin {
 }
 
 function siteSeoPlugin(): Plugin {
-  const siteUrl = (process.env.VITE_PUBLIC_SITE_URL ?? 'https://strogo.tv').replace(/\/$/, '')
+  const siteUrl = (process.env.VITE_PUBLIC_SITE_URL ?? 'https://1mpstudio.xyz').replace(/\/$/, '')
   return {
     name: 'site-seo',
     closeBundle() {
@@ -31,6 +31,8 @@ function siteSeoPlugin(): Plugin {
       const urls: { path: string; changefreq: string; priority: string }[] = [
         { path: '/', changefreq: 'weekly', priority: '1.0' },
         { path: '/draw', changefreq: 'weekly', priority: '0.9' },
+        { path: '/leaderboard', changefreq: 'daily', priority: '0.8' },
+        { path: '/fairness/how', changefreq: 'monthly', priority: '0.7' },
         { path: '/search', changefreq: 'weekly', priority: '0.8' },
         { path: '/privacy', changefreq: 'monthly', priority: '0.6' },
         { path: '/terms', changefreq: 'monthly', priority: '0.6' },
@@ -78,8 +80,15 @@ const nestApiPrefixes = [
   '/winners',
   '/notes',
   '/deposits',
+  '/streamer-airdrop',
+  '/skin-drops',
+  '/sites',
   '/streamer-blocks',
+  '/streamer-assistant',
+  '/channel-bot',
   '/public',
+  // Только API зрителя: сама страница /fairness остаётся у фронта
+  '/fairness/viewer',
   '/participants',
   '/users',
   '/streamers',

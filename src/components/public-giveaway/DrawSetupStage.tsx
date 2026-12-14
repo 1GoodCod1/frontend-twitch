@@ -1,9 +1,8 @@
-import type { RefObject, SubmitEvent } from 'react';
+import { useState, type ReactNode, type RefObject, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EntryMode } from '../../types/public-giveaway';
 import { clampPublicWinnersCount } from '../../utils/publicGiveawayForm';
-import { DrumWheel } from './DrumWheel';
-import { BoltIcon } from './PublicGiveawayIcons';
+import { BoltIcon, TrophyIcon } from './PublicGiveawayIcons';
 import { btnPrimary } from './publicGiveawayUi';
 
 interface DrawSetupStageProps {
@@ -26,33 +25,51 @@ interface DrawSetupStageProps {
   honeypotRef?: RefObject<HTMLInputElement | null>;
 }
 
-const TIMER_PRESETS = ['', '1', '3', '5', '10'] as const;
-
-const inputBox =
-  'stv-field flex h-11 items-center gap-2 rounded-lg border border-line/80 bg-veil/70 px-4 transition-colors focus-within:border-kick';
-const inputEl = 'min-w-0 flex-1 bg-transparent font-ui text-base font-semibold text-mist outline-none placeholder:text-shade';
-const segWrap = 'grid gap-1 rounded-lg border border-line bg-veil p-1';
-const segBtn = (on: boolean) =>
-  `rounded-md px-3 py-2 text-[13px] font-semibold transition-colors ${
+/** Все поля одной высоты и одного вида */
+const field =
+  'flex h-12 items-center gap-2.5 rounded-xl bg-[var(--hud-bg-3)] px-3.5 ring-1 ring-transparent transition-shadow focus-within:ring-[color-mix(in_srgb,var(--color-kick)_55%,transparent)]';
+const fieldInput =
+  'min-w-0 flex-1 bg-transparent font-sans text-[15px] font-medium text-mist outline-none placeholder:text-shade';
+const squareBtn = 'grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--hud-bg-3)] transition-colors';
+const seg = (on: boolean) =>
+  `rounded-lg text-[13px] font-semibold transition-colors ${
     on ? 'bg-kick text-[var(--stv-on-accent)]' : 'text-haze hover:text-mist'
   }`;
 
-function Step({ n, label, htmlFor, children }: { n: string; label: string; htmlFor?: string; children: React.ReactNode }) {
+function TwitchGlyph({ className = 'h-4 w-4' }: { className?: string }) {
   return (
-    <div className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3.5 border-t border-line/70 px-5 py-3.5 sm:px-6">
-      <span className="grid h-7 w-7 place-items-center rounded-full border border-line bg-veil font-num text-[11px] font-bold text-peach">
-        {n}
+    <svg className={`${className} shrink-0 fill-current`} viewBox="0 0 24 24" aria-hidden>
+      <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z" />
+    </svg>
+  );
+}
+
+function ClockIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
+      <circle cx="12" cy="13" r="8" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4l2.5 2.5M9.5 2.5h5" />
+    </svg>
+  );
+}
+
+/** Строка настройки: значок и подпись слева, управление справа */
+function SettingRow({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-[3.5rem] items-center justify-between gap-3 py-2">
+      <span className="flex min-w-0 items-center gap-2.5 text-[14px] font-medium text-haze">
+        <span className="text-shade">{icon}</span>
+        {label}
       </span>
-      <div className="min-w-0">
-        <label htmlFor={htmlFor} className="mb-2 block font-num text-[10px] font-semibold uppercase tracking-[0.18em] text-shade">
-          {label}
-        </label>
-        {children}
-      </div>
+      <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
   );
 }
 
+/**
+ * Запуск публичного отбора — одна карточка по центру, без заголовков:
+ * канал → режим входа и слово → строки «Победители» и «Таймер» → старт.
+ */
 export function DrawSetupStage({
   channel,
   onChannelChange,
@@ -73,23 +90,21 @@ export function DrawSetupStage({
   honeypotRef,
 }: DrawSetupStageProps) {
   const { t } = useTranslation();
+  // Таймер переключателем: выключен = без лимита, включён = своё число минут
+  const [timerOn, setTimerOn] = useState(durationMin !== '');
+
+  const toggleTimer = () => {
+    const next = !timerOn;
+    setTimerOn(next);
+    if (!next) onDurationMinChange('');
+  };
 
   return (
-    <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-14">
-      {/* Вступление + барабан-превью */}
-      <div className="flex flex-col gap-6">
-        <h1 className="vl-display m-0 text-[clamp(2rem,3.8vw,3.25rem)] font-bold leading-[1.02] text-mist">
-          {t('publicGiveaway.setupTitle')} <span className="text-peach">{t('publicGiveaway.setupTitleAccent')}</span>
-        </h1>
-        <div className="hidden w-full max-w-[min(20rem,calc(100vh-22rem))] lg:block">
-          <DrumWheel count={0} rotation={0} spinning={false} timerFraction={null} preview>
-            <BoltIcon className="h-10 w-10 text-peach" />
-          </DrumWheel>
-        </div>
-      </div>
-
-      {/* Форма */}
-      <form onSubmit={onSubmit} className="stv-card relative overflow-hidden rounded-lg border border-line/80 bg-plum/90">
+    <div className="grid flex-1 place-items-center py-6 sm:py-10">
+      <form
+        onSubmit={onSubmit}
+        className="relative flex w-full max-w-[28rem] flex-col gap-2.5 rounded-[1.375rem] bg-[var(--hud-bg-solid)] p-4 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] sm:p-5"
+      >
         <input
           ref={honeypotRef}
           type="text"
@@ -101,134 +116,194 @@ export function DrawSetupStage({
           className="pointer-events-none absolute -left-[9999px] top-0 h-0 w-0 opacity-0"
         />
 
-        <h2 className="vl-display m-0 px-5 py-3.5 text-base font-semibold text-mist sm:px-6">{t('publicGiveaway.title')}</h2>
+        {/* Канал */}
+        <label className={field}>
+          <TwitchGlyph className="h-[18px] w-[18px] text-[#9146FF]" />
+          <input
+            id="pg-channel"
+            type="text"
+            value={channel}
+            onChange={(e) => onChannelChange(e.target.value)}
+            aria-label={t('publicGiveaway.channelLabel')}
+            className={fieldInput}
+            placeholder={t('publicGiveaway.channelPh')}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
 
-        <Step n="1" label={t('publicGiveaway.channelLabel')} htmlFor="pg-channel">
-          <div className={inputBox}>
-            <span className="font-mono text-base font-bold text-peach">@</span>
-            <input
-              id="pg-channel"
-              type="text"
-              value={channel}
-              onChange={(e) => onChannelChange(e.target.value)}
-              className={inputEl}
-              placeholder="strogo"
-              autoComplete="off"
-            />
-          </div>
-        </Step>
+        {/* Режим входа */}
+        <div
+          className="grid h-12 grid-cols-2 gap-1 rounded-xl bg-[var(--hud-bg-3)] p-1"
+          role="radiogroup"
+          aria-label={t('publicGiveaway.entryModeLabel')}
+        >
+          {(['keyword', 'any'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={entryMode === m}
+              onClick={() => onEntryModeChange(m)}
+              className={seg(entryMode === m)}
+            >
+              {t(m === 'keyword' ? 'publicGiveaway.entryModeKeyword' : 'publicGiveaway.entryModeAny')}
+            </button>
+          ))}
+        </div>
 
-        <Step n="2" label={t('publicGiveaway.entryModeLabel')}>
-          <div className={`${segWrap} grid-cols-2`}>
-            {(['keyword', 'any'] as const).map((m) => (
-              <button key={m} type="button" onClick={() => onEntryModeChange(m)} className={segBtn(entryMode === m)}>
-                {t(m === 'keyword' ? 'publicGiveaway.entryModeKeyword' : 'publicGiveaway.entryModeAny')}
-              </button>
-            ))}
-          </div>
-
-          {entryMode === 'keyword' ? (
-            <div className="mt-2.5 flex flex-col gap-2.5">
-              <div className={inputBox}>
+        {/* Слово (и второе — для двух колонок) */}
+        {entryMode === 'keyword' && (
+          <>
+            <div className="flex gap-2">
+              <label className={`${field} flex-1`}>
                 <span className="font-mono text-sm font-bold text-peach">#</span>
                 <input
                   type="text"
                   aria-label={doubleMode ? t('publicGiveaway.keyword1Label') : t('publicGiveaway.keywordLabel')}
                   value={keyword}
                   onChange={(e) => onKeywordChange(e.target.value)}
-                  className={`${inputEl} font-mono`}
+                  className={`${fieldInput} font-mono`}
                   placeholder={t('publicGiveaway.keywordPlaceholder')}
                 />
-              </div>
-              {doubleMode && (
-                <div className={`${inputBox} vl-rise`}>
-                  <span className="font-mono text-sm font-bold text-peach">#</span>
+              </label>
+              {!doubleMode && (
+                <button
+                  type="button"
+                  onClick={() => onDoubleModeChange(true)}
+                  title={t('publicGiveaway.doubleToggle')}
+                  aria-label={t('publicGiveaway.doubleToggle')}
+                  className={`${squareBtn} text-haze hover:text-mist`}
+                >
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                  >
+                    <path strokeLinecap="round" d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
+              )}
+            </div>
+            {doubleMode && (
+              <div className="vl-rise flex gap-2">
+                <label className={`${field} flex-1`}>
+                  <span className="font-mono text-sm font-bold text-lilac">#</span>
                   <input
                     type="text"
                     aria-label={t('publicGiveaway.keyword2Label')}
                     value={keyword2}
                     onChange={(e) => onKeyword2Change(e.target.value)}
-                    className={`${inputEl} font-mono`}
+                    className={`${fieldInput} font-mono`}
                     placeholder={t('publicGiveaway.keyword2Placeholder')}
+                    autoFocus
                   />
-                </div>
-              )}
-              <label className="flex cursor-pointer items-center gap-2.5 text-sm text-haze">
-                <input
-                  type="checkbox"
-                  checked={doubleMode}
-                  onChange={(e) => onDoubleModeChange(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--color-kick)]"
-                />
-                {t('publicGiveaway.doubleToggle')}
-              </label>
-            </div>
-          ) : null}
-        </Step>
-
-        <Step n="3" label={t('publicGiveaway.timerLabel')}>
-          <div className="flex flex-wrap items-center gap-2">
-            {TIMER_PRESETS.map((v) => (
-              <button
-                key={v || 'none'}
-                type="button"
-                onClick={() => onDurationMinChange(v)}
-                className={`h-10 min-w-[2.75rem] rounded-lg border px-3 font-num text-sm font-bold tabular-nums transition-colors ${
-                  durationMin === v
-                    ? 'border-kick bg-kick text-[var(--stv-on-accent)]'
-                    : 'border-line/80 bg-veil/70 text-haze hover:text-mist'
-                }`}
-              >
-                {v || '∞'}
-              </button>
-            ))}
-            <input
-              type="number"
-              min={0}
-              inputMode="numeric"
-              aria-label={t('publicGiveaway.timerLabel')}
-              placeholder="—"
-              value={TIMER_PRESETS.includes(durationMin as (typeof TIMER_PRESETS)[number]) ? '' : durationMin}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (v === '') return onDurationMinChange('');
-                const n = parseInt(v, 10);
-                onDurationMinChange(Number.isFinite(n) && n >= 0 ? String(n) : '');
-              }}
-              className="stv-field h-10 w-20 rounded-lg border border-line/80 bg-veil/70 px-3 text-center font-num text-sm font-bold text-mist outline-none focus:border-kick"
-            />
-          </div>
-        </Step>
-
-        <Step n="4" label={t('publicGiveaway.winnersLabel')}>
-          <div className={`${segWrap} max-w-[12rem] grid-cols-2`} role="radiogroup" aria-label={t('publicGiveaway.winnersLabel')}>
-            {[1, 2].map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={winnersCount === n}
-                onClick={() => onWinnersCountChange(clampPublicWinnersCount(n))}
-                className={`${segBtn(winnersCount === n)} font-num tabular-nums`}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-        </Step>
-
-        <div className="border-t border-line/70 px-5 py-4 sm:px-6">
-          <button type="submit" disabled={isStarting} className={`${btnPrimary} h-12 w-full px-6 text-base`}>
-            {isStarting ? (
-              '…'
-            ) : (
-              <>
-                <BoltIcon className="h-5 w-5" />
-                {t('publicGiveaway.startButton')}
-              </>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => onDoubleModeChange(false)}
+                  title={t('publicGiveaway.removeKeyword2')}
+                  aria-label={t('publicGiveaway.removeKeyword2')}
+                  className={`${squareBtn} text-shade hover:text-rose`}
+                >
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                  >
+                    <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              </div>
             )}
-          </button>
+          </>
+        )}
+
+        {/* Настройки строками */}
+        <div className="mt-1 divide-y divide-white/[0.05] border-y border-white/[0.05] px-1">
+          <SettingRow icon={<TrophyIcon className="h-4 w-4" />} label={t('publicGiveaway.winnersLabel')}>
+            <div
+              className="grid h-10 grid-cols-2 gap-1 rounded-xl bg-[var(--hud-bg-3)] p-1"
+              role="radiogroup"
+              aria-label={t('publicGiveaway.winnersLabel')}
+            >
+              {[1, 2].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={winnersCount === n}
+                  onClick={() => onWinnersCountChange(clampPublicWinnersCount(n))}
+                  className={`${seg(winnersCount === n)} w-10 font-num tabular-nums`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </SettingRow>
+
+          <SettingRow icon={<ClockIcon className="h-4 w-4" />} label={t('publicGiveaway.timerToggle')}>
+            {timerOn && (
+              <label className="vl-rise flex h-10 w-[5.5rem] items-center gap-1 rounded-xl bg-[var(--hud-bg-3)] px-3 ring-1 ring-transparent focus-within:ring-[color-mix(in_srgb,var(--color-kick)_55%,transparent)]">
+                <input
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  aria-label={t('publicGiveaway.timerLabel')}
+                  placeholder="5"
+                  value={durationMin}
+                  autoFocus
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === '') return onDurationMinChange('');
+                    const n = parseInt(v, 10);
+                    onDurationMinChange(Number.isFinite(n) && n > 0 ? String(n) : '');
+                  }}
+                  className="w-full min-w-0 bg-transparent text-right font-num text-[15px] font-bold text-mist outline-none placeholder:text-shade [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+                <span className="text-xs text-shade">{t('publicGiveaway.minShort')}</span>
+              </label>
+            )}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={timerOn}
+              aria-label={t('publicGiveaway.timerToggle')}
+              onClick={toggleTimer}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                timerOn ? 'bg-kick' : 'bg-white/[0.12]'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] duration-200 ${
+                  timerOn ? 'left-[1.375rem]' : 'left-0.5'
+                }`}
+                aria-hidden
+              />
+            </button>
+          </SettingRow>
         </div>
+
+        <button
+          type="submit"
+          disabled={isStarting}
+          className={`${btnPrimary} mt-1.5 h-12 w-full rounded-xl px-6 text-base`}
+        >
+          {isStarting ? (
+            '…'
+          ) : (
+            <>
+              <BoltIcon className="h-5 w-5" />
+              {t('publicGiveaway.startButton')}
+            </>
+          )}
+        </button>
       </form>
     </div>
   );

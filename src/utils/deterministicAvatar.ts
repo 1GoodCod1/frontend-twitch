@@ -12,6 +12,7 @@ export function avatarStyle(username: string): CSSProperties {
   return { background: `hsl(${hue} 62% ${light}%)` };
 }
 
-export function initialOf(username: string): string {
-  return (username.trim()[0] ?? '?').toUpperCase();
+export function initialOf(username?: string | null): string {
+  const safe = typeof username === 'string' ? username.trim() : '';
+  return (safe[0] ?? '?').toUpperCase();
 }

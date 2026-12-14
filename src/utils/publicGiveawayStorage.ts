@@ -6,12 +6,14 @@ export const PUBG_FORM_KEY = 'pubg-form';
 export const PUBG_DRAW_STYLE_KEY = 'pubg-draw-style';
 
 /** Как показать уже выбранного сервером победителя. На сам выбор не влияет. */
-export type PublicDrawStyle = 'countdown' | 'grid';
+export type PublicDrawStyle = 'countdown' | 'grid' | 'plinko' | 'case' | 'ticket' | 'lotto';
+
+const DRAW_STYLES: readonly PublicDrawStyle[] = ['countdown', 'grid', 'plinko', 'case', 'ticket', 'lotto'];
 
 export function loadDrawStyle(): PublicDrawStyle {
   try {
     const s = localStorage.getItem(PUBG_DRAW_STYLE_KEY);
-    if (s === 'grid' || s === 'countdown') return s;
+    if (s && (DRAW_STYLES as readonly string[]).includes(s)) return s as PublicDrawStyle;
     return 'countdown';
   } catch {
     return 'countdown';

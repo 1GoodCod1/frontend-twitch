@@ -16,19 +16,117 @@ export type AuctionViewMode = 'grid' | 'wheel';
 export type AuctionStatus = 'idle' | 'running' | 'paused' | 'finished';
 
 export const LOT_COLORS = [
-  '#FF9E80', // Peach
-  '#C084FC', // Lilac
-  '#6EE7B7', // Mint
-  '#38BDF8', // Sky
-  '#F472B6', // Rose
-  '#FBBF24', // Amber
-  '#34D399', // Emerald
-  '#818CF8', // Indigo
-  '#FB7185', // Coral
-  '#A78BFA', // Violet
-  '#2DD4BF', // Teal
-  '#FDE047', // Yellow
+  '#E06A45',
+  '#2F8F86',
+  '#D4923A',
+  '#5B6FD6',
+  '#D45B86',
+  '#3A86C8',
+  '#C46A32',
+  '#5C9A62',
+  '#9A62C0',
+  '#2A8FA0',
+  '#C47A58',
+  '#6E78B8',
 ];
+
+/** Прошлая палитра — чтобы уже сохранённые лоты получили новые цвета на тех же местах. */
+const PREVIOUS_LOT_COLORS = [
+  '#FF9E80',
+  '#C084FC',
+  '#6EE7B7',
+  '#38BDF8',
+  '#F472B6',
+  '#FBBF24',
+  '#34D399',
+  '#818CF8',
+  '#FB7185',
+  '#A78BFA',
+  '#2DD4BF',
+  '#FDE047',
+];
+
+function migrateLotColor(color: string, index: number): string {
+  const key = color.toLowerCase();
+  if (LOT_COLORS.some((c) => c.toLowerCase() === key)) return color;
+  const prev = PREVIOUS_LOT_COLORS.findIndex((c) => c.toLowerCase() === key);
+  if (prev >= 0) return LOT_COLORS[prev % LOT_COLORS.length];
+  return LOT_COLORS[index % LOT_COLORS.length];
+}
+
+/** Надёжный id лота (раньше 7 случайных символов) */
+function newLotId(): string {
+  try {
+    return crypto.randomUUID().slice(0, 12);
+  } catch {
+    return Math.random().toString(36).slice(2, 12);
+  }
+}
+
+function shuffleColors(colors: string[]): string[] {
+  const copy = [...colors];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/** Случайный свободный цвет. Когда палитра кончилась — снова случайный, но не как у предыдущего лота. */
+function pickColor(lots: AuctionLot[]): string {
+  const used = new Set(lots.map((lot) => lot.color.toLowerCase()));
+  let pool = LOT_COLORS.filter((color) => !used.has(color.toLowerCase()));
+  if (pool.length === 0) {
+    const last = lots[lots.length - 1]?.color.toLowerCase();
+    pool = LOT_COLORS.filter((color) => color.toLowerCase() !== last);
+  }
+  return pool[Math.floor(Math.random() * pool.length)] ?? LOT_COLORS[0];
+}
+
+/** Перемешанная колода на все лоты, чтобы одинаковые игры не шли одним цветом. */
+function dealRandomColors(count: number): string[] {
+  const dealt: string[] = [];
+  let bag = shuffleColors(LOT_COLORS);
+  while (dealt.length < count) {
+    if (bag.length === 0) bag = shuffleColors(LOT_COLORS);
+    let color = bag.pop() as string;
+    if (dealt.length > 0 && color === dealt[dealt.length - 1]) {
+      const other = bag.pop();
+      if (other) {
+        bag.push(color);
+        color = other;
+      }
+    }
+    dealt.push(color);
+  }
+  return dealt;
+}
+
+/**
+ * Строка массовой вставки → название и сумма.
+ * «Игра - 500», «Игра: 500», «Игра, 500», «Игра 500₽», «Игра 500».
+ * Год в конце («Cyberpunk 2077», «FIFA 2024») — часть названия, а не сумма.
+ */
+export function parseBulkLine(line: string): { title: string; amount: number } | null {
+  const raw = line.trim();
+  if (!raw) return null;
+  // Сумма: «500», «1 200» (пробел между тысячами), «99,5»
+  const AMT = String.raw`(\d{1,3}(?:[ \u00a0]\d{3})+|\d+(?:[.,]\d+)?)`;
+  const CUR = String.raw`(?:₽|р\.?|руб\.?|rub|\$|€|pts)`;
+  const num = (x: string) => Math.round(parseFloat(x.replace(/[ \u00a0]/g, '').replace(',', '.')));
+  // Явный разделитель: «Игра - 500», «Игра: 500», «Игра, 500»
+  const sep = raw.match(new RegExp(`^(.*?\\S)\\s*[-–—:;,=|\\t]\\s*${AMT}\\s*${CUR}?$`, 'i'));
+  if (sep) return { title: sep[1].trim(), amount: num(sep[2]) };
+  // С валютой: «Hades 500₽»
+  const withCur = raw.match(new RegExp(`^(.*?\\S)\\s+${AMT}\\s*${CUR}$`, 'i'));
+  if (withCur) return { title: withCur[1].trim(), amount: num(withCur[2]) };
+  // Просто через пробел: «Фильм 3 350». Одна цифра («Dota 2») и год («Cyberpunk 2077») — часть названия
+  const space = raw.match(/^(.*?\S)\s+(\d+)$/);
+  if (space && Number(space[2]) >= 10 && !/^(19|20)\d{2}$/.test(space[2])) {
+    return { title: space[1].trim(), amount: Number(space[2]) };
+  }
+  return { title: raw, amount: 0 };
+}
 
 const STORAGE_KEY = 'strogo-tv-auction-state-v3';
 const LEGACY_STORAGE_KEY = 'vibeloot-auction-state-v3';
@@ -88,6 +186,8 @@ interface AuctionState {
   addLotsBulk: (text: string) => number;
   addBid: (lotId: string, amount: number, bidder?: string) => void;
   removeLot: (lotId: string) => void;
+  /** Вернуть удалённые лоты (кнопка «Вернуть» в уведомлении) */
+  restoreLots: (lots: AuctionLot[]) => void;
   clearLots: () => void;
 
   // Timer
@@ -103,6 +203,8 @@ interface AuctionState {
   spinWheelWinner: () => AuctionLot | null;
   resetWinner: () => void;
 }
+
+let pendingColorSave = false;
 
 function loadInitialState() {
   try {
@@ -127,15 +229,36 @@ function loadInitialState() {
         }
       }
 
+      const storedLots: AuctionLot[] = Array.isArray(parsed.lots)
+        ? parsed.lots.map((lot: AuctionLot, index: number) => ({
+            ...lot,
+            color: typeof lot.color === 'string' ? migrateLotColor(lot.color, index) : LOT_COLORS[index % LOT_COLORS.length],
+          }))
+        : [];
+      if (!parsed.colorsRandomized && storedLots.length > 0) {
+        const dealt = dealRandomColors(storedLots.length);
+        storedLots.forEach((lot, index) => {
+          lot.color = dealt[index];
+        });
+        pendingColorSave = true;
+      }
+
       return {
         title: parsed.title || 'Аукцион',
         currency: parsed.currency || '₽',
-        lots: Array.isArray(parsed.lots) ? parsed.lots : [],
+        lots: storedLots,
         timerSeconds,
         initialTimerSeconds: initialTimer,
         timerEndTime,
         status,
-        winner: parsed.winner || null,
+        winner: parsed.winner
+          ? {
+              ...parsed.winner,
+              color:
+                storedLots.find((lot) => lot.id === parsed.winner.id)?.color ??
+                (typeof parsed.winner.color === 'string' ? migrateLotColor(parsed.winner.color, 0) : LOT_COLORS[0]),
+            }
+          : null,
         antiSnipe: parsed.antiSnipe ?? false,
         channel: parsed.channel || '',
         soundEnabled: parsed.soundEnabled ?? true,
@@ -194,6 +317,7 @@ function saveState(state: Partial<AuctionState>) {
       twitchEnabled: state.twitchEnabled,
       autoCreateLotsFromDonations: state.autoCreateLotsFromDonations,
       twitchPointsRate: state.twitchPointsRate,
+      colorsRandomized: true,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
@@ -202,6 +326,7 @@ function saveState(state: Partial<AuctionState>) {
 }
 
 const initial = loadInitialState();
+const seenDonationIds = new Set<string>();
 
 function parseDonationMessage(rawMsg: string, lots: AuctionLot[]): {
   matchedLot?: AuctionLot;
@@ -227,15 +352,24 @@ function parseDonationMessage(rawMsg: string, lots: AuctionLot[]): {
     }
   }
 
-  // 2. Поиск по существующим названиям лотов (нечувствительно к регистру)
+  // 2. Поиск по названиям лотов. Точное совпадение важнее; среди «сообщение содержит название» —
+  // самое длинное название («Dota 2» важнее «Dota»). Обратное (название содержит сообщение) —
+  // только для осмысленных сообщений от 4 символов: иначе «go» попадало в «Gothic».
   if (lots.length > 0) {
-    const matched = lots.find((l) => {
-      const lotTitle = l.title.toLowerCase().trim();
-      if (!lotTitle) return false;
-      return lower.includes(lotTitle) || (lotTitle.length >= 3 && lotTitle.includes(lower));
-    });
-    if (matched) {
-      return { matchedLot: matched, newLotTitle: '' };
+    const norm = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').trim();
+    const msg = norm(trimmed);
+    const exact = lots.find((l) => norm(l.title) === msg);
+    if (exact) return { matchedLot: exact, newLotTitle: '' };
+    const contained = lots
+      .filter((l) => {
+        const t = norm(l.title);
+        return t.length >= 2 && msg.includes(t);
+      })
+      .sort((a, b) => b.title.length - a.title.length)[0];
+    if (contained) return { matchedLot: contained, newLotTitle: '' };
+    if (msg.length >= 4) {
+      const partial = lots.filter((l) => norm(l.title).includes(msg));
+      if (partial.length === 1) return { matchedLot: partial[0], newLotTitle: '' };
     }
   }
 
@@ -333,6 +467,12 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
 
     const amount = Number(event.amount) || 0;
     if (amount <= 0 && event.source !== 'test') return;
+    // Повторная доставка того же доната (переподключение сокета) не должна задваивать ставку
+    if (event.id && seenDonationIds.has(event.id)) return;
+    if (event.id) {
+      seenDonationIds.add(event.id);
+      if (seenDonationIds.size > 500) seenDonationIds.delete(seenDonationIds.values().next().value as string);
+    }
 
     const { matchedLot, newLotTitle } = parseDonationMessage(event.message || '', lots);
 
@@ -357,8 +497,9 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
   },
 
   setTitle: (title) => {
-    set({ title });
-    saveState({ ...get(), title });
+    const clean = title.slice(0, 80);
+    set({ title: clean });
+    saveState({ ...get(), title: clean.trim() || 'Аукцион' });
   },
 
   setChannel: (channel) => {
@@ -381,12 +522,13 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
 
   addLot: (title, amount = 0, addedBy) => {
     const { lots, soundEnabled } = get();
-    const colorIndex = lots.length % LOT_COLORS.length;
+    const clean = title.trim().slice(0, 120);
+    if (!clean) return;
     const newLot: AuctionLot = {
-      id: Math.random().toString(36).substring(2, 9),
-      title: title.trim(),
-      amount: Math.max(0, Math.round(amount)),
-      color: LOT_COLORS[colorIndex],
+      id: newLotId(),
+      title: clean,
+      amount: Math.max(0, Math.round(Number(amount) || 0)),
+      color: pickColor(lots),
       addedBy,
       createdAt: Date.now(),
     };
@@ -416,19 +558,13 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
     const newLots: AuctionLot[] = [];
 
     lines.forEach((line) => {
-      const match = line.match(/^(.*?)(?:[\s,;:-]+(\d+(?:[.,]\d+)?))?$/);
-      if (!match) return;
-      const title = match[1]?.trim();
-      if (!title) return;
-      const amtStr = match[2]?.replace(',', '.');
-      const amount = amtStr ? Math.max(0, Math.round(parseFloat(amtStr))) : 0;
-      const colorIndex = (lots.length + count) % LOT_COLORS.length;
-
+      const parsed = parseBulkLine(line);
+      if (!parsed || !parsed.title) return;
       newLots.push({
-        id: Math.random().toString(36).substring(2, 9),
-        title,
-        amount,
-        color: LOT_COLORS[colorIndex],
+        id: newLotId(),
+        title: parsed.title.slice(0, 120),
+        amount: Math.max(0, parsed.amount || 0),
+        color: pickColor([...lots, ...newLots]),
         createdAt: Date.now() + count,
       });
       count++;
@@ -498,6 +634,14 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
     saveState({ ...get(), lots: nextLots, winner: nextWinner });
   },
 
+  restoreLots: (restored) => {
+    const { lots } = get();
+    const ids = new Set(lots.map((l) => l.id));
+    const nextLots = [...lots, ...restored.filter((l) => !ids.has(l.id))];
+    set({ lots: nextLots });
+    saveState({ ...get(), lots: nextLots });
+  },
+
   clearLots: () => {
     set({ lots: [], winner: null });
     saveState({ ...get(), lots: [], winner: null });
@@ -524,8 +668,10 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
     if (status === 'running') return;
     const currentTimer = timerSeconds <= 0 ? initialTimerSeconds : timerSeconds;
     const timerEndTime = Date.now() + currentTimer * 1000;
-    set({ status: 'running', timerSeconds: currentTimer, timerEndTime });
-    saveState({ ...get(), status: 'running', timerSeconds: currentTimer, timerEndTime });
+    // Новый раунд после завершённого — прошлый победитель больше не показывается
+    const winner = status === 'finished' ? null : get().winner;
+    set({ status: 'running', timerSeconds: currentTimer, timerEndTime, winner });
+    saveState({ ...get(), status: 'running', timerSeconds: currentTimer, timerEndTime, winner });
     if (soundEnabled) auctionSound.start();
   },
 
@@ -611,3 +757,8 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
     saveState({ ...get(), winner: null });
   },
 }));
+
+if (pendingColorSave) {
+  saveState(useAuctionStore.getState());
+  pendingColorSave = false;
+}

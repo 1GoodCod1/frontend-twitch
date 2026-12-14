@@ -1,9 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../store/authStore';
 import { useViewerAuthStore } from '../../store/viewerAuthStore';
 import { viewerAuthApi } from '../../api/viewerAuth.api';
+import { authApi } from '../../api/auth.api';
+import { resetRedirectFlag } from '../../api/axios';
+import { useGiveawaysStore } from '../../store/giveawaysStore';
+import { useWinnersStore } from '../../store/winnersStore';
 import { getTwitchAvatarUrl } from '../../utils/avatar';
 import { initialOf } from '../../utils/deterministicAvatar';
 import { btnTwitch } from '../../theme/publicUi';
@@ -29,6 +33,63 @@ function LogoutIcon({ className = 'h-4 w-4' }: { className?: string }) {
   );
 }
 
+/** Профиль в шапке: одна плашка — аватар, ник (на широком экране) и выход */
+function AccountPill({
+  to,
+  name,
+  avatar,
+  title,
+  dotClass,
+  onLogout,
+  logoutLabel,
+  busy = false,
+}: {
+  to: string;
+  name: string;
+  avatar?: string | null;
+  title: string;
+  dotClass: string;
+  onLogout: () => void;
+  logoutLabel: string;
+  busy?: boolean;
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-0.5">
+      <Link
+        to={to}
+        title={title}
+        aria-label={title}
+        className="group flex items-center gap-2 rounded-xl py-1 pl-1 pr-1.5 transition-colors hover:bg-white/[0.06] lg:pr-2.5"
+      >
+        <span className="relative block h-7 w-7 shrink-0">
+          {avatar ? (
+            <img src={getTwitchAvatarUrl(avatar, 70) || avatar} alt="" className="h-7 w-7 rounded-full object-cover" />
+          ) : (
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-kick-soft font-num text-xs font-bold text-peach">
+              {initialOf(name)}
+            </span>
+          )}
+          <span
+            className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--color-canvas)] ${dotClass}`}
+            aria-hidden
+          />
+        </span>
+        <span className="hidden max-w-[120px] truncate text-[13px] font-semibold text-mist lg:block">{name}</span>
+      </Link>
+      <button
+        type="button"
+        onClick={onLogout}
+        disabled={busy}
+        title={logoutLabel}
+        aria-label={logoutLabel}
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-shade transition-colors hover:bg-rose/10 hover:text-rose disabled:cursor-wait disabled:opacity-50"
+      >
+        <LogoutIcon className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
 export function PublicNavAuth() {
   const { t } = useTranslation();
   const streamer = useAuthStore((s) => s.user);
@@ -42,6 +103,32 @@ export function PublicNavAuth() {
   const viewerSessionChecked = useViewerAuthStore((s) => s.sessionChecked);
   const fetchViewerMe = useViewerAuthStore((s) => s.fetchMe);
   const logoutViewer = useViewerAuthStore((s) => s.logout);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  /**
+   * Выход из шапки: раньше для стримера чистилось только состояние в браузере — cookie оставалась,
+   * и после перезагрузки снова был вход. Теперь закрываем на сервере обе сессии (стример и зритель),
+   * иначе после выхода стримера сразу всплывал профиль зрителя.
+   */
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await Promise.allSettled([
+        isStreamerAuth ? authApi.logout() : Promise.resolve(),
+        logoutViewer(), // сам вызывает /auth/viewer/logout и чистит состояние
+      ]);
+    } finally {
+      logoutStreamer();
+      useGiveawaysStore.getState().reset();
+      useWinnersStore.getState().reset();
+      resetRedirectFlag();
+      setLoggingOut(false);
+    }
+    // Из личных кабинетов — на главную, на публичных страницах остаёмся
+    const path = window.location.pathname;
+    if (path.startsWith('/streamer') || path.startsWith('/viewer')) window.location.replace('/');
+  };
 
   // Инициализация проверки сессий если они еще не запускались
   useEffect(() => {
@@ -53,80 +140,38 @@ export function PublicNavAuth() {
     }
   }, [sessionChecked, viewerSessionChecked, fetchStreamerMe, fetchViewerMe]);
 
-  // 1. Если залогинен стример — чистые иконки аватарки и выхода
+  // 1. Стример
   if (isStreamerAuth && streamer) {
-    const name = streamer.displayName || streamer.twitchChannelName || streamer.twitchUsername || streamer.username || 'Стример';
+    const name =
+      streamer.displayName || streamer.twitchChannelName || streamer.twitchUsername || streamer.username || 'Стример';
     return (
-      <div className="flex items-center gap-2">
-        <Link
-          to="/streamer/dashboard"
-          className="group relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95"
-          title={`${name} — ${t('public.cabinet')}`}
-          aria-label={`${name} — ${t('public.cabinet')}`}
-        >
-          {streamer.profileImageUrl ? (
-            <img
-              src={getTwitchAvatarUrl(streamer.profileImageUrl, 70) || streamer.profileImageUrl}
-              alt={name}
-              className="h-8 w-8 rounded-full border border-line-soft object-cover transition-all group-hover:border-peach group-hover:ring-2 group-hover:ring-peach/30"
-            />
-          ) : (
-            <span className="grid h-8 w-8 place-items-center rounded-full border border-line-soft bg-elevated font-num text-xs font-bold text-peach transition-all group-hover:border-peach">
-              {initialOf(name)}
-            </span>
-          )}
-          {/* Индикатор статуса онлайн */}
-          <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-canvas bg-emerald-500" />
-        </Link>
-
-        <button
-          type="button"
-          onClick={logoutStreamer}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line-soft bg-elevated/70 text-shade transition-all hover:border-rose/50 hover:bg-rose/10 hover:text-rose active:scale-95"
-          title={t('layout.logout')}
-          aria-label={t('layout.logout')}
-        >
-          <LogoutIcon />
-        </button>
-      </div>
+      <AccountPill
+        to="/streamer/dashboard"
+        name={name}
+        avatar={streamer.profileImageUrl}
+        title={`${name} — ${t('public.cabinet')}`}
+        dotClass="bg-emerald-500"
+        onLogout={() => void handleLogout()}
+        logoutLabel={t('layout.logout')}
+        busy={loggingOut}
+      />
     );
   }
 
-  // 2. Если залогинен зритель — чистые иконки аватарки и выхода
+  // 2. Зритель
   if (isViewerAuth && viewer) {
     const name = viewer.twitchUsername || 'Зритель';
     return (
-      <div className="flex items-center gap-2">
-        <Link
-          to="/viewer/dashboard"
-          className="group relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95"
-          title={`${name} — ${t('welcome.viewerCabinetTitle')}`}
-          aria-label={`${name} — ${t('welcome.viewerCabinetTitle')}`}
-        >
-          {viewer.twitchAvatar ? (
-            <img
-              src={getTwitchAvatarUrl(viewer.twitchAvatar, 70) || viewer.twitchAvatar}
-              alt={name}
-              className="h-8 w-8 rounded-full border border-line-soft object-cover transition-all group-hover:border-lilac group-hover:ring-2 group-hover:ring-lilac/30"
-            />
-          ) : (
-            <span className="grid h-8 w-8 place-items-center rounded-full border border-line-soft bg-elevated font-num text-xs font-bold text-lilac transition-all group-hover:border-lilac">
-              {initialOf(name)}
-            </span>
-          )}
-          <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-canvas bg-lilac" />
-        </Link>
-
-        <button
-          type="button"
-          onClick={logoutViewer}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line-soft bg-elevated/70 text-shade transition-all hover:border-rose/50 hover:bg-rose/10 hover:text-rose active:scale-95"
-          title={t('layout.logout')}
-          aria-label={t('layout.logout')}
-        >
-          <LogoutIcon />
-        </button>
-      </div>
+      <AccountPill
+        to="/viewer/dashboard"
+        name={name}
+        avatar={viewer.twitchAvatar}
+        title={`${name} — ${t('welcome.viewerCabinetTitle')}`}
+        dotClass="bg-lilac"
+        onLogout={() => void handleLogout()}
+        logoutLabel={t('layout.logout')}
+        busy={loggingOut}
+      />
     );
   }
 
@@ -140,10 +185,13 @@ export function PublicNavAuth() {
     <button
       type="button"
       onClick={() => viewerAuthApi.login()}
-      className={`${btnTwitch} h-8 px-3.5 text-xs font-bold shadow-md shadow-[#9146FF]/20`}
+      className={`${btnTwitch} h-8 shrink-0 px-3 text-xs font-bold shadow-md shadow-[#9146FF]/20 sm:px-3.5`}
+      aria-label={t('public.loginTwitch')}
     >
       <TwitchGlyph />
-      <span>{t('public.loginTwitch')}</span>
+      {/* На телефоне коротко — длинная надпись раздвигала шапку шире экрана */}
+      <span className="lg:hidden">{t('public.loginShort')}</span>
+      <span className="hidden lg:inline">{t('public.loginTwitch')}</span>
     </button>
   );
 }

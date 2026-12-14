@@ -18,6 +18,11 @@ export const depositsApi = {
     return response.data;
   },
 
+  /** Все дела зрителя у стримера — история выводов в карточке победителя */
+  byViewer: async (twitchUserId: string, nick?: string): Promise<DepositCase[]> => {
+    const response = await api.get(`/deposits/viewer/${encodeURIComponent(twitchUserId)}`, { params: nick ? { nick } : undefined });
+    return Array.isArray(response.data) ? response.data : [];
+  },
   byWinner: async (winnerId: string): Promise<DepositCase | null> => {
     const response = await api.get(`/deposits/winner/${winnerId}`);
     return response.data ?? null;

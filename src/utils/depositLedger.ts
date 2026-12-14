@@ -109,6 +109,20 @@ export function formatMoney(amount: number, currency: DepositCurrency): string {
   return currency === 'RUB' ? `${formatted} ₽` : `$${formatted}`;
 }
 
+const DEPOSITS_CHANGED = 'strogo-deposits-changed';
+
+/** Правая колонка кабинета слушает это и обновляет деп/вывод без перезагрузки страницы. */
+export function notifyDepositsChanged(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(DEPOSITS_CHANGED));
+}
+
+export function subscribeDepositsChanged(onChange: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener(DEPOSITS_CHANGED, onChange);
+  return () => window.removeEventListener(DEPOSITS_CHANGED, onChange);
+}
+
 const USD_RUB_KEY = 'vl-deposit-usd-rub';
 
 export function loadUsdRubRate(): number | null {

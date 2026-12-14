@@ -1,6 +1,7 @@
+import type { TFunction } from 'i18next';
 export function giveawayOutcomeLabel(
   event: { status?: string; rerollReason?: string | null; wonAt?: string | Date },
-  t: (key: any, defaultVal?: any) => any,
+  t: TFunction,
 ): string {
   if (event.status === 'BLOCKED') return t('winnerModal.outcomeBlocked', 'Заблокирован');
   if (event.status === 'REROLLED') {

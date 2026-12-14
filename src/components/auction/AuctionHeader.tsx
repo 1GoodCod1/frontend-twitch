@@ -1,20 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuctionStore } from '../../store/auctionStore';
-import {
-  IconCheck,
-  IconPause,
-  IconPencil,
-  IconPlay,
-  IconReset,
-  IconShield,
-  IconVolumeOff,
-  IconVolumeOn,
-} from './auctionIcons';
+import { lotsWord } from './lotsWord';
+import { IconCheck, IconPause, IconPlay, IconReset, IconShield, IconVolumeOff, IconVolumeOn } from './auctionIcons';
 
-export function AuctionHeader() {
-  const { t } = useTranslation();
+const STATUS_DOT: Record<string, string> = {
+  running: 'bg-mint animate-pulse',
+  paused: 'bg-amber-400',
+  finished: 'bg-rose',
+  idle: 'bg-shade/50',
+};
+
+/**
+ * Верхняя полоса аукциона на всю ширину:
+ * название и статус · таймер с управлением · банк · действия (интеграции).
+ */
+export function AuctionHeader({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
+  const { t, i18n } = useTranslation();
   const timerSeconds = useAuctionStore((s) => s.timerSeconds);
   const status = useAuctionStore((s) => s.status);
   const antiSnipe = useAuctionStore((s) => s.antiSnipe);
@@ -77,189 +80,146 @@ export function AuctionHeader() {
     toast.success(`Время установлено: ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`);
   };
 
+  const statusText =
+    status === 'running'
+      ? t('auction.statusRunning')
+      : status === 'paused'
+        ? t('auction.statusPaused')
+        : status === 'finished'
+          ? t('auction.statusFinished')
+          : t('auction.statusIdle');
+
+  const trayBtn = 'grid h-9 place-items-center rounded-lg transition-colors active:scale-95';
+
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-mist/[0.08] bg-plum/65 p-5">
-      {/* Верхняя строка: Таймер слева + Банк справа */}
-      <div className="flex items-center justify-between gap-4">
-        {/* Таймер + Статус */}
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2">
-            {isEditingTime ? (
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={inputTime}
-                  onChange={(e) => setInputTime(e.target.value)}
-                  onBlur={handleSaveTime}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleSaveTime();
-                    if (e.key === 'Escape') setIsEditingTime(false);
-                  }}
-                  placeholder="05:00"
-                  autoFocus
-                  className="w-36 rounded-lg border border-peach/50 bg-dusk/90 px-3 py-1 font-num text-4xl font-black text-peach outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleSaveTime}
-                  className="rounded-xl bg-peach px-3 py-2 text-xs font-bold text-dusk hover:bg-peach/90 shadow-md shadow-peach/20"
-                >
-                  <IconCheck className="h-4 w-4" />
-                </button>
-              </div>
-            ) : (
-              <div
-                onClick={handleStartEditTime}
-                className="group flex items-baseline gap-2.5 cursor-pointer select-none rounded-xl py-0.5 transition-opacity hover:opacity-90"
-                title="Нажмите, чтобы ввести время вручную (например 10:00 или 15)"
-              >
-                <span
-                  className={`font-num text-[3.2rem] sm:text-[3.8rem] font-black leading-none tracking-tight ${
-                    isUrgent
-                      ? 'animate-pulse text-rose drop-shadow-[0_0_12px_rgba(251,113,133,0.5)]'
-                      : status === 'running'
-                      ? 'text-mist'
-                      : 'text-mist/90'
-                  }`}
-                >
-                  {formattedTime}
-                </span>
-                <span className="text-shade opacity-0 transition-opacity group-hover:opacity-100">
-                  <IconPencil />
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Индикатор статуса */}
-          <div className="mt-1 flex items-center gap-1.5 font-num text-[11px] font-bold uppercase tracking-wider">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                status === 'running'
-                  ? 'bg-mint animate-pulse'
-                  : status === 'paused'
-                  ? 'bg-amber-400'
-                  : status === 'finished'
-                  ? 'bg-rose'
-                  : 'bg-shade/40'
-              }`}
-            />
-            <span className="text-shade">
-              {status === 'running'
-                ? 'Идёт аукцион'
-                : status === 'paused'
-                ? 'На паузе'
-                : status === 'finished'
-                ? 'Завершён'
-                : 'Готов к старту'}
-            </span>
-          </div>
-        </div>
-
-        {/* Общий банк */}
-        <div className="flex flex-col items-end text-right">
-          <span className="font-num text-[10px] font-bold uppercase tracking-wider text-shade">
-            {t('auction.totalBank')}
-          </span>
-          <div className="mt-0.5 font-num text-2xl sm:text-3xl font-black text-peach tracking-tight drop-shadow-sm">
-            {totalBank.toLocaleString()}{' '}
-            <span className="text-sm font-bold text-peach/70">{currency}</span>
-          </div>
-          <span className="mt-0.5 rounded-md bg-dusk/60 px-2 py-0.5 font-num text-[10px] font-semibold text-shade">
-            {lots.length} лотов в игре
-          </span>
-        </div>
+    <section className="flex flex-col gap-3 rounded-2xl bg-[var(--hud-bg-solid)] px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:gap-5">
+      <div className="min-w-0 lg:w-56 xl:w-64">
+        {title}
+        <span className="mt-0.5 flex items-center gap-2 text-[12px] font-medium text-haze">
+          <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[status] ?? STATUS_DOT.idle}`} aria-hidden />
+          {statusText}
+        </span>
       </div>
 
-      {/* Нижняя панель: Кнопки управления временем + быстрые прибавки + звук */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-mist/[0.06] pt-3.5">
-        {/* Кнопка Старт/Пауза + Сброс */}
-        <div className="flex items-center gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        {isEditingTime ? (
+          <div className="flex items-center gap-1.5">
+            <input
+              type="text"
+              value={inputTime}
+              onChange={(e) => setInputTime(e.target.value)}
+              onBlur={handleSaveTime}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSaveTime();
+                if (e.key === 'Escape') setIsEditingTime(false);
+              }}
+              placeholder="05:00"
+              autoFocus
+              className="h-11 w-32 rounded-xl bg-[var(--hud-bg-3)] px-3 text-center font-num text-2xl font-black leading-none text-mist outline-none ring-1 ring-[var(--color-kick)]"
+            />
+            <button
+              type="button"
+              onClick={handleSaveTime}
+              className="grid h-11 w-11 place-items-center rounded-xl bg-kick text-[var(--stv-on-accent)]"
+            >
+              <IconCheck className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleStartEditTime}
+            className={`rounded-xl px-1 font-num text-[2.6rem] font-black leading-none tracking-tight tabular-nums transition-colors hover:text-peach sm:text-[2.85rem] ${
+              isUrgent ? 'text-rose' : 'text-mist'
+            }`}
+            title="Нажмите, чтобы ввести время (например 10:00 или 15)"
+          >
+            {formattedTime}
+          </button>
+        )}
+
+        <div className="flex h-11 items-center gap-0.5 rounded-xl bg-[var(--hud-bg-3)] p-1">
           {status === 'running' ? (
             <button
               type="button"
               onClick={pauseTimer}
-              className="flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/15 px-5 py-2.5 text-xs sm:text-sm font-bold text-amber-300 hover:bg-amber-400/25 active:scale-95 transition-all shadow-sm"
+              className="flex h-9 items-center gap-1.5 rounded-lg bg-white/[0.08] px-3 text-[13px] font-bold text-mist transition-colors hover:bg-white/[0.12] active:scale-95"
             >
               <IconPause className="h-3.5 w-3.5" />
-              <span>{t('auction.pause')}</span>
+              {t('auction.pause')}
             </button>
           ) : (
             <button
               type="button"
               onClick={startTimer}
-              className="vl-hover flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#22c55e] to-[#16a34a] px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-mint/25 hover:from-[#2ade74] hover:to-[#1ea750] hover:shadow-mint/40 active:scale-95 transition-all"
+              className="flex h-9 items-center gap-1.5 rounded-lg bg-kick px-3 text-[13px] font-bold text-[var(--stv-on-accent)] transition-colors active:scale-95"
             >
               <IconPlay className="h-3.5 w-3.5" />
-              <span>{status === 'paused' ? t('auction.resume') : t('auction.start')}</span>
+              {status === 'paused' ? t('auction.resume') : t('auction.start')}
             </button>
           )}
-
           <button
             type="button"
             onClick={resetTimer}
-            className="grid h-10 w-10 place-items-center rounded-lg border border-mist/[0.08] bg-dusk/70 text-shade hover:border-mist/20 hover:text-mist active:scale-95 transition-all"
+            className={`${trayBtn} w-9 text-haze hover:bg-white/[0.06] hover:text-mist`}
             title={t('auction.resetTimer')}
           >
             <IconReset />
           </button>
+          <span className="mx-1 h-5 w-px bg-white/10" aria-hidden />
+          {[
+            [30, '+30s'],
+            [60, '+1m'],
+            [300, '+5m'],
+          ].map(([sec, label]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => adjustTimer(sec as number)}
+              className="h-9 rounded-lg px-2.5 font-num text-[13px] font-bold text-haze transition-colors hover:bg-white/[0.06] hover:text-mist active:scale-95"
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        {/* Быстрые прибавки времени: группа кнопок */}
-        <div className="flex items-center rounded-lg border border-mist/[0.08] bg-dusk/70 p-1">
-          <button
-            type="button"
-            onClick={() => adjustTimer(30)}
-            className="rounded-xl px-2.5 py-1.5 font-num text-xs font-bold text-haze hover:bg-plum hover:text-mist active:scale-95 transition-all"
-          >
-            +30s
-          </button>
-          <button
-            type="button"
-            onClick={() => adjustTimer(60)}
-            className="rounded-xl px-2.5 py-1.5 font-num text-xs font-bold text-haze hover:bg-plum hover:text-mist active:scale-95 transition-all"
-          >
-            +1m
-          </button>
-          <button
-            type="button"
-            onClick={() => adjustTimer(300)}
-            className="rounded-xl px-2.5 py-1.5 font-num text-xs font-bold text-haze hover:bg-plum hover:text-mist active:scale-95 transition-all"
-          >
-            +5m
-          </button>
-        </div>
-
-        {/* Правая часть: Антиснайп и Звук */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex h-11 items-center gap-0.5 rounded-xl bg-[var(--hud-bg-3)] p-1">
           <button
             type="button"
             onClick={toggleAntiSnipe}
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 font-num text-xs font-bold transition-all active:scale-95 ${
-              antiSnipe
-                ? 'border-mint/40 bg-mint/10 text-mint shadow-sm shadow-mint/10'
-                : 'border-mist/[0.08] bg-dusk/70 text-shade hover:text-mist'
+            className={`flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-bold transition-colors active:scale-95 ${
+              antiSnipe ? 'bg-mint/15 text-mint' : 'text-shade hover:bg-white/[0.06] hover:text-mist'
             }`}
             title={t('auction.antiSnipeTooltip')}
           >
-            <IconShield className={antiSnipe ? 'text-mint' : 'text-shade'} />
-            <span>+30s</span>
+            <IconShield />
+            {t('auction.antiSnipe')}
           </button>
-
           <button
             type="button"
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className={`grid h-10 w-10 place-items-center rounded-2xl border transition-all active:scale-95 ${
-              soundEnabled
-                ? 'border-peach/30 bg-peach/10 text-peach'
-                : 'border-mist/[0.08] bg-dusk/70 text-shade hover:text-mist'
-            }`}
+            className={`${trayBtn} w-9 ${soundEnabled ? 'text-peach' : 'text-shade hover:bg-white/[0.06] hover:text-mist'}`}
             title={soundEnabled ? t('auction.soundOn') : t('auction.soundOff')}
           >
             {soundEnabled ? <IconVolumeOn /> : <IconVolumeOff />}
           </button>
         </div>
       </div>
-    </div>
+
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-shade">{t('auction.totalBank')}</span>
+        <div className="flex items-baseline gap-3">
+          <span className="font-num text-[1.85rem] font-black leading-none tracking-tight text-mist">
+            {totalBank.toLocaleString()}
+            <span className="ml-1.5 text-base font-bold text-peach">{currency}</span>
+          </span>
+          <span className="h-3.5 w-px translate-y-px bg-white/15" aria-hidden />
+          <span className="font-num text-sm font-semibold text-haze">
+            {lots.length} {lotsWord(lots.length, i18n.language)}
+          </span>
+        </div>
+        {actions}
+      </div>
+    </section>
   );
 }

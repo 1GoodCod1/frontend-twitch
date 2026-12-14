@@ -9,7 +9,9 @@ import { notesApi } from '../api/notes.api';
 import { UserAvatar } from './common/UserAvatar';
 import { WinnerStatusBadge } from './common/WinnerStatusBadge';
 import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
-import { glassNested, glassPanel, inputDashboardSm, btnQuiet } from './streamer-dashboard/dashboardUi';
+import { WinnerChannelFacts } from './streamer-dashboard/WinnerChannelFacts';
+import { containsTelegramCommand } from '../utils/telegramMask';
+import WinnerModalResponse from './streamer-dashboard/WinnerModalResponse';
 
 interface WinnerInfoModalProps {
   winner: Winner;
@@ -73,22 +75,20 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+      className="hud-backdrop z-50"
       onClick={onClose}
     >
       <div
-        className={`${glassPanel} relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden shadow-2xl shadow-black`}
+        className="hud-panel hud-modal flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-peach/60 to-transparent" />
-
         {/* Шапка модалки */}
-        <div className="flex shrink-0 items-center justify-between border-b border-mist/[0.08] px-6 py-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-haze">{t('winnerInfoModal.title')}</h3>
+        <div className="hud-head shrink-0 justify-between">
+          <h3 className="hud-title text-[16px]">{t('winnerInfoModal.title')}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-1.5 rounded-lg border border-mist/10 bg-mist/[0.04] px-2.5 py-1 text-xs font-medium text-mist transition-colors hover:border-mist/15 hover:bg-mist/[0.08]"
+            className="hud-close"
             aria-label={t('winnerInfoModal.closeAria')}
           >
             <svg className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -109,7 +109,7 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
               />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate text-lg font-semibold tracking-tight text-mist">{winner.twitchUsername}</p>
+                  <p className="hud-title truncate text-[22px]">{winner.twitchUsername}</p>
                   <a
                     href={`https://twitch.tv/${winner.twitchUsername}`}
                     target="_blank"
@@ -121,12 +121,12 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                   </a>
-                  <WinnerStatusBadge
+                  <WinnerStatusBadge className=""
                     status={winner.status}
                     rerollReason={winner.rerollReason}
                   />
                 </div>
-                <p className="text-xs text-shade">{t('winnerInfoModal.wonOn', { date: wonWhen })}</p>
+                <p className="mt-1 font-mono text-[11px] text-shade">{t('winnerInfoModal.wonOn', { date: wonWhen })}</p>
               </div>
             </div>
 
@@ -134,7 +134,7 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
               href={`/user/${winner.twitchUsername}#channels`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-peach/25 bg-peach/[0.08] px-3 py-1.5 text-xs font-medium text-peach transition-colors hover:bg-peach/15"
+              className="hud-btn hud-btn-ghost h-9 shrink-0 px-3 text-[12px]"
             >
               <span>{t('winnersHistory.subscriptionsBtn')}</span>
               <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -143,27 +143,31 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
             </a>
           </div>
 
+          <WinnerChannelFacts twitchUserId={winner.twitchUserId} hideTelegram={containsTelegramCommand(winner.responseMessage)} />
+
           <dl className="mt-5 space-y-2 text-sm">
-            <div className={`${glassNested} px-3.5 py-2.5`}>
-              <dt className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-shade">{t('winnerInfoModal.streamer')}</dt>
+            <div className={`hud-cell px-3.5 py-2.5`}>
+              <dt className="hud-label mb-1">{t('winnerInfoModal.streamer')}</dt>
               <dd className="font-medium text-mist">{winner.streamer?.twitchChannelName || winner.streamer?.twitchUsername || '—'}</dd>
             </div>
-            <div className={`${glassNested} px-3.5 py-2.5`}>
-              <dt className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-shade">{t('winnerInfoModal.entryMode')}</dt>
+            <div className={`hud-cell px-3.5 py-2.5`}>
+              <dt className="hud-label mb-1">{t('winnerInfoModal.entryMode')}</dt>
               <dd className="leading-relaxed text-mist">{participationText}</dd>
             </div>
             {winner.responseMessage && (
-              <div className={`${glassNested} px-3.5 py-2.5`}>
-                <dt className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-shade">{t('winnersHistory.responseMessage')}</dt>
-                <dd className="leading-relaxed text-mist italic">«{winner.responseMessage}»</dd>
+              <div className={`hud-cell px-3.5 py-2.5`}>
+                <dt className="hud-label mb-1">{t('winnersHistory.responseMessage')}</dt>
+                <dd className="leading-relaxed text-mist">
+                  <WinnerModalResponse winner={winner} />
+                </dd>
               </div>
             )}
           </dl>
 
           {/* Заметки */}
-          <div className="mt-5 border-t border-mist/[0.08] pt-4">
+          <div className="mt-5 border-t border-[var(--hud-line)] pt-4">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-shade">
+              <p className="hud-label">
                 {t('winnerInfoModal.notes')} ({notes.length})
               </p>
             </div>
@@ -171,7 +175,7 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
             {notesLoading ? (
               <p className="py-2 text-xs text-shade">{t('winnerInfoModal.notesLoading')}</p>
             ) : notes.length === 0 ? (
-              <p className="rounded-lg border border-mist/[0.06] bg-veil/40 px-3 py-2.5 text-xs text-shade">
+              <p className="hud-cell px-3 py-2.5 text-xs text-shade">
                 {t('winnerInfoModal.noNotes')}
               </p>
             ) : (
@@ -179,7 +183,7 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
                 {notes.map((n) => (
                   <li
                     key={n.id}
-                    className={`${glassNested} group flex items-start justify-between gap-2 px-3 py-2 text-xs leading-relaxed text-mist`}
+                    className={`hud-cell group flex items-start justify-between gap-2 px-3 py-2 text-xs leading-relaxed text-mist`}
                   >
                     <span className="flex-1 break-words">{n.note}</span>
                     <button
@@ -205,12 +209,12 @@ export default function WinnerInfoModal({ winner, onClose }: WinnerInfoModalProp
                 value={newNote}
                 onChange={(e) => setNewNote(e.target.value)}
                 placeholder="Добавить заметку о победителе…"
-                className={inputDashboardSm}
+                className="hud-input h-9 text-[13px]"
               />
               <button
                 type="submit"
                 disabled={savingNote || !newNote.trim()}
-                className={`${btnQuiet} shrink-0 px-3 py-1.5 text-xs`}
+                className="hud-btn h-9 shrink-0 px-4 text-[15px]"
               >
                 {savingNote ? '…' : '+'}
               </button>

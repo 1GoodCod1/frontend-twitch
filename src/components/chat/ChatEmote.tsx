@@ -10,7 +10,7 @@ export const ChatEmote = memo(function ChatEmote({ emoteId, name }: ChatEmotePro
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
-      <span className="rounded bg-veil px-0.5 text-mist" title={name}>
+      <span className="rounded-lg bg-veil px-0.5 text-mist" title={name}>
         {name}
       </span>
     );

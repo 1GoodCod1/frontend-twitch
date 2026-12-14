@@ -2,7 +2,8 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- API preconnect подставляется Vite только если VITE_API_URL — абсолютный https URL (prod). -->
@@ -10,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=JetBrains+Mono:wght@450;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Oswald:wght@500..700&family=JetBrains+Mono:wght@450;500&display=swap"
     />
     <link rel="preconnect" href="https://static-cdn.jtvnw.net" crossorigin />
     <link rel="dns-prefetch" href="//static-cdn.jtvnw.net" />
@@ -18,41 +19,21 @@
     <link rel="dns-prefetch" href="//id.twitch.tv" />
     <meta
       name="description"
-      content="STROGO TV — профессиональный инструмент для розыгрышей на Twitch. Панель стримера, статистика и честный выбор победителей."
+      content="1MP Studio — профессиональный инструмент для розыгрышей на Twitch. Панель стримера, статистика и честный выбор победителей."
     />
-    <meta name="theme-color" content="#1B1B1B" />
-    <meta property="og:site_name" content="STROGO TV" />
-    <meta property="og:title" content="STROGO TV" />
-    <title>STROGO TV</title>
+    <meta name="theme-color" content="#141517" />
+    <meta property="og:site_name" content="1MP Studio" />
+    <meta property="og:title" content="1MP Studio" />
+    <title>1MP Studio</title>
     <script>
       (function () {
         try {
-          var raw = localStorage.getItem('strogo-tv-appearance-v1');
-          var bgMap = {
-            classic: '#1B1B1B',
-            midnight: '#0F1117',
-            nord: '#191E28',
-            twilight: '#161724',
-            sage: '#111917',
-            espresso: '#171513',
-            onyx: '#0A0B0E',
-            daylight: '#F2F1EC',
-            obsidian: '#0A0B0E',
-            redline: '#171513',
-            tactical: '#111917',
-            carbon: '#0F1117',
-            crimson: '#171513',
-            cobalt: '#0F1117',
-            violet: '#161724',
-            emerald: '#111917',
-            gold: '#171513',
-            oled: '#0A0B0E'
-          };
+          var raw = localStorage.getItem('strogo-tv-appearance-v2');
+          var bgMap = { carbon: '#141517', graphite: '#121A24', black: '#0E0F11', slate: '#151C26', sand: '#1C1814', iris: '#17151E' };
           var p = raw ? JSON.parse(raw) : null;
-          var tid = p && bgMap[p.themeId] ? p.themeId : 'classic';
           var d = document.documentElement;
-          d.style.backgroundColor = bgMap[tid];
-          d.style.colorScheme = tid === 'daylight' ? 'light' : 'dark';
+          d.style.backgroundColor = bgMap[(p && p.blockColor) || 'carbon'] || bgMap.carbon;
+          d.style.colorScheme = 'dark';
         } catch (e) {}
       })();
     </script>

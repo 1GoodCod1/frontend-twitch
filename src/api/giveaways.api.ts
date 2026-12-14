@@ -38,12 +38,15 @@ export interface Giveaway {
   rules?: {
     id: string;
     followerDaysMin?: number;
+    followWithinDays?: number | null;
     accountAgeDaysMin?: number;
     subOnly: boolean;
     excludeVip: boolean;
     excludeMod: boolean;
+    neverWonOnly?: boolean;
     messagesMin?: number;
     watchtimeMinMinutes?: number;
+    cooldownHours?: number | null;
   };
   _count?: {
     participants: number;
@@ -59,7 +62,13 @@ export interface GiveawayRulesDto {
   subOnly?: boolean;
   excludeVip?: boolean;
   excludeMod?: boolean;
+  /** Только кто ни разу не выигрывал на этом канале */
+  neverWonOnly?: boolean;
   messagesMin?: number;
+  /** В чате не меньше N минут (от первого сообщения на стриме) */
+  watchtimeMin?: number;
+  /** Кулдаун победителя, часов */
+  cooldownHours?: number;
 }
 
 export interface CreateGiveawayDto {

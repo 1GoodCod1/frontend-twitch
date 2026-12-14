@@ -18,6 +18,8 @@ const SNAPSHOT_POLL_MS = 2000;
 export function usePublicGiveawaySocket(id: string | null) {
   const [participants, setParticipants] = useState<PublicParticipant[]>([]);
   const [count, setCount] = useState(0);
+  /** Сервер уже прислал счётчик — дальше верим только ему (победители из пула выбывают) */
+  const [hasCount, setHasCount] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [winners, setWinners] = useState<PublicGiveawayWinner[] | null>(null);
   const [drawState, setDrawState] = useState<PublicGiveawayDrawState | null>(null);
@@ -46,6 +48,7 @@ export function usePublicGiveawaySocket(id: string | null) {
     seenRef.current = new Set();
     setParticipants([]);
     setCount(0);
+    setHasCount(false);
     setWinners(null);
     setDrawState(null);
     setEnded(false);
@@ -77,7 +80,10 @@ export function usePublicGiveawaySocket(id: string | null) {
     }) => {
       if (d.id !== id) return;
       addParticipants(d.participants || []);
-      if (typeof d.count === 'number') setCount(d.count);
+      if (typeof d.count === 'number') {
+        setCount(d.count);
+        setHasCount(true);
+      }
       if (d.drawState) setDrawState(d.drawState);
       if (d.status === 'ended') setEnded(true);
     });
@@ -86,7 +92,10 @@ export function usePublicGiveawaySocket(id: string | null) {
       addParticipants(d.participants || []),
     );
     socket.on('participant-count', (d: { count: number }) => {
-      if (typeof d.count === 'number') setCount(d.count);
+      if (typeof d.count === 'number') {
+        setCount(d.count);
+        setHasCount(true);
+      }
     });
     socket.on('winner', (payload: PublicGiveawayDrawState) => {
       if (payload?.winners) setWinners(payload.winners);
@@ -112,7 +121,7 @@ export function usePublicGiveawaySocket(id: string | null) {
 
   return {
     participants,
-    count: Math.max(count, participants.length),
+    count: hasCount ? count : participants.length,
     isConnected,
     winners,
     drawState,

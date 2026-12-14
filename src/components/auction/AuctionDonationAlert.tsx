@@ -38,7 +38,7 @@ export function AuctionDonationAlert() {
     <div className="fixed bottom-6 right-6 z-50 flex max-w-sm flex-col gap-2">
       <div
         key={current.id}
-        className="vl-rise flex flex-col gap-2.5 rounded-xl border border-peach/40 bg-plum/95 p-4 shadow-2xl backdrop-blur-xl ring-1 ring-peach/20"
+        className="vl-rise flex flex-col gap-2.5 rounded-xl border border-peach/40 bg-[var(--hud-bg-3)] p-4 shadow-2xl backdrop-blur-xl ring-1 ring-peach/20"
       >
         <div className="flex items-start gap-3">
           <div className="shrink-0 pt-0.5 text-peach">
@@ -76,7 +76,7 @@ export function AuctionDonationAlert() {
 
         {/* Кнопка ручного добавления (отображается, только когда Авто-лоты ВЫКЛЮЧЕНЫ) */}
         {!autoCreateLots && (
-          <div className="flex items-center justify-end border-t border-mist/[0.06] pt-2">
+          <div className="flex items-center justify-end border-t border-white/[0.05] pt-2">
             <button
               type="button"
               onClick={handleManualAddLot}

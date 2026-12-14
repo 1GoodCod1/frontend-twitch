@@ -14,6 +14,8 @@ export interface ChatMessage {
   eligible?: boolean;
   rejectionReason?: string;
   alreadyParticipated?: boolean;
+  /** Не прошёл правила: причина по каждому розыгрышу (не зарегистрирован) */
+  rejections?: Array<{ giveawayId: string; reason: string }>;
   /** При едином чате — id розыгрыша, к которому относится сообщение */
   giveawayId?: string;
   /** Hex из Twitch IRC; если нет — нейтральный цвет ника. */
@@ -24,7 +26,8 @@ export interface ChatMessage {
   messageParts?: ChatMessagePart[];
 }
 
-export type GiveawayParticipantStats = { joined: number; eligible: number };
+/** rejected — писали, но не прошли правила / в чёрном списке (сервер считает каждого один раз) */
+export type GiveawayParticipantStats = { joined: number; eligible: number; rejected?: number };
 
 export interface SocketContextValue {
   socket: Socket | null;

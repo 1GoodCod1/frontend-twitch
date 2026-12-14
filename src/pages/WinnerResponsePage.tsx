@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { PublicBackdrop } from '../components/public/PublicChrome';
 import { StrogoLogo } from '../components/StrogoLogo';
 import { btnPrimary } from '../theme/publicUi';
+import { giveawayTitle } from '../utils/giveawayTitle';
 
 /**
  * Билет победителя: верхний корешок с призом и нижняя часть с формой,
@@ -17,8 +18,8 @@ function Ticket({ stub, children }: { stub: React.ReactNode; children: React.Rea
     <div className="vl relative flex min-h-screen items-center justify-center overflow-hidden p-4 sm:p-6">
       <PublicBackdrop />
       <div className="vl-rise relative z-10 w-full max-w-md">
-        <div className="relative overflow-hidden rounded-xl bg-plum shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] ring-1 ring-mist/[0.08]">
-          <div className="bg-peach/[0.09] px-7 py-7 sm:px-9">{stub}</div>
+        <div className="relative overflow-hidden rounded-2xl bg-[var(--hud-bg-solid)] shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)]">
+          <div className="rounded-t-2xl bg-[var(--hud-bg-3)] px-7 py-7 sm:px-9">{stub}</div>
 
           {/* Линия отрыва */}
           <div className="relative h-6">
@@ -113,7 +114,7 @@ const WinnerResponsePage = () => {
         }
       >
         <div className="py-6 text-center">
-          <h2 className="vl-display text-[1.6rem] font-semibold text-mist">{t('winnerResponse.successTitle')}</h2>
+          <h2 className="font-sans text-2xl font-bold text-mist">{t('winnerResponse.successTitle')}</h2>
           <p className="mt-3 text-sm leading-relaxed text-haze">{t('winnerResponse.successBody')}</p>
         </div>
       </Ticket>
@@ -126,16 +127,16 @@ const WinnerResponsePage = () => {
         <>
           <div className="flex items-center justify-between gap-4">
             <StrogoLogo to="/" size="sm" tone="soft" />
-            <span className="rounded-full bg-peach/20 px-3.5 py-1 font-num text-[10px] uppercase tracking-[0.14em] text-peach">
-              🏆 {t('winnerResponse.title')}
+            <span className="rounded-lg bg-kick-soft px-3 py-1 text-xs font-medium text-peach">
+              {t('winnerResponse.title')}
             </span>
           </div>
 
-          <p className="mt-6 font-num text-[10px] uppercase tracking-[0.16em] text-shade">
+          <p className="mt-6 text-xs text-haze">
             {t('winnerResponse.giveawayLabel')}
           </p>
-          <p className="vl-display mt-2 text-[1.5rem] font-semibold text-mist">{info.giveawayTitle}</p>
-          <p className="mt-1.5 font-num text-[12px] text-haze">@{info.twitchUsername}</p>
+          {giveawayTitle(info.giveawayTitle) && <p className="mt-1.5 font-sans text-xl font-bold text-mist">{giveawayTitle(info.giveawayTitle)}</p>}
+          <p className="mt-1.5 font-sans text-sm text-lilac">@{info.twitchUsername}</p>
         </>
       }
     >
@@ -146,7 +147,7 @@ const WinnerResponsePage = () => {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder={t('winnerResponse.placeholder')}
-          className="vl-ruled min-h-[140px] w-full resize-y rounded-2xl border border-mist/[0.07] bg-veil/60 px-4 py-3 text-[15px] text-mist outline-none transition-colors placeholder:text-shade focus:border-lilac/45"
+          className="min-h-[140px] w-full resize-y rounded-xl bg-[var(--hud-bg-3)] px-4 py-3 text-[15px] text-mist outline-none transition-colors placeholder:text-shade"
           maxLength={500}
           required
         />

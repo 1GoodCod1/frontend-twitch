@@ -120,7 +120,7 @@ export default function UserProfilePage() {
                   className="h-16 w-16 shrink-0 rounded-2xl bg-elevated object-cover ring-1 ring-line sm:h-20 sm:w-20"
                 />
                 <div className="min-w-0 flex-1">
-                  <h1 className="vl-display truncate text-2xl font-semibold text-mist sm:text-[2rem]">{userStats.displayName}</h1>
+                  <h1 className="truncate font-sans text-2xl font-bold text-mist sm:text-[2rem]">{userStats.displayName}</h1>
                   <p className="mt-1 font-mono text-sm text-shade">@{userStats.username}</p>
                 </div>
                 <div className="flex w-full items-center gap-2 sm:w-auto">
@@ -130,7 +130,7 @@ export default function UserProfilePage() {
                   >
                     {t('userProfile.participationHistory')}
                     {winCount > 0 && (
-                      <span className="rounded bg-kick/20 px-1.5 font-num text-xs tabular-nums">{winCount}</span>
+                      <span className="rounded-lg bg-kick/20 px-1.5 font-num text-xs tabular-nums">{winCount}</span>
                     )}
                   </Link>
                   <a
@@ -144,13 +144,26 @@ export default function UserProfilePage() {
                 </div>
               </div>
 
-              <dl className="grid grid-cols-2 gap-px border-t border-line/70 bg-line/70 sm:grid-cols-3 lg:grid-cols-6">
-                {board.map((cell) => (
-                  <div key={cell.label} className="bg-plum px-5 py-4 sm:px-7">
-                    <dt className="truncate font-num text-[10px] uppercase tracking-[0.14em] text-shade">{cell.label}</dt>
-                    <dd className={`vl-display mt-1.5 text-2xl font-semibold tabular-nums ${cell.color}`}>{cell.val}</dd>
-                  </div>
-                ))}
+              <dl className="grid grid-cols-2 gap-2 px-5 pb-5 sm:grid-cols-3 sm:px-7 sm:pb-6 lg:grid-cols-6">
+                {board.map((cell) => {
+                  const isEntries = cell.label === t('userProfile.statEntries');
+                  return (
+                    <div key={cell.label} className="rounded-xl bg-[var(--hud-bg-3)] px-4 py-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <dt className="truncate text-xs text-haze">{cell.label}</dt>
+                        {isEntries && (
+                          <Link
+                            to={`/user/${userStats.username}/history`}
+                            className="shrink-0 rounded-lg bg-[var(--hud-bg-solid)] px-2 py-0.5 text-[11px] font-medium text-peach transition-opacity hover:opacity-85"
+                          >
+                            Подробнее →
+                          </Link>
+                        )}
+                      </div>
+                      <dd className={`font-num mt-1.5 text-2xl font-bold tabular-nums ${cell.color}`}>{cell.val}</dd>
+                    </div>
+                  );
+                })}
               </dl>
             </section>
 

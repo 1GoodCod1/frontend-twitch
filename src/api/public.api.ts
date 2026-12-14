@@ -113,6 +113,19 @@ export const publicApi = {
     return publicFetch('/public/stats');
   },
 
+  /** Значки чата Twitch (глобальные + канала): «set/version» → url */
+  getChatBadges: async (channelId?: string): Promise<Record<string, string>> => {
+    const q = channelId && /^[0-9]{1,20}$/.test(channelId) ? `?channelId=${channelId}` : '';
+    return publicFetch(`/public/twitch/badges${q}`);
+  },
+
+  /** Аватарки по логинам (до 100): login в нижнем регистре → url */
+  getTwitchAvatars: async (logins: string[]): Promise<Record<string, string>> => {
+    const list = [...new Set(logins.map((l) => l.trim()).filter((l) => /^[a-zA-Z0-9_]{1,25}$/.test(l)))].slice(0, 100);
+    if (list.length === 0) return {};
+    return publicFetch(`/public/twitch/avatars?logins=${encodeURIComponent(list.join(','))}`);
+  },
+
   // Поиск пользователя Twitch по username
   findTwitchUser: async (username: string): Promise<TwitchUser> => {
     return publicFetch(`/public/twitch/user/${username}`);

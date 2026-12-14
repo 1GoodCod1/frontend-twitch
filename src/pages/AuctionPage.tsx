@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuctionStore } from '../store/auctionStore';
+import { useAuthStore } from '../store/authStore';
 import { daService } from '../services/donationAlertsService';
 import { Container, PublicNav, PublicPage } from '../components/public/PublicChrome';
 import { AuctionHeader } from '../components/auction/AuctionHeader';
@@ -9,13 +10,11 @@ import { AuctionControlBar } from '../components/auction/AuctionControlBar';
 import { AuctionLotsList } from '../components/auction/AuctionLotsList';
 import { AuctionWheel } from '../components/auction/AuctionWheel';
 import { AuctionBulkImportModal } from '../components/auction/AuctionBulkImportModal';
-import { AuctionWinnerModal } from '../components/auction/AuctionWinnerModal';
 import { AuctionIntegrationsModal } from '../components/auction/AuctionIntegrationsModal';
 import { AuctionDonationAlert } from '../components/auction/AuctionDonationAlert';
 import { api } from '../api/axios';
 import { PublicNavAuth } from '../components/public/PublicNavAuth';
-import { btnGhost } from '../theme/publicUi';
-import { IconCheck, IconChat, IconDonate, IconLink, IconPencil, IconPlus } from '../components/auction/auctionIcons';
+import { IconCheck, IconChat, IconDonate, IconPencil, IconPlus } from '../components/auction/auctionIcons';
 
 export default function AuctionPage() {
   const { t } = useTranslation();
@@ -33,10 +32,12 @@ export default function AuctionPage() {
   const setTwitchEnabled = useAuctionStore((s) => s.setTwitchEnabled);
   const autoCreateLots = useAuctionStore((s) => s.autoCreateLotsFromDonations);
   const setAutoCreateLots = useAuctionStore((s) => s.setAutoCreateLots);
+  const twitchReady = useAuthStore((s) => s.isAuthenticated);
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [showIntegrationsModal, setShowIntegrationsModal] = useState(false);
+  const [integrationTab, setIntegrationTab] = useState<'da' | 'twitch'>('da');
   const [searchQuery, setSearchQuery] = useState('');
   const handledCodeRef = useRef<string | null>(null);
 
@@ -48,8 +49,16 @@ export default function AuctionPage() {
       handledCodeRef.current = code;
       const redirectUri = window.location.origin + '/auction';
       window.history.replaceState(null, '', window.location.pathname);
+      // Вход должен быть начат с этой страницы (метка совпадает) — иначе чужой сайт мог подсунуть свой аккаунт
+      const expected = sessionStorage.getItem('da_oauth_state');
+      sessionStorage.removeItem('da_oauth_state');
+      if (!expected || params.get('state') !== expected) {
+        toast.error('Вход в DonationAlerts не подтверждён — начните подключение заново');
+        return;
+      }
 
-      api.post('/auth/donationalerts/token', { code, redirect_uri: redirectUri })
+      api
+        .post('/auth/donationalerts/token', { code, redirect_uri: redirectUri })
         .then((res) => {
           const token = res.data?.access_token;
           const socketToken = res.data?.socket_connection_token;
@@ -104,13 +113,30 @@ export default function AuctionPage() {
   }, [daToken, handleIncomingDonation]);
 
   useEffect(() => {
+    if (!daConnected && daEnabled) setDaEnabled(false);
+  }, [daConnected, daEnabled, setDaEnabled]);
+
+  useEffect(() => {
+    if (!twitchReady && twitchEnabled) setTwitchEnabled(false);
+  }, [twitchReady, twitchEnabled, setTwitchEnabled]);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+      // Пробел на кнопке/ссылке нажимает её — таймер не трогаем (раньше срабатывало и то и другое)
+      if (
+        ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName) ||
+        target.isContentEditable ||
+        target.closest('[role="dialog"], [role="switch"]')
+      ) {
+        if (e.key === 'Escape') {
+          setShowBulkModal(false);
+          setShowIntegrationsModal(false);
+        }
         return;
       }
 
-      if (e.code === 'Space') {
+      if (e.code === 'Space' && !showBulkModal && !showIntegrationsModal && !e.repeat) {
         e.preventDefault();
         if (status === 'running') {
           pauseTimer();
@@ -128,217 +154,218 @@ export default function AuctionPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [status, startTimer, pauseTimer]);
+  }, [status, startTimer, pauseTimer, showBulkModal, showIntegrationsModal]);
+
+  const openIntegration = (tab: 'da' | 'twitch') => {
+    setIntegrationTab(tab);
+    setShowIntegrationsModal(true);
+  };
+
+  const intake: {
+    key: string;
+    on: boolean;
+    set: (v: boolean) => void;
+    available: boolean;
+    icon: ReactNode;
+    label: string;
+    hint: string;
+    tone: string;
+    onLocked: () => void;
+  }[] = [
+    {
+      key: 'da',
+      on: daConnected && daEnabled,
+      set: setDaEnabled,
+      available: daConnected,
+      icon: <IconDonate className="h-4 w-4" />,
+      label: 'Донаты',
+      hint: daConnected ? 'Ставки из донатов' : 'Сначала подключите DonationAlerts',
+      tone: 'text-peach',
+      onLocked: () => openIntegration('da'),
+    },
+    {
+      key: 'tw',
+      on: twitchReady && twitchEnabled,
+      set: setTwitchEnabled,
+      available: twitchReady,
+      icon: <IconChat className="h-4 w-4" />,
+      label: 'Twitch',
+      hint: twitchReady ? 'Баллы канала и чат' : 'Сначала войдите через Twitch',
+      tone: 'text-lilac',
+      onLocked: () => openIntegration('twitch'),
+    },
+    {
+      key: 'auto',
+      on: autoCreateLots,
+      set: setAutoCreateLots,
+      available: true,
+      icon: <IconPlus className="h-4 w-4" />,
+      label: 'Авто-лоты',
+      hint: 'Новый лот из доната, если такого нет',
+      tone: 'text-mint',
+      onLocked: () => {},
+    },
+  ];
+
+  const titleNode = isEditingTitle ? (
+    <div className="flex w-full max-w-md items-center gap-2">
+      <input
+        type="text"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        autoFocus
+        onBlur={() => setIsEditingTitle(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') setIsEditingTitle(false);
+        }}
+        className="h-10 w-full rounded-xl bg-[var(--hud-bg-3)] px-3 text-lg font-bold text-mist outline-none ring-1 ring-[var(--color-kick)]"
+      />
+      <button
+        type="button"
+        onClick={() => setIsEditingTitle(false)}
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-kick text-[var(--stv-on-accent)]"
+      >
+        <IconCheck className="h-4 w-4" />
+      </button>
+    </div>
+  ) : (
+    <button
+      type="button"
+      onClick={() => setIsEditingTitle(true)}
+      className="group flex min-w-0 items-center gap-2 text-left"
+      title={t('auction.editTitle')}
+    >
+      <h1 className="m-0 truncate text-2xl font-black tracking-tight text-mist sm:text-[1.75rem]">{title}</h1>
+      <span className="shrink-0 text-shade opacity-0 transition-opacity group-hover:opacity-100">
+        <IconPencil />
+      </span>
+    </button>
+  );
 
   return (
     <PublicPage>
-      <PublicNav width="wide">
+      <PublicNav width="max">
         <PublicNavAuth />
       </PublicNav>
 
       <main className="flex-1">
-        <Container width="wide" className="py-5 sm:py-7">
-          {/* Сетка рабочей зоны: Слева Колесо и Таймер, Справа Список лотов со скроллом */}
-          <div className="vl-rise grid grid-cols-1 gap-6 lg:grid-cols-[440px_minmax(0,1fr)] xl:grid-cols-[480px_minmax(0,1fr)] lg:gap-7">
-            {/* Левая колонка: Пульт стримера и Колесо */}
-            <div className="flex flex-col gap-4">
-              {/* Заголовок аукциона */}
-              <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-                {isEditingTitle ? (
-                  <div className="flex items-center gap-2 w-full">
-                    <input
-                      type="text"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      autoFocus
-                      onBlur={() => setIsEditingTitle(false)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') setIsEditingTitle(false);
-                      }}
-                      className="w-full rounded-xl border border-peach/50 bg-plum px-3 py-1.5 text-base font-bold text-mist outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingTitle(false)}
-                      className="rounded-lg bg-peach px-2.5 py-1 text-xs font-bold text-dusk"
-                    >
-                      <IconCheck className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="group flex items-center gap-2">
-                    <h1 className="vl-display text-xl sm:text-2xl font-black text-mist">
-                      {title}
-                    </h1>
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingTitle(true)}
-                      className="rounded-lg p-1 text-shade opacity-0 transition-opacity hover:text-peach group-hover:opacity-100"
-                      title={t('auction.editTitle')}
-                    >
-                      <IconPencil />
-                    </button>
-                  </div>
-                )}
+        <Container width="max" className="flex flex-col gap-4 py-4 sm:py-5">
+          {/* 1. Полоса: название · таймер · банк · интеграции */}
+          <AuctionHeader title={titleNode} />
 
-                <button
-                  type="button"
-                  onClick={() => setShowIntegrationsModal(true)}
-                  className={`${btnGhost} inline-flex items-center gap-1.5 rounded-xl border-peach/30 px-3 py-1.5 text-xs sm:text-sm font-bold text-peach hover:border-peach/60 shadow-sm`}
-                >
-                  <IconLink className="h-3.5 w-3.5" />
-                  {t('auction.integrationsBtn')}
-                  <span
-                    className={`ml-2 inline-block h-2 w-2 rounded-full ${
-                      daConnected ? 'bg-mint animate-pulse' : 'bg-shade/40'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* Таймер и кнопки времени */}
-              <AuctionHeader />
-
-              {/* Колесо Фортуны */}
-              <AuctionWheel />
-
-              {/* Быстрые ползунки включения/выключения интеграций */}
-              <div className="flex flex-col gap-2.5 rounded-xl border border-mist/[0.08] bg-plum/65 p-4">
-                <div className="flex items-center justify-between px-1">
-                  <span className="font-num text-[11px] font-bold uppercase tracking-wider text-shade">
-                    Приём ставок
-                  </span>
-                  <span className="font-num text-[10px] text-shade">
-                    {[daEnabled && 'DA', twitchEnabled && 'Twitch', autoCreateLots && 'Авто-лоты'].filter(Boolean).join(' • ') || 'Отключено'}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                  {/* DonationAlerts Toggle Slider */}
-                  <div
-                    onClick={() => {
-                      const next = !daEnabled;
-                      setDaEnabled(next);
-                      toast(next ? 'Приём DonationAlerts включён' : 'Приём DonationAlerts выключен');
-                    }}
-                    className={`flex cursor-pointer select-none items-center justify-between gap-1 rounded-2xl border px-2.5 py-2 transition-all ${
-                      daEnabled
-                        ? 'border-peach/30 bg-peach/10 shadow-sm'
-                        : 'border-mist/[0.08] bg-dusk/60 opacity-60 hover:opacity-90'
-                    }`}
-                    title={daEnabled ? 'DonationAlerts включен (нажмите для выключения)' : 'DonationAlerts выключен (нажмите для включения)'}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <IconDonate className="h-3.5 w-3.5 text-peach/90" />
-                      <span className="font-num text-[11px] font-bold text-mist">Донаты</span>
-                    </div>
-                    <div
-                      className={`relative inline-flex h-3.5 w-6 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
-                        daEnabled ? 'bg-peach' : 'bg-mist/30'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-2.5 w-2.5 transform rounded-full shadow transition duration-200 ${
-                          daEnabled ? 'translate-x-2.5 bg-dusk' : 'translate-x-0 bg-mist'
-                        }`}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Twitch Points & Chat Toggle Slider */}
-                  <div
-                    onClick={() => {
-                      const next = !twitchEnabled;
-                      setTwitchEnabled(next);
-                      toast(next ? 'Приём Twitch включён' : 'Приём Twitch выключен');
-                    }}
-                    className={`flex cursor-pointer select-none items-center justify-between gap-1 rounded-2xl border px-2.5 py-2 transition-all ${
-                      twitchEnabled
-                        ? 'border-lilac/30 bg-lilac/10 shadow-sm'
-                        : 'border-mist/[0.08] bg-dusk/60 opacity-60 hover:opacity-90'
-                    }`}
-                    title={twitchEnabled ? 'Twitch баллы/чат включен (нажмите для выключения)' : 'Twitch выключен (нажмите для включения)'}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <IconChat className="h-3.5 w-3.5 text-lilac/90" />
-                      <span className="font-num text-[11px] font-bold text-mist">Twitch</span>
-                    </div>
-                    <div
-                      className={`relative inline-flex h-3.5 w-6 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
-                        twitchEnabled ? 'bg-lilac' : 'bg-mist/30'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-2.5 w-2.5 transform rounded-full shadow transition duration-200 ${
-                          twitchEnabled ? 'translate-x-2.5 bg-dusk' : 'translate-x-0 bg-mist'
-                        }`}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Auto-Create Lots Toggle Slider */}
-                  <div
-                    onClick={() => {
-                      const next = !autoCreateLots;
-                      setAutoCreateLots(next);
-                      toast(next ? 'Авто-создание лотов включено' : 'Авто-создание лотов выключено');
-                    }}
-                    className={`flex cursor-pointer select-none items-center justify-between gap-1 rounded-2xl border px-2.5 py-2 transition-all ${
-                      autoCreateLots
-                        ? 'border-mint/45 bg-mint/15 shadow-sm shadow-mint/10'
-                        : 'border-mist/[0.08] bg-dusk/60 opacity-60 hover:opacity-90'
-                    }`}
-                    title={autoCreateLots ? 'Авто-лоты включены (нажмите для выключения)' : 'Авто-лоты выключены (нажмите для включения)'}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <IconPlus className="h-3.5 w-3.5 text-mint" />
-                      <span className="font-num text-[11px] font-bold text-mist">Авто-лоты</span>
-                    </div>
-                    <div
-                      className={`relative inline-flex h-3.5 w-6 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
-                        autoCreateLots ? 'bg-mint' : 'bg-mist/30'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-2.5 w-2.5 transform rounded-full shadow transition duration-200 ${
-                          autoCreateLots ? 'translate-x-2.5 bg-[#0c2419]' : 'translate-x-0 bg-mist'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Нижняя сервисная строка */}
-              <div className="flex items-center justify-between px-2 text-xs text-shade">
-                <span>{t('auction.hotkeyTip')}</span>
-              </div>
-            </div>
-
-            {/* Правая колонка: Список лотов со скроллом */}
-            <div className="flex flex-col gap-3 rounded-xl border border-mist/[0.08] bg-plum/50 p-4 sm:p-5">
-              {/* Верхняя панель управления лотами */}
+          {/* 2. Рабочая зона: лоты на всю ширину слева, колесо справа */}
+          {/* Телефон: колесо → лоты → приём ставок; компьютер: лоты слева на всю высоту, справа колесо и приём */}
+          <div className="vl-rise grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_26rem] 2xl:grid-cols-[minmax(0,1fr)_30rem]">
+            <section className="order-2 flex h-full min-h-0 min-w-0 flex-col gap-3 rounded-2xl bg-[var(--hud-bg-solid)] p-3 sm:p-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
               <AuctionControlBar
                 onOpenBulk={() => setShowBulkModal(true)}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
               />
+              <AuctionLotsList searchQuery={searchQuery} />
+            </section>
 
-              {/* Скроллируемый список лотов */}
-              <div className="border-t border-mist/[0.06] pt-3">
-                <AuctionLotsList searchQuery={searchQuery} />
-              </div>
+            <div className="order-1 lg:col-start-2 lg:row-start-1">
+              <AuctionWheel />
             </div>
+
+            {/* Приём ставок */}
+            <aside className="order-3 lg:col-start-2 lg:row-start-2">
+              <div className="rounded-2xl bg-[var(--hud-bg-solid)] p-2">
+                <div className="px-3 pb-1 pt-2 text-[12px] font-semibold uppercase tracking-wider text-shade">
+                  Приём ставок
+                </div>
+                {intake.map((row) => (
+                  <button
+                    key={row.key}
+                    type="button"
+                    role="switch"
+                    aria-checked={row.available && row.on}
+                    aria-disabled={!row.available}
+                    onClick={() => {
+                      if (!row.available) {
+                        row.onLocked();
+                        return;
+                      }
+                      row.set(!row.on);
+                    }}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                      row.available ? 'hover:bg-white/[0.04]' : 'opacity-45'
+                    }`}
+                  >
+                    <span
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--hud-bg-3)] ${row.tone}`}
+                    >
+                      {row.icon}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold text-mist">{row.label}</span>
+                      <span className="block truncate text-xs text-shade">{row.hint}</span>
+                    </span>
+                    <span
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                        row.available && row.on ? 'bg-kick' : 'bg-white/[0.12]'
+                      }`}
+                      aria-hidden
+                    >
+                      <span
+                        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] duration-200 ${
+                          row.available && row.on ? 'left-[1.375rem]' : 'left-0.5'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-3 rounded-2xl bg-[var(--hud-bg-solid)] p-2">
+                <div className="px-3 pb-1 pt-2 text-[12px] font-semibold uppercase tracking-wider text-shade">
+                  Интеграции
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openIntegration('da')}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/[0.04]"
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--hud-bg-3)] text-peach">
+                    <IconDonate className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold text-mist">DonationAlerts</span>
+                    <span className="block truncate text-xs text-shade">
+                      {daConnected ? 'Подключено' : 'Не подключено'}
+                    </span>
+                  </span>
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${daConnected ? 'bg-mint' : 'bg-shade/50'}`} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openIntegration('twitch')}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/[0.04]"
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--hud-bg-3)] text-lilac">
+                    <IconChat className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold text-mist">Twitch</span>
+                    <span className="block truncate text-xs text-shade">
+                      {twitchReady ? 'Аккаунт подключён' : 'Нужен вход'}
+                    </span>
+                  </span>
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${twitchReady ? 'bg-mint' : 'bg-shade/50'}`} aria-hidden />
+                </button>
+              </div>
+            </aside>
           </div>
         </Container>
       </main>
 
       {/* Модалки */}
       {showBulkModal && <AuctionBulkImportModal onClose={() => setShowBulkModal(false)} />}
-      {showIntegrationsModal && <AuctionIntegrationsModal onClose={() => setShowIntegrationsModal(false)} />}
-      <AuctionWinnerModal />
+      {showIntegrationsModal && (
+        <AuctionIntegrationsModal initialTab={integrationTab} onClose={() => setShowIntegrationsModal(false)} />
+      )}
       <AuctionDonationAlert />
     </PublicPage>
   );
 }
-

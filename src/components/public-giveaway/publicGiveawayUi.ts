@@ -19,8 +19,8 @@ export {
   panelInset,
 } from '../../theme/publicUi';
 
-/** Иконка секции — в мягком пастельном кружке. */
-export const sectionHeadingIcon = 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-peach/15 text-peach';
+/** Иконка секции — в квадрате со срезанными углами. */
+export const sectionHeadingIcon = 'hud-cut-sm grid h-9 w-9 shrink-0 place-items-center bg-peach/15 text-peach';
 
 /** Заголовок секции. */
-export const sectionHeadingText = 'vl-display text-[1.2rem] font-semibold text-mist';
+export const sectionHeadingText = 'hud-title text-[1.2rem]';

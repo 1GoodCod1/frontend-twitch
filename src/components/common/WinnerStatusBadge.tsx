@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { WinnerStatus, type Winner } from '../../api/winners.api';
 
@@ -22,7 +23,7 @@ export interface StatusStyleMeta {
 export function getStatusStyleMeta(
   status: WinnerOutcomeStatus | undefined,
   rerollReason: WinnerRerollReason | undefined,
-  t: (key: any, defaultVal?: any) => any,
+  t: TFunction,
 ): StatusStyleMeta {
   if (status === WinnerStatus.BLOCKED || status === 'BLOCKED') {
     return {

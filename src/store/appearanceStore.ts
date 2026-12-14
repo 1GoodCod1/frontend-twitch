@@ -1,6 +1,17 @@
 import { create } from 'zustand';
-
-export const APPEARANCE_STORAGE_KEY = 'strogo-tv-appearance-v1';
+import {
+  isBackdropKind,
+  isCleanBackdropId,
+  isPatternBackdropId,
+  isSceneBackdropId,
+  type BackdropKind,
+  type CleanBackdropId,
+  type PatternBackdropId,
+  type SceneBackdropId,
+} from '../components/maps/backdrops';
+import { type Cs2MapId, isCs2MapId } from '../components/maps/cs2Maps';
+/** v2 — тема Carbon по умолчанию (2026-12-08): старые сохранённые цвета и фон сбрасываются один раз */
+export const APPEARANCE_STORAGE_KEY = 'strogo-tv-appearance-v2';
 
 export type ThemePresetId =
   | 'classic'
@@ -46,23 +57,24 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
   {
     id: 'classic',
     scheme: 'dark',
-    canvas: '#1B1B1B',
-    elevated: '#222222',
-    raised: '#2A2A2A',
-    line: '#383838',
-    lineSoft: '#2C2C2C',
-    ink: '#F4F6F8',
-    inkMuted: '#C2C2CA',
-    inkFaint: '#8E8E98',
+    // Сине-графитовая гамма HUD (как панели в index.css): единственная тема панели и сайта
+    canvas: '#121A24',
+    elevated: '#1A2431',
+    raised: '#223042',
+    line: '#30415A',
+    lineSoft: '#253448',
+    ink: '#F2F5F9',
+    inkMuted: '#B7C3D2',
+    inkFaint: '#7F8DA0',
     mint: '#22C55E',
     mintHover: '#16A34A',
     danger: '#FF5C77',
-    defaultAccent: '#FF8A33',
+    defaultAccent: '#4B7BFF',
     defaultSecondary: 'auto',
-    previewSecondary: '#F3B462',
+    previewSecondary: '#7DA0FF',
     plexusRgb: '255, 255, 255',
-    backdropCenter: '#1F1F1F',
-    backdropGlow: 'rgba(43, 26, 34, 0.35)',
+    backdropCenter: '#16202C',
+    backdropGlow: 'rgba(20, 40, 64, 0.35)',
     backdropGlowAlt: 'rgba(255, 138, 51, 0.06)',
   },
   {
@@ -215,6 +227,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
 ] as const;
 
 export const ACCENT_SWATCHES = [
+  { id: 'blue', color: '#4B7BFF' },
   { id: 'classic', color: '#FF8A33' },
   { id: 'amber', color: '#E5A449' },
   { id: 'mint', color: '#4ADE9A' },
@@ -225,6 +238,8 @@ export const ACCENT_SWATCHES = [
   { id: 'indigo', color: '#7C6AF2' },
   { id: 'ice', color: '#7DD3FC' },
   { id: 'pearl', color: '#CBD5E1' },
+  { id: 'red', color: '#FF4655' },
+  { id: 'gold', color: '#F5C542' },
 ] as const;
 
 export const SECONDARY_SWATCHES = [
@@ -237,6 +252,25 @@ export const SECONDARY_SWATCHES = [
   { id: 'indigo', value: '#A5B4FC' },
 ] as const;
 
+/** Палитры блоков HUD: панели, шапка, поля, линии. Акцент задаётся отдельно. */
+export const BLOCK_PALETTES = [
+  // Carbon — нейтральный графит без оттенка: ровный тёмный фон, сплошные блоки (по умолчанию)
+  { id: 'carbon', panel: [28, 29, 33], solid: '#1C1D21', head: [24, 25, 29], tint: [255, 255, 255], canvas: '#141517', raised: '#26272C', line: '#2E3035', lineSoft: '#232428', inkMuted: '#A4A6AD', inkFaint: '#74767D' },
+  { id: 'graphite', panel: [27, 37, 50], solid: '#1A2431', head: [20, 28, 39], tint: [150, 185, 225], canvas: '#121A24', raised: '#223042', line: '#30415A', lineSoft: '#253448', inkMuted: '#B7C3D2', inkFaint: '#7F8DA0' },
+  { id: 'black', panel: [21, 22, 25], solid: '#16171A', head: [14, 15, 17], tint: [200, 205, 215], canvas: '#0E0F11', raised: '#1F2125', line: '#33363C', lineSoft: '#26282D', inkMuted: '#BDC1C8', inkFaint: '#868B94' },
+  { id: 'slate', panel: [26, 36, 48], solid: '#1E2834', head: [24, 32, 42], tint: [176, 198, 220], canvas: '#151C26', raised: '#283444', line: '#3E5166', lineSoft: '#2C3C4E', inkMuted: '#C9D3DE', inkFaint: '#8E9CAF' },
+  { id: 'sand', panel: [38, 32, 26], solid: '#28231E', head: [34, 29, 24], tint: [216, 196, 168], canvas: '#1C1814', raised: '#342E28', line: '#514840', lineSoft: '#3C342E', inkMuted: '#D6CDC2', inkFaint: '#9C9286' },
+  { id: 'iris', panel: [34, 30, 46], solid: '#24202E', head: [30, 26, 40], tint: [198, 186, 224], canvas: '#17151E', raised: '#302B3C', line: '#4A445C', lineSoft: '#383246', inkMuted: '#D2CADC', inkFaint: '#988EAA' },
+] as const;
+
+export type BlockPaletteId = (typeof BLOCK_PALETTES)[number]['id'];
+
+function blockPaletteById(id: string) {
+  const legacy: Record<string, string> = { navy: 'slate', olive: 'sand', wine: 'iris' };
+  const mapped = legacy[id] ?? id;
+  return BLOCK_PALETTES.find((p) => p.id === mapped) ?? BLOCK_PALETTES[0];
+}
+
 export interface AppearancePrefs {
   themeId: ThemePresetId;
   accentColor: string;
@@ -248,48 +282,40 @@ export interface AppearancePrefs {
   buttonSize: ButtonSizeId;
   buttonCaps: boolean;
   fontStyle: FontStyleId;
+  mapId: Cs2MapId;
+  blockColor: BlockPaletteId;
+  backdropKind: BackdropKind;
+  patternId: PatternBackdropId;
+  cleanId: CleanBackdropId;
+  sceneId: SceneBackdropId;
 }
 
 export const DEFAULT_APPEARANCE: AppearancePrefs = {
   themeId: 'classic',
-  accentColor: '#FF8A33',
+  accentColor: '#4B7BFF',
   secondaryColor: 'auto',
-  surfaceStyle: 'standard',
-  glowLevel: 'normal',
-  buttonStyle: 'glow',
+  surfaceStyle: 'flat',
+  glowLevel: 'soft',
+  buttonStyle: 'solid',
   radius: 'modern',
   buttonSize: 'normal',
   buttonCaps: false,
   fontStyle: 'sans',
+  mapId: 'dust2',
+  blockColor: 'carbon',
+  backdropKind: 'clean',
+  patternId: 'aura',
+  cleanId: 'plain',
+  sceneId: 'night',
 };
 
-const VALID_THEME_IDS = new Set<string>(THEME_PRESETS.map((t) => t.id));
-const VALID_SURFACES = new Set<string>(['standard', 'glass', 'neon', 'flat']);
-const VALID_GLOWS = new Set<string>(['soft', 'normal', 'vivid']);
-const VALID_BTN_STYLES = new Set<string>(['glow', 'solid', 'outline', 'arcade']);
-const VALID_RADII = new Set<string>(['sharp', 'modern', 'pill']);
-const VALID_BTN_SIZES = new Set<string>(['compact', 'normal', 'large']);
-const VALID_FONTS = new Set<string>(['sans', 'mono']);
-
-const LEGACY_THEME_MAP: Record<string, ThemePresetId> = {
-  obsidian: 'onyx',
-  redline: 'espresso',
-  tactical: 'sage',
-  carbon: 'midnight',
-  crimson: 'espresso',
-  cobalt: 'midnight',
-  violet: 'twilight',
-  emerald: 'sage',
-  gold: 'espresso',
-  oled: 'onyx',
-};
 
 const RADIUS_MAPS: Record<
   RadiusPresetId,
   { xs: string; sm: string; md: string; lg: string; xl: string; '2xl': string; '3xl': string; btn: string }
 > = {
-  sharp: { xs: '1px', sm: '2px', md: '3px', lg: '4px', xl: '5px', '2xl': '6px', '3xl': '8px', btn: '3px' },
-  modern: { xs: '2px', sm: '4px', md: '6px', lg: '8px', xl: '10px', '2xl': '12px', '3xl': '14px', btn: '6px' },
+  sharp: { xs: '0px', sm: '0px', md: '1px', lg: '2px', xl: '2px', '2xl': '3px', '3xl': '4px', btn: '0px' },
+  modern: { xs: '4px', sm: '6px', md: '8px', lg: '12px', xl: '14px', '2xl': '16px', '3xl': '18px', btn: '12px' },
   pill: { xs: '4px', sm: '6px', md: '12px', lg: '16px', xl: '20px', '2xl': '24px', '3xl': '28px', btn: '9999px' },
 };
 
@@ -348,41 +374,19 @@ function loadSavedAppearance(): AppearancePrefs {
     const raw = window.localStorage.getItem(APPEARANCE_STORAGE_KEY);
     if (!raw) return DEFAULT_APPEARANCE;
     const parsed = JSON.parse(raw) as Partial<AppearancePrefs>;
-    const rawTheme = parsed.themeId ?? '';
-    const mappedTheme = LEGACY_THEME_MAP[rawTheme] ?? rawTheme;
-    const themeId = VALID_THEME_IDS.has(mappedTheme)
-      ? (mappedTheme as ThemePresetId)
-      : DEFAULT_APPEARANCE.themeId;
-    const preset = getPresetById(themeId);
-
-    const secondaryColor =
-      parsed.secondaryColor === 'auto'
-        ? 'auto'
-        : parsed.secondaryColor
-          ? normalizeHex(parsed.secondaryColor, preset.defaultSecondary)
-          : preset.defaultSecondary;
-
+    // В «Оформлении» остался только цвет: тема, кнопки, углы и шрифт больше не настраиваются,
+    // поэтому старые сохранённые значения этих полей игнорируем. Карта выбирается в шапке.
     return {
-      themeId,
-      accentColor: parsed.accentColor ? normalizeHex(parsed.accentColor, preset.defaultAccent) : preset.defaultAccent,
-      secondaryColor,
-      surfaceStyle: VALID_SURFACES.has(parsed.surfaceStyle ?? '')
-        ? (parsed.surfaceStyle as SurfaceStyleId)
-        : DEFAULT_APPEARANCE.surfaceStyle,
-      glowLevel: VALID_GLOWS.has(parsed.glowLevel ?? '')
-        ? (parsed.glowLevel as GlowLevelId)
-        : DEFAULT_APPEARANCE.glowLevel,
-      buttonStyle: VALID_BTN_STYLES.has(parsed.buttonStyle ?? '')
-        ? (parsed.buttonStyle as ButtonStyleId)
-        : DEFAULT_APPEARANCE.buttonStyle,
-      radius: VALID_RADII.has(parsed.radius ?? '') ? (parsed.radius as RadiusPresetId) : DEFAULT_APPEARANCE.radius,
-      buttonSize: VALID_BTN_SIZES.has(parsed.buttonSize ?? '')
-        ? (parsed.buttonSize as ButtonSizeId)
-        : DEFAULT_APPEARANCE.buttonSize,
-      buttonCaps: typeof parsed.buttonCaps === 'boolean' ? parsed.buttonCaps : DEFAULT_APPEARANCE.buttonCaps,
-      fontStyle: VALID_FONTS.has(parsed.fontStyle ?? '')
-        ? (parsed.fontStyle as FontStyleId)
-        : DEFAULT_APPEARANCE.fontStyle,
+      ...DEFAULT_APPEARANCE,
+      accentColor: parsed.accentColor
+        ? normalizeHex(parsed.accentColor, DEFAULT_APPEARANCE.accentColor)
+        : DEFAULT_APPEARANCE.accentColor,
+      mapId: parsed.mapId && isCs2MapId(parsed.mapId) ? parsed.mapId : DEFAULT_APPEARANCE.mapId,
+      blockColor: blockPaletteById(parsed.blockColor ?? DEFAULT_APPEARANCE.blockColor).id,
+      backdropKind: parsed.backdropKind && isBackdropKind(parsed.backdropKind) ? parsed.backdropKind : DEFAULT_APPEARANCE.backdropKind,
+      patternId: parsed.patternId && isPatternBackdropId(parsed.patternId) ? parsed.patternId : DEFAULT_APPEARANCE.patternId,
+      cleanId: parsed.cleanId && isCleanBackdropId(parsed.cleanId) ? parsed.cleanId : DEFAULT_APPEARANCE.cleanId,
+      sceneId: parsed.sceneId && isSceneBackdropId(parsed.sceneId) ? parsed.sceneId : DEFAULT_APPEARANCE.sceneId,
     };
   } catch {
     return DEFAULT_APPEARANCE;
@@ -439,6 +443,7 @@ export function applyAppearanceToDom(prefs: AppearancePrefs): void {
   root.dataset.stvBtnSize = prefs.buttonSize;
   root.dataset.stvCaps = prefs.buttonCaps ? 'on' : 'off';
   root.dataset.stvFont = prefs.fontStyle;
+  root.dataset.stvMap = prefs.mapId;
   root.style.colorScheme = theme.scheme;
 
   const fontStack =
@@ -503,13 +508,42 @@ export function applyAppearanceToDom(prefs: AppearancePrefs): void {
     '--stv-btn-radius': radii.btn,
   };
 
+  // Палитра блоков перекрывает поверхности темы и HUD-переменные из index.css
+  const block = blockPaletteById(prefs.blockColor);
+  const tint = block.tint.join(', ');
+  const canvasRgb = hexToRgb(block.canvas).join(', ');
+  Object.assign(vars, {
+    '--color-canvas': block.canvas,
+    '--color-dusk': block.canvas,
+    '--color-elevated': block.solid,
+    '--color-plum': block.solid,
+    '--color-raised': block.raised,
+    '--color-veil': block.raised,
+    '--color-line': block.line,
+    '--color-line-soft': block.lineSoft,
+    '--color-ink-muted': block.inkMuted,
+    '--color-haze': block.inkMuted,
+    '--color-ink-faint': block.inkFaint,
+    '--color-shade': block.inkFaint,
+    '--hud-bg': `rgba(${block.panel.join(', ')}, 0.84)`,
+    '--hud-bg-solid': block.solid,
+    '--hud-bg-head': `rgba(${block.head.join(', ')}, 0.92)`,
+    '--hud-bg-2': `rgba(${tint}, 0.055)`,
+    '--hud-bg-3': `rgba(${tint}, 0.1)`,
+    '--hud-field': `rgba(${canvasRgb}, 0.5)`,
+    '--hud-line': `rgba(${tint}, 0.13)`,
+    '--hud-line-strong': `rgba(${tint}, 0.28)`,
+    '--hud-shade-rgb': canvasRgb,
+  });
+  root.dataset.stvBlock = block.id;
+
   for (const [key, val] of Object.entries(vars)) {
     root.style.setProperty(key, val);
   }
 
   const metaThemeColor = document.querySelector('meta[name="theme-color"]');
   if (metaThemeColor) {
-    metaThemeColor.setAttribute('content', theme.canvas);
+    metaThemeColor.setAttribute('content', block.canvas);
   }
 }
 
@@ -533,6 +567,13 @@ interface AppearanceStore extends AppearancePrefs {
   setButtonSize: (buttonSize: ButtonSizeId) => void;
   setButtonCaps: (buttonCaps: boolean) => void;
   setFontStyle: (fontStyle: FontStyleId) => void;
+  setMapId: (mapId: Cs2MapId) => void;
+  setBlockColor: (blockColor: BlockPaletteId) => void;
+  chooseBackdrop: (
+    patch: Partial<
+      Pick<AppearancePrefs, 'backdropKind' | 'patternId' | 'cleanId' | 'sceneId' | 'mapId'>
+    >,
+  ) => void;
   resetAppearance: () => void;
 }
 
@@ -556,6 +597,12 @@ function extractPrefs(s: AppearanceStore): AppearancePrefs {
     buttonSize: s.buttonSize,
     buttonCaps: s.buttonCaps,
     fontStyle: s.fontStyle,
+    mapId: s.mapId,
+    blockColor: s.blockColor,
+    backdropKind: s.backdropKind,
+    patternId: s.patternId,
+    cleanId: s.cleanId,
+    sceneId: s.sceneId,
   };
 }
 
@@ -606,6 +653,15 @@ export const useAppearanceStore = create<AppearanceStore>((set, get) => ({
   },
   setFontStyle: (fontStyle) => {
     set(commitPrefs({ ...extractPrefs(get()), fontStyle }));
+  },
+  setMapId: (mapId) => {
+    set(commitPrefs({ ...extractPrefs(get()), mapId, backdropKind: 'map' }));
+  },
+  chooseBackdrop: (patch) => {
+    set(commitPrefs({ ...extractPrefs(get()), ...patch }));
+  },
+  setBlockColor: (blockColor) => {
+    set(commitPrefs({ ...extractPrefs(get()), blockColor }));
   },
   resetAppearance: () => {
     set(commitPrefs(DEFAULT_APPEARANCE));

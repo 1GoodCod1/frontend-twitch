@@ -45,9 +45,13 @@ export interface PublicGiveawayFairnessRollBrief {
 
 export interface PublicGiveawayDrawState {
   winners: PublicGiveawayWinner[];
+  /** Только в ответе на розыгрыш владельцу: ники других участников для анимации Plinko */
+  sample?: string[];
   wonAt: number;
   responseMessage: string | null;
   respondedAt: number | null;
+  /** Ответ каждого победителя отдельно: ключ — twitchUserId (или ник в нижнем регистре) */
+  responses?: Record<string, { message: string; respondedAt: number }>;
   stats?: {
     messages: number;
     duplicates: number;
@@ -106,12 +110,17 @@ export const publicGiveawayApi = {
   get(id: string): Promise<PublicGiveawayView> {
     return request(`/public/quick/${id}`);
   },
-  draw(id: string, ownerToken: string, opts?: { count?: number }): Promise<PublicGiveawayDrawState> {
+  draw(
+    id: string,
+    ownerToken: string,
+    opts?: { count?: number; reroll?: boolean },
+  ): Promise<PublicGiveawayDrawState> {
     return request(`/public/quick/${id}/draw`, {
       method: 'POST',
       body: JSON.stringify({
         ownerToken,
         ...(opts?.count ? { count: opts.count } : {}),
+        ...(opts?.reroll ? { reroll: true } : {}),
       }),
     });
   },

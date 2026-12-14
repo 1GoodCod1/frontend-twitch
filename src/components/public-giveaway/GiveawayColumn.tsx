@@ -1,4 +1,5 @@
 import { useMemo, useState, useCallback, useEffect, useRef, type RefObject } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCountUp } from '../../hooks/useCountUp';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -15,6 +16,7 @@ import { ParticipantRow } from './ParticipantRow';
 import { SparkIcon, TrophyIcon } from './PublicGiveawayIcons';
 import { PixelGridDrawModal } from './PixelGridDrawModal';
 import { WinnerRouletteModal } from './WinnerRouletteModal';
+import { TicketDrawModal, ticketRollsFromDraw } from '../ticket/TicketDrawModal';
 import { btnDanger, btnPrimary, panel } from './publicGiveawayUi';
 
 interface GiveawayColumnProps {
@@ -47,13 +49,14 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
     closeModal,
   } = useGiveawayDraw(giveaway, socketDrawState, onSocketDrawState);
   const [drawStyle, setDrawStyle] = useState<PublicDrawStyle>(loadDrawStyle);
+  const [ticketOpen, setTicketOpen] = useState(false);
   const poolAtDraw = useRef(count);
   if (!modalOpen) poolAtDraw.current = Math.max(1, count);
 
   useEffect(() => {
     const onStyle = (event: Event) => {
       const next = (event as CustomEvent<PublicDrawStyle>).detail;
-      if (next === 'grid' || next === 'countdown') setDrawStyle(next);
+      if (next === 'grid' || next === 'countdown' || next === 'ticket') setDrawStyle(next);
     };
     window.addEventListener('pubg-draw-style', onStyle);
     return () => window.removeEventListener('pubg-draw-style', onStyle);
@@ -70,6 +73,15 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
       : (drawState ?? drawWinners);
 
   const [showCapInfo, setShowCapInfo] = useState(false);
+
+  /** Реролл тем же способом; окно способа открывается, запускает стример сам */
+  const rerollSameWay = () => {
+    closeModal();
+    if (drawStyle === 'grid') {
+      poolAtDraw.current = Math.max(1, count);
+      beginGrid();
+    } else if (drawStyle === 'ticket') setTicketOpen(true);
+  };
   const [query, setQuery] = useState('');
   const search = useDebounce(query.trim().toLowerCase(), 180);
   const visible = useMemo(() => {
@@ -115,6 +127,12 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
               Карточка победителя ↗
             </span>
           </button>
+          <Link
+            to={`/fairness/${encodeURIComponent(giveaway.id)}`}
+            className="mt-2 inline-block font-num text-xs font-semibold text-peach underline underline-offset-4"
+          >
+            {t('publicGiveaway.fairness')}
+          </Link>
         </div>
       )}
 
@@ -216,7 +234,7 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
             role="radiogroup"
             aria-label={t('publicGiveaway.drawStyleLabel')}
           >
-            {(['countdown', 'grid'] as const).map((id) => (
+            {(['countdown', 'grid', 'ticket'] as const).map((id) => (
               <button
                 key={id}
                 type="button"
@@ -227,12 +245,14 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
                   persistDrawStyle(id);
                 }}
                 className={`min-w-0 rounded-md px-3 py-2 text-[13px] font-semibold transition-colors ${
-                  drawStyle === id ? 'bg-peach text-dusk shadow-sm' : 'text-haze hover:text-mist'
-                }`}
+                  id === 'ticket' ? 'col-span-2' : ''
+                } ${drawStyle === id ? 'bg-peach text-dusk shadow-sm' : 'text-haze hover:text-mist'}`}
               >
                 {id === 'grid'
                   ? t('publicGiveaway.drawStyleGrid')
-                  : t('publicGiveaway.drawStyleCountdown')}
+                  : id === 'ticket'
+                    ? t('hud.pickTicket')
+                    : t('publicGiveaway.drawStyleCountdown')}
               </button>
             ))}
           </div>
@@ -240,6 +260,7 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
             type="button"
             onClick={() => {
               if (drawStyle === 'grid') beginGrid();
+              else if (drawStyle === 'ticket') setTicketOpen(true);
               else void runDraw();
             }}
             disabled={count === 0}
@@ -259,7 +280,26 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
         </div>
       </div>
 
+      {ticketOpen && (
+        <TicketDrawModal
+          title={giveaway.anyMessage ? undefined : `#${giveaway.keyword}`}
+          rolls={!awaitingWinner ? ticketRollsFromDraw(drawWinners, count) : null}
+          totalHint={count}
+          doneLabel={t('publicGiveaway.plinkoResults')}
+          onDrop={() => runDraw()}
+          onDone={() => {
+            setTicketOpen(false);
+            closeModal();
+          }}
+          onClose={() => {
+            setTicketOpen(false);
+            closeModal();
+          }}
+        />
+      )}
+
       {modalOpen &&
+        !ticketOpen &&
         (drawStyle === 'grid' ? (
           <PixelGridDrawModal
             key={drawNonce}
@@ -269,6 +309,7 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
             participantCount={poolAtDraw.current}
             busy={awaitingWinner}
             onPick={() => void runDraw({ remount: false, keepOpen: true })}
+            onReroll={rerollSameWay}
             onClose={closeModal}
           />
         ) : (
@@ -277,7 +318,7 @@ export function GiveawayColumn({ giveaway, onStop, onEntryEnded, isStopping = fa
             giveawayId={giveaway.id}
             winners={awaitingWinner ? null : (drawWinners?.winners ?? drawState?.winners ?? null)}
             drawState={awaitingWinner ? null : (drawState ?? drawWinners)}
-            onReroll={() => void runDraw()}
+            onReroll={rerollSameWay}
             onClose={closeModal}
           />
         ))}

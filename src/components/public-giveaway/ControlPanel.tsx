@@ -130,7 +130,7 @@ export function ControlPanel({
                   checked={doubleMode}
                   onChange={(e) => onDoubleModeChange(e.target.checked)}
                   disabled={hasActive}
-                  className="peer h-3.5 w-3.5 appearance-none rounded border border-line bg-veil outline-none transition-colors checked:border-kick checked:bg-kick disabled:opacity-50"
+                  className="peer h-3.5 w-3.5 appearance-none rounded-lg border border-line bg-veil outline-none transition-colors checked:border-kick checked:bg-kick disabled:opacity-50"
                 />
                 <svg
                   className="pointer-events-none absolute h-2.5 w-2.5 scale-0 text-white transition-transform peer-checked:scale-100"
@@ -186,7 +186,7 @@ export function ControlPanel({
               onChange={(e) => onChannelChange(e.target.value)}
               disabled={hasActive}
               className={`${fieldBoxed} h-10 pl-8`}
-              placeholder="strogo"
+              placeholder="1mpresion"
             />
           </div>
         </Cell>

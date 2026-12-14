@@ -32,7 +32,7 @@ export default function WinnerModalTimer({ wonAt, responseMessage, respondedAt, 
       <div
         className={
           soft
-            ? 'inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/12 px-3.5 py-1.5 font-num text-sm font-bold text-emerald-400'
+            ? 'inline-flex items-center gap-2 rounded-lg bg-mint-soft px-3 py-1 font-num text-xs font-semibold text-mint'
             : 'rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-4 py-2 font-mono text-sm font-semibold text-emerald-300 shadow-[0_0_20px_-4px_rgba(16,185,129,0.35)]'
         }
       >
@@ -52,7 +52,7 @@ export default function WinnerModalTimer({ wonAt, responseMessage, respondedAt, 
     <div
       className={
         soft
-          ? 'inline-flex items-center gap-2 rounded-lg border border-rose/30 bg-rose/12 px-3.5 py-1.5 font-num text-sm font-bold tabular-nums text-rose'
+          ? 'inline-flex items-center gap-2 rounded-lg bg-kick-soft px-3 py-1 font-num text-xs font-semibold tabular-nums text-peach'
           : 'rounded-xl border border-red-500/35 bg-red-500/15 px-4 py-2 font-mono text-sm font-semibold text-red-300 shadow-[0_0_24px_-4px_rgba(239,68,68,0.4)]'
       }
     >

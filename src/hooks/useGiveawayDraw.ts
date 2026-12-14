@@ -40,21 +40,25 @@ export function useGiveawayDraw(
     setModalOpen(true);
   };
 
-  const runDraw = async (opts?: { remount?: boolean; keepOpen?: boolean }) => {
-    if (drawingRef.current) return;
+  const runDraw = async (opts?: { remount?: boolean; keepOpen?: boolean; reroll?: boolean }): Promise<boolean> => {
+    if (drawingRef.current) return false;
     drawingRef.current = true;
     setAwaitingWinner(true);
     setDrawWinners(null);
     if (opts?.remount !== false) setDrawNonce((n) => n + 1);
     setModalOpen(true);
     try {
-      const res = await publicGiveawayApi.draw(giveaway.id, giveaway.ownerToken);
+      const res = await publicGiveawayApi.draw(giveaway.id, giveaway.ownerToken, {
+        reroll: opts?.reroll === true,
+      });
       setDrawWinners(res);
       setLocalDrawState(res);
       onSocketDrawState(res);
+      return true;
     } catch (err) {
       if (!opts?.keepOpen) setModalOpen(false);
       toast.error(getErrorMessage(err, t('publicGiveaway.drawError')));
+      return false;
     } finally {
       drawingRef.current = false;
       setAwaitingWinner(false);

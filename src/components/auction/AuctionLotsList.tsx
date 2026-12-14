@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { useAuctionStore, AuctionLot } from '../../store/auctionStore';
 import { btnPrimary } from '../../theme/publicUi';
-import { IconCheck, IconClose, IconInbox, IconPencil, IconSearch, IconTrophy } from './auctionIcons';
+import { IconCheck, IconClose, IconInbox, IconPencil, IconSearch } from './auctionIcons';
 
 interface AuctionLotsListProps {
   searchQuery?: string;
@@ -16,11 +17,39 @@ export function AuctionLotsList({ searchQuery = '' }: AuctionLotsListProps) {
   const addLot = useAuctionStore((s) => s.addLot);
   const updateLot = useAuctionStore((s) => s.updateLot);
   const removeLot = useAuctionStore((s) => s.removeLot);
+  const restoreLots = useAuctionStore((s) => s.restoreLots);
+
+  /** Удаление без подтверждения, но с кнопкой «Вернуть» на 6 секунд */
+  const removeWithUndo = (lot: AuctionLot) => {
+    removeLot(lot.id);
+    toast(
+      (tt) => (
+        <span className="flex items-center gap-3">
+          <span className="min-w-0 truncate">Лот «{lot.title}» удалён</span>
+          <button
+            type="button"
+            onClick={() => {
+              restoreLots([lot]);
+              toast.dismiss(tt.id);
+            }}
+            className="shrink-0 rounded-lg bg-kick px-2.5 py-1 text-xs font-bold text-[var(--stv-on-accent)]"
+          >
+            Вернуть
+          </button>
+        </span>
+      ),
+      { duration: 6000 },
+    );
+  };
 
   const [customBidLotId, setCustomBidLotId] = useState<string | null>(null);
   const [customAmount, setCustomAmount] = useState('');
   const [editingLotId, setEditingLotId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
+  const [autoScroll, setAutoScroll] = useState(false);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const pauseScrollRef = useRef(false);
+  const resumeScrollRef = useRef<number | null>(null);
 
   const totalBank = lots.reduce((sum, l) => sum + l.amount, 0);
 
@@ -32,9 +61,7 @@ export function AuctionLotsList({ searchQuery = '' }: AuctionLotsListProps) {
 
   // Фильтрация по поисковому запросу
   const cleanQuery = searchQuery.trim().toLowerCase();
-  const filteredLots = cleanQuery
-    ? sortedLots.filter((l) => l.title.toLowerCase().includes(cleanQuery))
-    : sortedLots;
+  const filteredLots = cleanQuery ? sortedLots.filter((l) => l.title.toLowerCase().includes(cleanQuery)) : sortedLots;
 
   const handleCustomSubmit = (lotId: string) => {
     const amt = parseFloat(customAmount.replace(',', '.'));
@@ -44,6 +71,34 @@ export function AuctionLotsList({ searchQuery = '' }: AuctionLotsListProps) {
     setCustomBidLotId(null);
     setCustomAmount('');
   };
+
+  useEffect(() => {
+    if (!autoScroll) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    let frame = 0;
+    let last = performance.now();
+    let hold = 0;
+    const step = (now: number) => {
+      const dt = now - last;
+      last = now;
+      const busy = pauseScrollRef.current || editingLotId != null || customBidLotId != null;
+      if (!busy && el.scrollHeight > el.clientHeight + 8) {
+        if (hold > 0) {
+          hold -= dt;
+        } else {
+          el.scrollTop += dt * 0.055;
+          if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
+            hold = 800;
+            el.scrollTop = 0;
+          }
+        }
+      }
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [autoScroll, editingLotId, customBidLotId, filteredLots.length]);
 
   const handleStartEditTitle = (lot: AuctionLot) => {
     setEditingLotId(lot.id);
@@ -59,8 +114,8 @@ export function AuctionLotsList({ searchQuery = '' }: AuctionLotsListProps) {
 
   if (lots.length === 0) {
     return (
-      <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-mist/[0.1] bg-plum/40 p-8 text-center">
-        <IconInbox className="text-shade animate-pulse" />
+      <div className="flex min-h-[8rem] flex-1 flex-col items-center justify-center rounded-xl bg-[var(--hud-bg-3)] px-6 py-6 text-center">
+        <IconInbox className="h-8 w-8 shrink-0 text-shade opacity-60" />
         <h4 className="vl-display mt-3 text-base font-bold text-mist">{t('auction.emptyLotsTitle')}</h4>
         <p className="mt-1 text-xs text-shade">{t('auction.emptyLotsSubtitle')}</p>
       </div>
@@ -69,14 +124,10 @@ export function AuctionLotsList({ searchQuery = '' }: AuctionLotsListProps) {
 
   if (filteredLots.length === 0 && cleanQuery) {
     return (
-      <div className="flex h-60 flex-col items-center justify-center rounded-xl border border-dashed border-mist/[0.08] bg-plum/40 p-8 text-center">
+      <div className="flex h-60 flex-col items-center justify-center rounded-2xl bg-[var(--hud-bg-3)] p-8 text-center">
         <IconSearch className="h-8 w-8 text-shade" />
-        <h4 className="vl-display mt-3 text-base font-semibold text-mist">
-          {t('auction.noSearchMatches')}
-        </h4>
-        <p className="mt-1 text-xs text-shade">
-          По запросу «{searchQuery}» лотов не найдено
-        </p>
+        <h4 className="vl-display mt-3 text-base font-semibold text-mist">{t('auction.noSearchMatches')}</h4>
+        <p className="mt-1 text-xs text-shade">По запросу «{searchQuery}» лотов не найдено</p>
         <button
           type="button"
           onClick={() => addLot(searchQuery, 0)}
@@ -89,209 +140,131 @@ export function AuctionLotsList({ searchQuery = '' }: AuctionLotsListProps) {
   }
 
   return (
-    <div className="flex max-h-[calc(100vh-270px)] min-h-[420px] flex-col gap-2.5 overflow-y-auto pr-1.5 scrollbar-thin">
-      {filteredLots.map((lot: AuctionLot) => {
-        const percent = totalBank > 0 ? (lot.amount / totalBank) * 100 : 0;
-        const originalIndex = sortedLots.findIndex((l) => l.id === lot.id);
-        const isLeader = originalIndex === 0 && lot.amount > 0;
-        const isSecond = originalIndex === 1 && lot.amount > 0;
-        const isThird = originalIndex === 2 && lot.amount > 0;
-        const isCustomOpen = customBidLotId === lot.id;
-        const isEditing = editingLotId === lot.id;
-
-        return (
-          <div
-            key={lot.id}
-            className={`group relative flex shrink-0 flex-col justify-between overflow-hidden rounded-2xl border transition-all duration-200 ${
-              isLeader
-                ? 'border-peach/60 bg-gradient-to-r from-plum/95 via-plum/90 to-plum/95 shadow-lg shadow-peach/10 ring-1 ring-peach/25'
-                : isSecond
-                ? 'border-slate-400/30 bg-plum/85 hover:border-slate-400/50 hover:bg-plum/95'
-                : isThird
-                ? 'border-amber-600/30 bg-plum/85 hover:border-amber-600/50 hover:bg-plum/95'
-                : 'border-mist/[0.08] bg-plum/65 hover:border-mist/20 hover:bg-plum/90'
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="mb-2 flex items-center justify-end gap-2.5 px-1">
+        <span className="text-[13px] font-semibold text-haze">Автоскролл</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={autoScroll}
+          onClick={() => setAutoScroll((on) => !on)}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${autoScroll ? 'bg-kick' : 'bg-white/[0.12]'}`}
+        >
+          <span
+            className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] duration-200 ${
+              autoScroll ? 'left-[1.375rem]' : 'left-0.5'
             }`}
-          >
-            {/* Внутренняя основная строка карточки */}
-            <div className="flex items-center justify-between gap-3.5 px-4 py-3 sm:px-4.5">
-              {/* Левая часть: Ранг, Название, Донатер, Сумма и Процент */}
-              <div className="relative z-10 flex min-w-0 flex-1 items-center gap-3.5">
-                {/* Бейдж места / Корона */}
-                <div
-                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl font-num text-xs sm:text-sm font-black transition-transform group-hover:scale-105 ${
-                    isLeader
-                      ? 'bg-gradient-to-tr from-amber-500 via-peach to-amber-300 text-dusk shadow-md shadow-peach/30'
-                      : isSecond
-                      ? 'bg-gradient-to-tr from-slate-400 via-slate-200 to-slate-300 text-dusk shadow-sm'
-                      : isThird
-                      ? 'bg-gradient-to-tr from-amber-700 via-amber-600 to-amber-500 text-mist shadow-sm'
-                      : 'border border-mist/[0.08] bg-dusk/80 text-shade'
-                  }`}
-                  style={{
-                    borderLeft: !isLeader && !isSecond && !isThird ? `3px solid ${lot.color}` : undefined,
-                  }}
-                >
-                  {isLeader ? <IconTrophy className="h-4 w-4" /> : `#${originalIndex + 1}`}
-                </div>
+          />
+        </button>
+      </div>
+      <div
+        ref={scrollerRef}
+        onWheel={() => {
+          pauseScrollRef.current = true;
+          if (resumeScrollRef.current != null) window.clearTimeout(resumeScrollRef.current);
+          resumeScrollRef.current = window.setTimeout(() => {
+            pauseScrollRef.current = false;
+          }, 1600);
+        }}
+        className="vl-scroll min-h-[16rem] flex-1 overflow-y-auto overscroll-contain pr-1"
+      >
+        {filteredLots.map((lot: AuctionLot, index) => {
+          const percent = totalBank > 0 ? (lot.amount / totalBank) * 100 : 0;
+          const isCustomOpen = customBidLotId === lot.id;
+          const isEditing = editingLotId === lot.id;
 
-                <div className="min-w-0 flex-1">
-                  {/* Заголовок лота / Инлайн редактирование */}
-                  {isEditing ? (
-                    <div className="flex items-center gap-1.5 py-0.5">
-                      <input
-                        type="text"
-                        value={editingTitle}
-                        onChange={(e) => setEditingTitle(e.target.value)}
-                        onBlur={() => handleSaveTitle(lot.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleSaveTitle(lot.id);
-                          if (e.key === 'Escape') setEditingLotId(null);
-                        }}
-                        autoFocus
-                        className="w-full rounded-lg border border-peach/50 bg-dusk px-2.5 py-1 text-sm font-bold text-mist outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleSaveTitle(lot.id)}
-                        className="rounded-lg bg-peach px-2 py-1 text-xs font-bold text-dusk"
-                      >
-                        <IconCheck className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <h4
-                        className="truncate font-bold text-mist text-sm sm:text-base cursor-pointer hover:text-peach transition-colors"
-                        onClick={() => handleStartEditTitle(lot)}
-                        title="Нажмите, чтобы отредактировать название"
-                      >
-                        {lot.title}
-                      </h4>
-                      <button
-                        type="button"
-                        onClick={() => handleStartEditTitle(lot)}
-                        className="opacity-0 transition-opacity text-shade hover:text-peach group-hover:opacity-80"
-                        title="Редактировать"
-                      >
-                        <IconPencil />
-                      </button>
-                    </div>
-                  )}
+          return (
+            <div
+              key={lot.id}
+              className="group relative mb-1.5 flex min-h-[3.5rem] shrink-0 items-center gap-3 overflow-hidden rounded-xl py-3 pr-3 pl-4 transition-colors hover:bg-white/[0.03]"
+            >
+              <span
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background: `linear-gradient(90deg, color-mix(in srgb, ${lot.color} 34%, transparent) 0%, color-mix(in srgb, ${lot.color} 28%, transparent) 34%, color-mix(in srgb, ${lot.color} 8%, transparent) 52%, transparent 68%)`,
+                }}
+                aria-hidden
+              />
+              <span className="relative w-6 shrink-0 font-num text-base font-semibold text-haze">{index + 1}</span>
 
-                  {/* Сумма ставки и процент доли */}
-                  <div className="mt-1 flex items-center gap-2 font-num text-xs sm:text-sm">
-                    <span className="font-black text-peach tracking-tight text-sm sm:text-[15px]">
-                      {lot.amount.toLocaleString()}{' '}
-                      <span className="text-xs font-bold opacity-80">{currency}</span>
-                    </span>
-                    <span className="text-shade/60">•</span>
-                    <span
-                      className="rounded-md px-1.5 py-0.5 text-[11px] font-bold"
-                      style={{
-                        backgroundColor: `${lot.color}18`,
-                        color: lot.color,
-                        border: `1px solid ${lot.color}35`,
-                      }}
-                    >
-                      {percent.toFixed(1)}%
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Правая часть: Кнопки быстрых ставок */}
-              <div className="relative z-10 flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => addBid(lot.id, 50)}
-                  className="rounded-xl border border-mist/[0.08] bg-dusk/70 px-2.5 py-1.5 font-num text-xs font-bold text-haze transition-all hover:border-peach/40 hover:bg-peach/10 hover:text-peach active:scale-95 shadow-sm"
-                >
-                  +50
-                </button>
-                <button
-                  type="button"
-                  onClick={() => addBid(lot.id, 100)}
-                  className="rounded-xl border border-mist/[0.08] bg-dusk/70 px-2.5 py-1.5 font-num text-xs font-bold text-haze transition-all hover:border-peach/40 hover:bg-peach/10 hover:text-peach active:scale-95 shadow-sm"
-                >
-                  +100
-                </button>
-                <button
-                  type="button"
-                  onClick={() => addBid(lot.id, 500)}
-                  className="rounded-xl border border-mist/[0.08] bg-dusk/70 px-2.5 py-1.5 font-num text-xs font-bold text-haze transition-all hover:border-peach/40 hover:bg-peach/10 hover:text-peach active:scale-95 shadow-sm"
-                >
-                  +500
-                </button>
-                <button
-                  type="button"
-                  onClick={() => addBid(lot.id, 1000)}
-                  className="hidden rounded-xl border border-mist/[0.08] bg-dusk/70 px-2.5 py-1.5 font-num text-xs font-bold text-haze transition-all hover:border-peach/40 hover:bg-peach/10 hover:text-peach active:scale-95 shadow-sm sm:inline-block"
-                >
-                  +1K
-                </button>
-
-                {/* Своя сумма */}
-                {isCustomOpen ? (
-                  <div className="flex items-center gap-1">
-                    <div className="relative">
-                      <input
-                        type="number"
-                        value={customAmount}
-                        onChange={(e) => setCustomAmount(e.target.value)}
-                        placeholder={currency}
-                        autoFocus
-                        className="w-18 rounded-xl border border-peach/50 bg-dusk px-2 py-1 font-num text-xs font-bold text-mist outline-none"
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleCustomSubmit(lot.id);
-                          if (e.key === 'Escape') setCustomBidLotId(null);
-                        }}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCustomSubmit(lot.id)}
-                      className="rounded-xl bg-peach px-2 py-1 font-num text-xs font-bold text-dusk hover:bg-peach/90"
-                    >
-                      ✓
-                    </button>
-                  </div>
+              <div className="relative min-w-0 flex-1">
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={editingTitle}
+                    onChange={(e) => setEditingTitle(e.target.value)}
+                    onBlur={() => handleSaveTitle(lot.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSaveTitle(lot.id);
+                      if (e.key === 'Escape') setEditingLotId(null);
+                    }}
+                    autoFocus
+                    className="h-8 w-full rounded-lg bg-[var(--hud-bg-solid)] px-2 text-sm font-semibold text-mist outline-none"
+                  />
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setCustomBidLotId(lot.id)}
-                    className="rounded-xl border border-mist/[0.08] bg-dusk/70 px-2 py-1.5 font-num text-xs font-medium text-shade hover:text-mist hover:border-mist/20 active:scale-95 transition-all shadow-sm"
-                    title={t('auction.customBid')}
+                    onClick={() => handleStartEditTitle(lot)}
+                    className="flex max-w-full items-center gap-1.5 text-left"
                   >
-                    +…
+                    <span className="truncate text-base font-semibold text-mist">{lot.title}</span>
+                    <span className="shrink-0 text-shade opacity-0 transition-opacity group-hover:opacity-70">
+                      <IconPencil />
+                    </span>
                   </button>
                 )}
+              </div>
 
-                {/* Удалить лот */}
+              <span className="relative shrink-0 font-num text-lg font-bold text-mist">
+                {lot.amount.toLocaleString()}
+                <span className="ml-1 text-sm font-semibold text-peach">{currency}</span>
+                <span className="ml-2 text-sm font-semibold text-haze">{percent.toFixed(1)}%</span>
+              </span>
+
+              {isCustomOpen ? (
+                <span className="relative flex items-center gap-1">
+                  <input
+                    type="number"
+                    value={customAmount}
+                    onChange={(e) => setCustomAmount(e.target.value)}
+                    autoFocus
+                    className="h-8 w-20 rounded-lg bg-[var(--hud-bg-solid)] px-2 font-num text-xs font-bold text-mist outline-none"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleCustomSubmit(lot.id);
+                      if (e.key === 'Escape') setCustomBidLotId(null);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleCustomSubmit(lot.id)}
+                    className="grid h-8 w-8 place-items-center rounded-lg bg-kick text-[var(--stv-on-accent)]"
+                  >
+                    <IconCheck className="h-3.5 w-3.5" />
+                  </button>
+                </span>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => removeLot(lot.id)}
-                  className="rounded-xl p-1.5 text-shade opacity-0 transition-all hover:bg-rose/10 hover:text-rose group-hover:opacity-100"
-                  title={t('auction.deleteLot')}
+                  onClick={() => setCustomBidLotId(lot.id)}
+                  className="relative h-9 rounded-lg px-2.5 font-num text-lg font-bold text-shade transition-colors hover:text-peach"
+                  title={t('auction.customBid')}
                 >
-                  <IconClose className="h-3.5 w-3.5" />
+                  +
                 </button>
-              </div>
-            </div>
+              )}
 
-            {/* Тонкий прогресс-бар доли лота внизу карточки */}
-            <div className="h-1 w-full bg-dusk/60 overflow-hidden">
-              <div
-                className="h-full transition-all duration-500 rounded-r-full"
-                style={{
-                  width: `${Math.max(percent > 0 ? 1 : 0, percent)}%`,
-                  backgroundColor: lot.color,
-                  boxShadow: isLeader ? `0 0 8px ${lot.color}` : undefined,
-                }}
-              />
+              <button
+                type="button"
+                onClick={() => removeWithUndo(lot)}
+                className="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg text-shade transition-colors hover:text-rose"
+                title={t('auction.deleteLot')}
+              >
+                <IconClose className="h-3.5 w-3.5" />
+              </button>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }

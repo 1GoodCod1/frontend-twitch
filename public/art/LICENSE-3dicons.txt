@@ -1,0 +1,3 @@
+Gift box (public/art/gift_premium.png): 3dicons by Vijay Verma — https://3dicons.co
+License: CC0 1.0 Universal (public domain) — https://creativecommons.org/publicdomain/zero/1.0/
+Background removed for the site; otherwise unchanged.

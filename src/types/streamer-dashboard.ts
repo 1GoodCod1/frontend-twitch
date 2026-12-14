@@ -1,3 +1,4 @@
+import type { LuckMode } from '../utils/luckBalance';
 import type { CreateGiveawayDto, GiveawayRulesDto } from '../api/giveaways.api';
 import { GiveawayType } from '../api/giveaways.api';
 
@@ -14,6 +15,8 @@ export interface GiveawayFormData extends Omit<CreateGiveawayDto, 'settings' | '
   /** ID кастомной награды баллами канала (режим channel_points) */
   channelPointsRewardId: string;
   winnerCount: number;
+  /** Баланс удачи: мягкая замена кулдауну */
+  luckBalance?: LuckMode;
   rules?: GiveawayRulesDto;
 }
 
@@ -34,5 +37,6 @@ export const DEFAULT_GIVEAWAY_FORM_DATA: GiveawayFormData = {
   keyword: '+',
   channelPointsRewardId: '',
   winnerCount: 1,
+  luckBalance: 'standard',
   rules: {},
 };

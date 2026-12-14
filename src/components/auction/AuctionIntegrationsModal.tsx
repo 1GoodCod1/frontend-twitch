@@ -9,23 +9,18 @@ import { IconClose, IconLink } from './auctionIcons';
 
 interface AuctionIntegrationsModalProps {
   onClose: () => void;
+  initialTab?: 'da' | 'twitch';
 }
 
-export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalProps) {
+export function AuctionIntegrationsModal({ onClose, initialTab = 'da' }: AuctionIntegrationsModalProps) {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'da' | 'twitch'>('da');
+  const [activeTab, setActiveTab] = useState<'da' | 'twitch'>(initialTab);
   const streamer = useAuthStore((s) => s.user);
   const isStreamerAuth = useAuthStore((s) => s.isAuthenticated);
 
   const daToken = useAuctionStore((s) => s.daToken);
   const setDaToken = useAuctionStore((s) => s.setDaToken);
   const setDaConnected = useAuctionStore((s) => s.setDaConnected);
-  const daEnabled = useAuctionStore((s) => s.daEnabled);
-  const setDaEnabled = useAuctionStore((s) => s.setDaEnabled);
-  const twitchEnabled = useAuctionStore((s) => s.twitchEnabled);
-  const setTwitchEnabled = useAuctionStore((s) => s.setTwitchEnabled);
-  const autoCreateLots = useAuctionStore((s) => s.autoCreateLotsFromDonations);
-  const setAutoCreateLots = useAuctionStore((s) => s.setAutoCreateLots);
 
   const channel = useAuctionStore((s) => s.channel);
   const setChannel = useAuctionStore((s) => s.setChannel);
@@ -33,7 +28,6 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
   const setPointsRate = useAuctionStore((s) => s.setTwitchPointsRate);
 
   const [inputToken, setInputToken] = useState(daToken);
-  const [inputChannel, setInputChannel] = useState(channel || streamer?.twitchUsername || '');
   const [clientIdInput, setClientIdInput] = useState(
     () => (import.meta.env.VITE_DONATIONALERTS_CLIENT_ID as string) || localStorage.getItem('da_client_id') || ''
   );
@@ -48,7 +42,6 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
   useEffect(() => {
     if (!channel && streamer?.twitchUsername) {
       setChannel(streamer.twitchUsername);
-      setInputChannel(streamer.twitchUsername);
     }
   }, [channel, streamer, setChannel]);
 
@@ -88,9 +81,12 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
     if (!clientIdInput.trim()) return;
     localStorage.setItem('da_client_id', clientIdInput.trim());
     const redirectUri = window.location.origin + '/auction';
+    // Метка против подмены: при возврате проверим, что вход начинали именно здесь
+    const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    sessionStorage.setItem('da_oauth_state', state);
     const authUrl = `https://www.donationalerts.com/oauth/authorize?client_id=${encodeURIComponent(
       clientIdInput.trim()
-    )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=oauth-user-show%20oauth-donation-subscribe`;
+    )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=oauth-user-show%20oauth-donation-subscribe&state=${state}`;
     window.location.href = authUrl;
   };
 
@@ -112,14 +108,11 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
       <div className="absolute inset-0 bg-black/45" onClick={onClose} />
 
       {/* Модалка */}
-      <div className="vl-rise relative z-10 w-full max-w-xl rounded-lg border border-mist/[0.1] bg-plum p-6 shadow-2xl sm:p-8 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-mist/[0.07] pb-4">
+      <div className="vl-rise relative z-10 w-full max-w-xl rounded-2xl bg-[var(--hud-bg-solid)] p-6 ring-1 ring-white/[0.06] shadow-2xl sm:p-8 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-white/[0.05] pb-4">
           <div className="flex items-center gap-2.5">
             <IconLink className="h-5 w-5 text-peach shrink-0" />
-            <div>
-              <h3 className="vl-display text-lg font-bold text-mist">{t('auction.integrationsTitle')}</h3>
-              <p className="text-xs text-shade">{t('auction.integrationsSubtitle')}</p>
-            </div>
+            <h3 className="vl-display text-lg font-bold text-mist">{t('auction.integrationsTitle')}</h3>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -128,16 +121,12 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
                 const next = !streamerMode;
                 setStreamerMode(next);
                 localStorage.setItem('streamer_mode_active', String(next));
-                toast(next ? 'Режим стримера: вкл (токены скрыты)' : 'Режим стримера: выкл');
               }}
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all ${
-                streamerMode
-                  ? 'border-mint/30 bg-mint/10 text-mint hover:bg-mint/15 shadow-sm'
-                  : 'border-mist/10 bg-dusk/60 text-shade hover:text-mist hover:bg-mist/[0.06]'
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                streamerMode ? 'bg-mint/15 text-mint' : 'bg-[var(--hud-bg-3)] text-shade hover:text-mist'
               }`}
-              title="Скрывает конфиденциальные токены и ID от зрителей на стриме"
             >
-              <span>{streamerMode ? 'Режим стримера: вкл' : 'Режим стримера: выкл'}</span>
+              {streamerMode ? 'Токены скрыты' : 'Токены видны'}
             </button>
             <button
               type="button"
@@ -150,7 +139,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
         </div>
 
         {/* Вкладки: DonationAlerts / Twitch */}
-        <div className="mt-4 flex rounded-lg border border-mist/[0.08] bg-dusk/60 p-1">
+        <div className="mt-4 flex rounded-lg bg-[var(--hud-bg-3)] p-1">
           <button
             type="button"
             onClick={() => setActiveTab('da')}
@@ -179,11 +168,8 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
         {activeTab === 'da' && (
           <div className="mt-5 flex flex-col gap-5">
             {/* Статус подключения и ползунок приёма */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-mist/[0.08] bg-dusk/60 p-3.5">
+            <div className="flex items-center gap-2 rounded-lg bg-[var(--hud-bg-3)] px-3.5 py-3">
               <div className="flex items-center gap-2">
-                <span className="font-num text-xs font-bold uppercase tracking-wider text-shade">
-                  Статус:
-                </span>
                 <span
                   className={`flex items-center gap-1.5 font-num text-xs font-bold ${
                     connectionState === 'connected'
@@ -215,44 +201,11 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
                     : 'Не подключено'}
                 </span>
               </div>
-
-              {/* Ползунок приёма донатов */}
-              <div
-                onClick={() => {
-                  const next = !daEnabled;
-                  setDaEnabled(next);
-                  toast(next ? 'Приём DonationAlerts включён' : 'Приём DonationAlerts выключен');
-                }}
-                className={`flex cursor-pointer select-none items-center gap-2 rounded-xl border px-2.5 py-1 text-xs font-bold transition-all ${
-                  daEnabled
-                    ? 'border-peach/40 bg-peach/10 text-peach shadow-sm shadow-peach/10'
-                    : 'border-mist/[0.08] bg-dusk/70 text-shade opacity-60'
-                }`}
-                title="Включить или приостановить приём входящих донатов на аукцион"
-              >
-                <span>{daEnabled ? 'Приём донатов: ВКЛ' : 'Приём донатов: ВЫКЛ'}</span>
-                <div
-                  className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ease-in-out ${
-                    daEnabled ? 'bg-peach' : 'bg-mist/30'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3 w-3 transform rounded-full bg-dusk shadow transition duration-200 ease-in-out ${
-                      daEnabled ? 'translate-x-3 bg-plum' : 'translate-x-0 bg-mist'
-                    }`}
-                  />
-                </div>
-              </div>
             </div>
 
             {/* СПОСОБ 1: Авторизация OAuth (1 клик) */}
             <div className="rounded-lg border border-peach/30 bg-peach/[0.04] p-4">
-              <span className="block font-bold text-mist text-xs sm:text-sm">
-                🚀 Авторизация в 1 клик (OAuth)
-              </span>
-              <p className="mt-1 text-[11px] text-shade leading-relaxed">
-                Введите <strong className="text-peach">ID приложения (Client ID)</strong> из созданного в DonationAlerts приложения и нажмите кнопку:
-              </p>
+              <span className="block text-sm font-semibold text-mist">Вход через DonationAlerts</span>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <div className="relative min-w-[160px] flex-1">
                   <input
@@ -260,7 +213,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
                     value={clientIdInput}
                     onChange={(e) => setClientIdInput(e.target.value)}
                     placeholder="ID приложения (например: 14592)"
-                    className="w-full rounded-xl border border-mist/[0.1] bg-dusk/90 px-3.5 py-2 pr-9 font-num text-xs text-mist outline-none focus:border-peach/50"
+                    className="w-full rounded-xl bg-[var(--hud-bg-3)] px-3.5 py-2 pr-9 font-num text-xs text-mist outline-none focus:border-peach/50"
                   />
                   {clientIdInput && (
                     <button
@@ -285,7 +238,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
             </div>
 
             {/* СПОСОБ 2: Прямой ввод токена */}
-            <div className="rounded-lg border border-mist/[0.08] bg-dusk/50 p-4">
+            <div className="rounded-xl bg-[var(--hud-bg-3)] p-4">
               <label className="font-num text-[11px] font-bold uppercase tracking-[0.14em] text-shade">
                 Или вставьте Токен доступа (Access Token)
               </label>
@@ -296,7 +249,7 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
                     value={inputToken}
                     onChange={(e) => setInputToken(e.target.value)}
                     placeholder="Вставьте токен доступа или ссылку..."
-                    className="w-full rounded-xl border border-mist/[0.08] bg-dusk/90 px-3.5 py-2 pr-9 text-xs font-mono text-mist outline-none focus:border-peach/40"
+                    className="w-full rounded-xl bg-[var(--hud-bg-3)] px-3.5 py-2 pr-9 text-xs font-mono text-mist outline-none focus:border-peach/40"
                   />
                   {inputToken && (
                     <button
@@ -339,43 +292,28 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
               )}
 
               {connectionLog && (
-                <div className="mt-2.5 rounded-xl border border-mist/[0.06] bg-dusk/70 p-2 font-mono text-[11px] text-haze">
+                <div className="mt-2.5 rounded-xl bg-[var(--hud-bg-solid)] p-2 font-mono text-[11px] text-haze">
                   Лог: <span className="text-mist">{maskSensitiveText(connectionLog, streamerMode && !showToken)}</span>
                 </div>
               )}
             </div>
 
-            {/* Авто-создание новых лотов */}
-            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-mist/[0.08] bg-dusk/50 p-3 transition-colors hover:border-mist/20">
-              <input
-                type="checkbox"
-                checked={autoCreateLots}
-                onChange={(e) => setAutoCreateLots(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded accent-peach"
-              />
-              <div>
-                <span className="block text-xs font-semibold text-mist">{t('auction.autoCreateLotsTitle')}</span>
-                <span className="block text-[11px] text-shade">{t('auction.autoCreateLotsDesc')}</span>
-              </div>
-            </label>
-
-            {/* Тест донатов прямо в приложении */}
-            <div className="rounded-lg border border-mist/[0.08] bg-dusk/60 p-3.5">
-              <span className="block font-num text-[10px] uppercase tracking-wider text-shade mb-2 font-bold">
-                🧪 {t('auction.testDonationSection')} (Проверка в приложении)
-              </span>
+            <div className="rounded-lg bg-[var(--hud-bg-3)] p-3.5">
+              <span className="mb-2 block text-[12px] font-medium text-haze">Тест</span>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => handleTestDonation(false)}
-                  className="rounded-xl border border-mist/[0.08] bg-plum px-3.5 py-1.5 text-xs font-bold text-mist hover:border-peach/30 hover:text-peach transition-all shadow-sm"
+                  disabled={connectionState !== 'connected'}
+                  className="rounded-xl bg-[var(--hud-bg-solid)] px-3.5 py-1.5 text-xs font-bold text-mist transition-all hover:text-peach disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t('auction.testExistingLotBid')}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleTestDonation(true)}
-                  className="rounded-xl border border-mist/[0.08] bg-plum px-3.5 py-1.5 text-xs font-bold text-mist hover:border-mint/30 hover:text-mint transition-all shadow-sm"
+                  disabled={connectionState !== 'connected'}
+                  className="rounded-xl bg-[var(--hud-bg-solid)] px-3.5 py-1.5 text-xs font-bold text-mist transition-all hover:text-mint disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t('auction.testNewLotDonation')}
                 </button>
@@ -412,102 +350,24 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
                           <span className="text-xs text-shade">(@{streamer.twitchUsername})</span>
                         )}
                     </div>
-                    <span className="font-num text-[11px] font-semibold text-mint flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-mint animate-pulse" />
-                      Twitch аккаунт подключен
+                      <span className="flex items-center gap-1 font-num text-[11px] font-semibold text-mint">
+                      <span className="h-1.5 w-1.5 rounded-full bg-mint" />
+                      Подключён
                     </span>
                   </div>
                 </div>
-                <span className="rounded-xl bg-lilac/20 px-2.5 py-1 font-num text-[10px] font-bold uppercase tracking-wider text-lilac">
-                  OAuth Active
-                </span>
               </div>
-            ) : null}
+            ) : (
+              <p className="rounded-lg bg-[var(--hud-bg-3)] px-3.5 py-3 text-sm text-haze">
+                Войдите через Twitch — без аккаунта баллы и чат недоступны.
+              </p>
+            )}
 
-            {/* Ползунок приёма Twitch */}
-            <div className="flex items-center justify-between rounded-lg border border-mist/[0.08] bg-dusk/60 p-3.5">
-              <div>
-                <span className="block font-num text-xs font-bold uppercase tracking-wider text-shade">
-                  Приём баллов и ставок из чата:
-                </span>
-                <span className="text-[11px] text-shade">
-                  {twitchEnabled ? 'Ставки из чата и баллы канала активны' : 'Приём временно приостановлен'}
-                </span>
-              </div>
-              <div
-                onClick={() => {
-                  const next = !twitchEnabled;
-                  setTwitchEnabled(next);
-                  toast(next ? 'Приём Twitch включён' : 'Приём Twitch выключен');
-                }}
-                className={`flex cursor-pointer select-none items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all ${
-                  twitchEnabled
-                    ? 'border-lilac/40 bg-lilac/10 text-lilac shadow-sm shadow-lilac/10'
-                    : 'border-mist/[0.08] bg-dusk/70 text-shade opacity-60'
-                }`}
-                title="Включить или приостановить приём ставок из чата/баллов"
-              >
-                <span>{twitchEnabled ? 'ВКЛЮЧЕНО' : 'ВЫКЛЮЧЕНО'}</span>
-                <div
-                  className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ease-in-out ${
-                    twitchEnabled ? 'bg-lilac' : 'bg-mist/30'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3 w-3 transform rounded-full bg-dusk shadow transition duration-200 ease-in-out ${
-                      twitchEnabled ? 'translate-x-3 bg-plum' : 'translate-x-0 bg-mist'
-                    }`}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between">
-                <label className="font-num text-[10px] uppercase tracking-[0.16em] text-shade">
-                  {t('auction.twitchChannelLabel')}
-                </label>
-                {streamer?.twitchUsername &&
-                  inputChannel.trim().toLowerCase() !== streamer.twitchUsername.toLowerCase() && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInputChannel(streamer.twitchUsername || '');
-                        setChannel(streamer.twitchUsername || '');
-                        toast.success(`Установлен канал @${streamer.twitchUsername}`);
-                      }}
-                      className="text-[11px] text-lilac hover:underline font-semibold"
-                    >
-                      Использовать мой ник (@{streamer.twitchUsername})
-                    </button>
-                  )}
-              </div>
-              <div className="mt-1.5 flex gap-2">
-                <input
-                  type="text"
-                  value={inputChannel}
-                  onChange={(e) => setInputChannel(e.target.value)}
-                  placeholder="twitch_streamer"
-                  className="w-full rounded-lg border border-mist/[0.08] bg-dusk/80 px-4 py-2.5 text-xs text-mist outline-none focus:border-lilac/40"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const clean = inputChannel.trim().replace(/^@/, '');
-                    setInputChannel(clean);
-                    setChannel(clean);
-                    toast.success(clean ? `Канал @${clean} сохранен!` : 'Канал очищен');
-                  }}
-                  className={`${btnPrimary} shrink-0 px-4 py-2 text-xs`}
-                >
-                  {t('common.save')}
-                </button>
-              </div>
-            </div>
-
+            {isStreamerAuth && streamer ? (
+            <>
             <div>
               <label className="font-num text-[10px] uppercase tracking-[0.16em] text-shade">
-                {t('auction.pointsRateLabel')} (1 pt аукциона =)
+                {t('auction.pointsRateLabel')}
               </label>
               <div className="mt-1.5 flex items-center gap-2">
                 <input
@@ -516,21 +376,14 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
                   onChange={(e) => setPointsRate(parseInt(e.target.value) || 100)}
                   min="1"
                   step="10"
-                  className="w-28 rounded-lg border border-mist/[0.08] bg-dusk/80 px-3 py-2 font-num text-xs text-mist outline-none focus:border-lilac/40"
+                  className="w-28 rounded-lg bg-[var(--hud-bg-3)] px-3 py-2 font-num text-xs text-mist outline-none focus:border-lilac/40"
                 />
                 <span className="text-xs text-shade">баллов канала Twitch</span>
               </div>
             </div>
 
-            <div className="rounded-lg border border-mist/[0.08] bg-dusk/60 p-3">
-              <span className="block font-num text-[10px] uppercase tracking-wider text-shade mb-1.5">
-                {t('auction.chatCommandsTitle')}
-              </span>
-              <p className="text-[11px] text-shade leading-relaxed">
-                Зрители могут ставить через чат Twitch: <code className="text-lilac font-mono">!lot 1 500</code> или{' '}
-                <code className="text-lilac font-mono">!ставка Ведьмак 300</code>.
-              </p>
-              <div className="mt-2.5">
+            <div className="rounded-lg bg-[var(--hud-bg-3)] p-3">
+              <div>
                 <button
                   type="button"
                   onClick={handleTestPoints}
@@ -540,6 +393,8 @@ export function AuctionIntegrationsModal({ onClose }: AuctionIntegrationsModalPr
                 </button>
               </div>
             </div>
+            </>
+            ) : null}
           </div>
         )}
       </div>

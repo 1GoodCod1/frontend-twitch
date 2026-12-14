@@ -9,7 +9,7 @@ export interface UseSocketReturn {
   messages: ReturnType<typeof useSocketContext>['messages'];
   participantCount: number;
   participantCountByGiveaway: Record<string, number>;
-  participantStatsByGiveaway: Record<string, { joined: number; eligible: number }>;
+  participantStatsByGiveaway: Record<string, { joined: number; eligible: number; rejected?: number }>;
   joinRoom: (giveawayId: string) => void;
   leaveRoom: (giveawayId: string) => void;
   joinStreamerChat: () => void;

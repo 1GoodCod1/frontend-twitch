@@ -1,0 +1,14 @@
+{
+  "volume": 0.42,
+  "files": {
+    "click": "click.mp3",
+    "select": "select.mp3",
+    "launch": "launch.mp3",
+    "tick": "tick.mp3",
+    "tickUrgent": "tick-urgent.mp3",
+    "win": "win.mp3",
+    "deny": "deny.mp3",
+    "cash": "cash.mp3",
+    "join": "join.mp3"
+  }
+}
