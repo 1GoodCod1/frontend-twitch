@@ -64,7 +64,7 @@ export default function BlockedUsersModal({ open, onClose }: BlockedUsersModalPr
         className={`${glassPanel} relative max-h-[85vh] w-full max-w-xl overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-rose/70" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-rose/70 rounded-full" />
 
         <div className="flex items-center justify-between gap-3 border-b border-mist/[0.08] px-6 py-4">
           <div>

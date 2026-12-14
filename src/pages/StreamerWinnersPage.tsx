@@ -5,14 +5,12 @@ import toast from 'react-hot-toast';
 import { winnersApi, WinnerStatus, type Winner } from '../api/winners.api';
 import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { getErrorMessage } from '../utils/errors';
-import {
-  btnQuiet,
-  glassPanel,
-  inputDashboard,
-} from '../components/streamer-dashboard/dashboardUi';
 import WinnerInfoModal from '../components/WinnerInfoModal';
+import { parseTelegramCommand } from '../utils/telegramMask';
+import { HiddenTelegramBadge } from '../components/common/HiddenTelegramBadge';
 import { UserAvatar } from '../components/common/UserAvatar';
 import { WinnerStatusBadge } from '../components/common/WinnerStatusBadge';
+import { giveawayTitle } from '../utils/giveawayTitle';
 
 type StatusFilter = 'all' | 'WON' | 'REROLLED' | 'BLOCKED';
 
@@ -59,14 +57,16 @@ function WinnerChatMessage({
   const { t } = useTranslation();
   const parsed = useMemo(() => parseChatMessage(rawMessage), [rawMessage]);
 
+  const tgCommand = useMemo(() => (parsed ? parseTelegramCommand(parsed.body) : null), [parsed]);
+
   if (!parsed) {
     return <span className="select-none pl-1 text-xs text-shade/40">—</span>;
   }
 
   const handleCopy = (e: React.MouseEvent) => {
     e.stopPropagation();
-    void navigator.clipboard.writeText(parsed.body);
-    toast.success(t('common.copied', 'Текст скопирован'));
+    void navigator.clipboard.writeText(tgCommand?.handle || parsed.body);
+    toast.success(tgCommand ? 'Telegram скопирован' : t('common.copied', 'Текст скопирован'));
   };
 
   return (
@@ -75,7 +75,7 @@ function WinnerChatMessage({
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-line/60 bg-veil/40 px-2.5 py-1 text-xs text-mist/90 transition-all duration-150 hover:border-peach/50 hover:bg-veil/90 hover:text-mist hover:shadow-sm"
+        className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-[var(--hud-bg-3)] px-2.5 py-1.5 text-xs font-medium text-mist/90 transition-colors hover:bg-white/[0.12] hover:text-mist"
         title="Нажмите, чтобы скопировать"
       >
         <svg
@@ -93,13 +93,13 @@ function WinnerChatMessage({
         </svg>
 
         {parsed.time && (
-          <span className="shrink-0 rounded bg-canvas/70 px-1 py-0.5 font-mono text-[10px] text-shade/90">
+          <span className="shrink-0 font-num text-[11px] text-shade">
             {parsed.time}
           </span>
         )}
 
         <span className="truncate font-normal text-mist/90">
-          «{parsed.body}»
+          {tgCommand ? 'Telegram скрыт' : parsed.body}
         </span>
       </button>
 
@@ -111,56 +111,17 @@ function WinnerChatMessage({
             : 'bottom-full mb-2 -translate-y-1 group-hover/msg:translate-y-0'
         }`}
       >
-        <div className="overflow-hidden rounded-xl border border-line bg-plum/95 p-3.5 shadow-2xl shadow-canvas/90 backdrop-blur-md">
-          {/* Header */}
-          <div className="mb-2.5 flex items-center justify-between border-b border-line/60 pb-2">
-            <div className="flex items-center gap-1.5">
-              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-peach/10 text-peach">
-                <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                </svg>
-              </span>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-mist">
-                Ответ в чате
-              </span>
-            </div>
-            {parsed.time && (
-              <span className="rounded bg-canvas/80 px-1.5 py-0.5 font-mono text-[10px] text-shade">
-                {parsed.time}
-              </span>
+        <div className="overflow-hidden rounded-2xl bg-[var(--color-raised)] p-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)]">
+          <div className="mb-2 flex items-center justify-between gap-3 px-0.5 text-xs">
+            <span className="truncate font-bold text-peach">{parsed.sender || twitchUsername}</span>
+            {parsed.time && <span className="shrink-0 font-num text-[11px] text-shade">{parsed.time}</span>}
+          </div>
+          <div className="rounded-xl bg-[var(--hud-bg-3)] p-3">
+            {tgCommand ? (
+              <HiddenTelegramBadge parsed={tgCommand} canReveal />
+            ) : (
+              <p className="break-words text-xs leading-relaxed text-mist select-text">{parsed.body}</p>
             )}
-          </div>
-
-          {/* User identification */}
-          <div className="mb-2 flex items-center justify-between text-xs">
-            <span className="font-semibold text-peach">
-              {parsed.sender || twitchUsername}
-            </span>
-            <span className="text-[10px] text-shade">Twitch Chat</span>
-          </div>
-
-          {/* Full Message Box */}
-          <div className="rounded-lg border border-line/50 bg-veil/50 p-2.5">
-            <p className="break-words text-xs leading-relaxed text-mist select-text">
-              {parsed.body}
-            </p>
-          </div>
-
-          {/* Quick Copy Footer */}
-          <div className="mt-2.5 flex items-center justify-between pt-1 text-[11px] text-shade">
-            <span className="flex items-center gap-1">
-              <svg className="h-3 w-3 text-peach" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              Кликните, чтобы скопировать
-            </span>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="rounded px-1.5 py-0.5 text-[10px] font-medium text-peach hover:bg-peach/10 transition-colors"
-            >
-              Скопировать
-            </button>
           </div>
         </div>
       </div>
@@ -248,18 +209,68 @@ export default function StreamerWinnersPage() {
   return (
     <div className="vl-scroll h-full overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-        {/* Шапка: заголовок и действия (сортировка + обновить) */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Заголовок раздела — в шапке-полосе; здесь только количество */}
-          <span className="inline-flex h-10 items-center rounded-lg border border-line/80 bg-plum px-3.5 font-num text-sm font-semibold tabular-nums text-haze">
-            {t('winnersHistory.total', { count: winners.length })}
-          </span>
+        {/* Панель: фильтры по статусу, поиск, сортировка, обновить */}
+        <div className="hud-panel flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[var(--hud-field)] p-1" role="tablist">
+            {tabs.map((tab) => {
+              const isActive = statusFilter === tab.id;
+              const dot =
+                tab.tone === 'won'
+                  ? 'bg-mint'
+                  : tab.tone === 'rerolled'
+                    ? 'bg-amber-400'
+                    : tab.tone === 'blocked'
+                      ? 'bg-rose'
+                      : '';
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`inline-flex h-9 items-center gap-2 rounded-[9px] px-3.5 text-[13px] font-semibold transition-colors ${
+                    isActive ? 'bg-[var(--hud-bg-3)] text-mist' : 'text-haze hover:text-mist'
+                  }`}
+                >
+                  {dot && <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden />}
+                  <span>{t(tab.key)}</span>
+                  <span className={`font-num text-xs font-bold tabular-nums ${isActive ? 'text-haze' : 'text-shade'}`}>{tab.count}</span>
+                </button>
+              );
+            })}
+          </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[220px] flex-1 lg:w-72 lg:flex-none">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-shade">
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t('winnersHistory.searchPlaceholder')}
+                className="hud-input !h-11 pl-10 pr-9 text-sm"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-shade hover:text-mist"
+                >
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-              className={`${btnQuiet} h-10 px-3.5 text-xs font-semibold`}
+              className={`hud-btn hud-btn-ghost !h-11 px-3.5 text-[13px]`}
               title={t('winnersHistory.sortLabel', 'Сортировка')}
             >
               <span>{sortOrder === 'desc' ? t('winnersHistory.sortNewest') : t('winnersHistory.sortOldest')}</span>
@@ -277,7 +288,7 @@ export default function StreamerWinnersPage() {
               type="button"
               onClick={() => void loadWinners(true)}
               disabled={loading || refreshing}
-              className={`${btnQuiet} h-10 w-10 p-0`}
+              className={`hud-btn hud-btn-ghost !h-11 !w-11 p-0`}
               title={t('winnersHistory.refresh')}
               aria-label={t('winnersHistory.refresh')}
             >
@@ -298,80 +309,7 @@ export default function StreamerWinnersPage() {
           </div>
         </div>
 
-        {/* Отдельная панель фильтрации и поиска в стиле страницы депозитов */}
-        <div className={`${glassPanel} flex flex-col gap-3.5 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between`}>
-          {/* Большие кнопки-фильтры в стиле DepositStats */}
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line/70 bg-dusk/50 p-1" role="tablist">
-            {tabs.map((tab) => {
-              const isActive = statusFilter === tab.id;
-              const activeBg =
-                tab.tone === 'won'
-                  ? 'bg-gradient-to-b from-[#22c55e] to-[#16a34a] text-white shadow-md shadow-mint/25'
-                  : tab.tone === 'rerolled'
-                    ? 'bg-amber-400 text-[#141414] shadow-sm'
-                    : tab.tone === 'blocked'
-                      ? 'bg-rose text-[#141414] shadow-sm'
-                      : 'bg-peach text-[#141414] shadow-sm';
-
-              const badgeStyle = isActive
-                ? 'bg-black/20 text-current'
-                : tab.tone === 'won'
-                  ? 'text-mint bg-mint/15 border border-mint/25'
-                  : tab.tone === 'rerolled'
-                    ? 'text-amber-400 bg-amber-500/10'
-                    : tab.tone === 'blocked'
-                      ? 'text-rose-400 bg-rose-500/10'
-                      : 'text-haze bg-veil/80';
-
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setStatusFilter(tab.id)}
-                  className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition-all ${
-                    isActive ? activeBg : 'text-haze hover:bg-veil/60 hover:text-mist'
-                  }`}
-                >
-                  <span>{t(tab.key)}</span>
-                  <span className={`font-num rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${badgeStyle}`}>
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Отдельный большой поиск */}
-          <div className="relative min-w-[260px] lg:w-80">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-shade">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('winnersHistory.searchPlaceholder', 'Поиск по нику или названию розыгрыша…')}
-              className={`${inputDashboard} !h-10 pl-10 pr-9 text-sm`}
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute inset-y-0 right-0 flex items-center pr-3 text-shade hover:text-mist"
-              >
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            )}
-          </div>
-        </div>
-
-        <section className={`${glassPanel} relative overflow-visible`}>
+        <section className={`hud-panel relative overflow-visible`}>
 
           {/* Список победителей */}
           {loading ? (
@@ -390,7 +328,7 @@ export default function StreamerWinnersPage() {
                     setSearch('');
                     setStatusFilter('all');
                   }}
-                  className={`${btnQuiet} mt-3 px-3 py-1 text-xs`}
+                  className={`hud-btn hud-btn-ghost mt-3 px-3 py-1 text-xs`}
                 >
                   {t('winnersHistory.resetSearch', 'Сбросить фильтры')}
                 </button>
@@ -401,7 +339,7 @@ export default function StreamerWinnersPage() {
               <div className="min-w-[880px] lg:min-w-0">
                 {/* Шапка таблицы для десктопа */}
                 <div
-                  className={`hidden lg:grid ${rowGrid} items-center gap-x-4 border-b border-line/70 bg-veil/25 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-shade`}
+                  className={`hidden lg:grid ${rowGrid} items-center gap-x-4 border-b border-[var(--hud-line)] bg-[var(--hud-bg-head)] px-5 py-3 text-[12px] font-semibold text-shade`}
                 >
                   <div>{t('winnersHistory.winner', 'Победитель')}</div>
                   <div>{t('winnersHistory.giveawayLabel', 'Розыгрыш')}</div>
@@ -410,7 +348,7 @@ export default function StreamerWinnersPage() {
                   <div className="text-right">{t('winnersHistory.actions', 'Действия')}</div>
                 </div>
 
-                <ul className="divide-y divide-line/60">
+                <ul className="divide-y divide-[var(--hud-line)]">
                   {filteredWinners.map((winner, index) => {
                     const wonDate = format(new Date(winner.wonAt), 'd MMM yyyy, HH:mm', { locale: dfLocale });
                     const entryMode = winner.giveaway?.settings?.entryMode;
@@ -420,14 +358,14 @@ export default function StreamerWinnersPage() {
                     return (
                       <li
                         key={winner.id}
-                        className={`grid ${rowGrid} items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-veil/30`}
+                        className={`grid ${rowGrid} items-center gap-x-4 gap-y-2 px-5 py-3.5 transition-colors hover:bg-white/[0.025]`}
                       >
                         {/* 1. Аватар, ник и дата */}
                         <div className="flex min-w-0 items-center gap-2.5">
                           <UserAvatar url={winner.user?.twitchAvatar} username={winner.twitchUsername} size="md" />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <span className="truncate text-sm font-semibold text-mist">{winner.twitchUsername}</span>
+                              <span className="truncate text-[15px] font-bold text-mist">{winner.twitchUsername}</span>
                               <a
                                 href={`https://twitch.tv/${winner.twitchUsername}`}
                                 target="_blank"
@@ -444,11 +382,11 @@ export default function StreamerWinnersPage() {
 
                         {/* 2. Название розыгрыша */}
                         <div className="flex min-w-0 items-center gap-2 text-xs text-mist/90">
-                          <span className="truncate font-medium">
-                            {winner.giveaway?.title || t('winnersHistory.defaultTitle')}
-                          </span>
+                          {giveawayTitle(winner.giveaway?.title) && (
+                            <span className="truncate font-medium">{giveawayTitle(winner.giveaway?.title)}</span>
+                          )}
                           {entryMode === 'keyword' && keyword && (
-                            <span className="shrink-0 rounded-md border border-peach/20 bg-canvas/80 px-1.5 py-0.5 font-mono text-[10px] text-peach">
+                            <span className="shrink-0 rounded-md bg-peach/10 px-1.5 py-0.5 font-num text-[11px] font-semibold text-peach">
                               #{keyword}
                             </span>
                           )}
@@ -465,7 +403,7 @@ export default function StreamerWinnersPage() {
 
                         {/* 4. Статус (с достаточной шириной, никогда не перекрывает кнопки) */}
                         <div className="flex min-w-0 items-center">
-                          <WinnerStatusBadge status={winner.status} rerollReason={winner.rerollReason} />
+                          <WinnerStatusBadge className="" status={winner.status} rerollReason={winner.rerollReason} />
                         </div>
 
                         {/* 5. Действия */}
@@ -473,7 +411,7 @@ export default function StreamerWinnersPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedWinner(winner)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-line/60 bg-veil/40 px-2.5 py-1 text-xs font-medium text-shade transition-colors hover:border-line hover:bg-veil hover:text-mist"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--hud-bg-3)] px-3 text-xs font-semibold text-haze transition-colors hover:bg-white/[0.12] hover:text-mist"
                           >
                             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -485,7 +423,7 @@ export default function StreamerWinnersPage() {
                             href={`/user/${winner.twitchUsername}#channels`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg border border-line/60 bg-veil/40 px-2.5 py-1 text-xs font-medium text-shade transition-colors hover:border-peach/40 hover:bg-peach/10 hover:text-peach"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--hud-bg-3)] px-3 text-xs font-semibold text-haze transition-colors hover:bg-white/[0.12] hover:text-mist"
                             title={t('winnersHistory.subscriptionsBtn', 'Подписки')}
                           >
                             <span>Подписки</span>

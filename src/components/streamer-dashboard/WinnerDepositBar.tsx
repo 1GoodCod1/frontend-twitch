@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { depositsApi } from '../../api/deposits.api';
 import { DepositWizard, FollowUp, type Draft } from '../../pages/DepositStatsPage';
 import { getErrorMessage } from '../../utils/errors';
-import { caseIn, caseOut, formatMoney, type DepositCase, type WithdrawWho } from '../../utils/depositLedger';
+import { caseIn, caseOut, formatMoney, notifyDepositsChanged, type DepositCase, type WithdrawWho } from '../../utils/depositLedger';
 import { btnQuiet } from './dashboardUi';
 
 export function WinnerDepositBar({ winnerId, nick }: { winnerId: string; nick: string }) {
@@ -43,6 +43,7 @@ export function WinnerDepositBar({ winnerId, nick }: { winnerId: string; nick: s
       });
       setItem(created);
       setWizard(false);
+      notifyDepositsChanged();
     } catch (error) {
       toast.error(getErrorMessage(error, t('depositStats.saveError')));
     }
@@ -109,7 +110,10 @@ export function WinnerDepositBar({ winnerId, nick }: { winnerId: string; nick: s
                 : { addWithdrawal: { amount, who: 'winner' as const } };
             void depositsApi
               .patch(item.id, body)
-              .then(setItem)
+              .then((saved) => {
+                setItem(saved);
+                notifyDepositsChanged();
+              })
               .catch((error) => toast.error(getErrorMessage(error, t('depositStats.saveError'))))
               .finally(() => setFollow(null));
           }}

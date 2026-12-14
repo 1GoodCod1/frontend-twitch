@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { btnCancel, btnLaunch, btnStop } from './dashboardUi';
 
 interface ConfirmDialogProps {
   message: string;
@@ -28,23 +27,27 @@ export function ConfirmDialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [onCancel]);
 
+  const danger = tone === 'danger';
+
   return createPortal(
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4" role="presentation" onClick={onCancel}>
+    <div className="hud-backdrop z-[120]" role="presentation" onClick={onCancel}>
       <div
         role="alertdialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-lg border border-mist/[0.08] bg-plum p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)]"
+        className="hud-panel hud-modal w-full max-w-md overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="whitespace-pre-line text-sm leading-relaxed text-haze">{message}</p>
-        <div className="mt-7 flex justify-end gap-3">
-          <button type="button" onClick={onCancel} className={`${btnCancel} px-5 py-2.5`}>
+        <div className={`h-1.5 ${danger ? 'hud-stripes-live' : 'hud-stripes'}`} aria-hidden />
+        <p className="whitespace-pre-line px-6 pb-2 pt-6 text-[15px] font-medium leading-relaxed text-mist">{message}</p>
+        <div className="flex justify-end gap-2 px-6 pb-6 pt-5">
+          <button type="button" onClick={onCancel} className="hud-btn hud-btn-ghost h-11 px-5 text-[15px]">
             {cancelLabel}
           </button>
           <button
             type="button"
+            autoFocus
             onClick={onConfirm}
-            className={`${tone === 'danger' ? btnStop : btnLaunch} !w-auto px-6 py-2.5`}
+            className={`hud-btn h-11 px-6 text-[15px] ${danger ? 'hud-btn-solid-danger' : ''}`}
           >
             {confirmLabel}
           </button>

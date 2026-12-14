@@ -4,20 +4,24 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { depositsApi } from '../api/deposits.api';
+import { HudFlowChart, type FlowPoint } from '../components/streamer-dashboard/HudFlowChart';
 import { ConfirmDialog } from '../components/streamer-dashboard/ConfirmDialog';
-import { btnCancel, btnLaunch, btnQuiet, glassNested, glassPanel, inputDashboard } from '../components/streamer-dashboard/dashboardUi';
+import { SiteLogo } from '../components/sites/SiteLogo';
+import { findSiteByName, useSitesStore } from '../store/sitesStore';
 import { dateFnsLocaleForUi } from '../utils/dateFnsLocale';
 import { getErrorMessage } from '../utils/errors';
 import {
   fetchUsdRubRate,
   formatMoney,
   loadUsdRubRate,
+  notifyDepositsChanged,
   parseMoney,
   rangedDeposit,
   rangedIn,
   rangedOut,
   rangedTopups,
   saveUsdRubRate,
+  subscribeDepositsChanged,
   toRub,
   type DepositCase,
   type DepositCurrency,
@@ -57,6 +61,7 @@ export default function DepositStatsPage() {
     return saved ? String(saved) : '';
   });
   const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [wizard, setWizard] = useState<{ nick: string; winnerId: string | null } | null>(null);
@@ -90,14 +95,19 @@ export default function DepositStatsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    depositsApi
-      .list()
-      .then((rows) => {
-        if (!cancelled) setCases(rows);
-      })
-      .catch((error) => toast.error(getErrorMessage(error, t('depositStats.saveError'))));
+    const loadCases = () => {
+      depositsApi
+        .list()
+        .then((rows) => {
+          if (!cancelled) setCases(rows);
+        })
+        .catch((error) => toast.error(getErrorMessage(error, t('depositStats.saveError'))));
+    };
+    loadCases();
+    const unsub = subscribeDepositsChanged(loadCases);
     return () => {
       cancelled = true;
+      unsub();
     };
   }, [t]);
 
@@ -132,7 +142,10 @@ export default function DepositStatsPage() {
   }, [cases]);
 
   const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
     return cases.filter((item) => {
+      // Поиск по нику, сайту и заметке
+      if (q && ![item.nick, item.site, item.note].some((v) => (v ?? '').toLowerCase().includes(q))) return false;
       const put = rangedIn(item, span.from, span.to);
       const out = rangedOut(item, true, span.from, span.to);
       if ((span.from || span.to) && put === 0 && out === 0) return false;
@@ -140,7 +153,7 @@ export default function DepositStatsPage() {
       if (filter === 'minus') return out < put;
       return true;
     });
-  }, [cases, filter, span]);
+  }, [cases, filter, span, query]);
 
   const totals = useMemo(() => {
     let deposit = 0;
@@ -169,7 +182,30 @@ export default function DepositStatsPage() {
     return [...map.entries()].sort((a, b) => b[1].put - a[1].put);
   }, [visible, usdRate, span, t]);
 
-  const maxSite = bySite.reduce((max, [, row]) => Math.max(max, row.put), 0);
+  const maxSite = bySite.reduce((max, [, row]) => Math.max(max, row.put, row.out), 0);
+
+  const maxStat = Math.max(totals.deposit, totals.topups, totals.put, totals.out, Math.abs(totals.plus), 1);
+
+  const flow = useMemo(() => {
+    const buckets = new Map<string, FlowPoint>();
+    const add = (iso: string, put: number, out: number) => {
+      const day = iso.slice(0, 10);
+      if (span.from && day < span.from) return;
+      if (span.to && day > span.to) return;
+      const row = buckets.get(day) ?? { day, put: 0, out: 0 };
+      row.put += put;
+      row.out += out;
+      buckets.set(day, row);
+    };
+    for (const item of cases) {
+      if (item.currency === 'USD' && usdRate <= 0) continue;
+      const rub = (amount: number) => toRub(amount, item.currency, usdRate);
+      add(item.createdAt, rub(item.deposit), 0);
+      for (const top of item.topups) add(top.at || item.createdAt, rub(top.amount), 0);
+      for (const withdrawal of item.withdrawals) add(withdrawal.at || item.createdAt, 0, rub(withdrawal.amount));
+    }
+    return [...buckets.values()].sort((a, b) => a.day.localeCompare(b.day)).slice(-30);
+  }, [cases, usdRate, span]);
 
   const addCase = async (draft: Draft) => {
     try {
@@ -185,143 +221,31 @@ export default function DepositStatsPage() {
       });
       setCases((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
       setWizard(null);
+      notifyDepositsChanged();
     } catch (error) {
       toast.error(getErrorMessage(error, t('depositStats.saveError')));
     }
   };
 
+  const mySites = useSitesStore((s) => s.sites);
+  const loadMySites = useSitesStore((s) => s.load);
+  const openSitesManager = useSitesStore((s) => s.openManager);
+  useEffect(() => {
+    void loadMySites();
+  }, [loadMySites]);
+
   const applySaved = (saved: DepositCase) => {
     setCases((prev) => prev.map((item) => (item.id === saved.id ? saved : item)));
+    notifyDepositsChanged();
   };
 
   return (
     <div className="vl-scroll h-full overflow-y-auto px-4 py-6 sm:px-6 lg:px-10">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6">
-        {/* Шапка страницы: крупный заголовок + курс валюты + кнопка добавления */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Заголовок раздела — в шапке-полосе; здесь только количество записей */}
-          <span className="inline-flex h-11 items-center gap-2 rounded-xl border border-line/80 bg-plum px-4 font-num text-sm text-haze">
-            {t('depositStats.records')}
-            <span className="font-semibold tabular-nums text-mist">{cases.length}</span>
-          </span>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Курс доллара к рублю — аккуратным крупным блоком в шапке рядом с действием */}
-            {hasUsd && (
-              <div className="flex h-11 items-center gap-2.5 rounded-xl border border-line/80 bg-plum px-4 text-sm text-haze">
-                <span className="font-num text-xs font-semibold uppercase tracking-wider text-shade">
-                  {t('depositStats.rate')}
-                </span>
-                <span className="flex items-center gap-1.5 font-num">
-                  <input
-                    inputMode="decimal"
-                    value={rateText}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setRateText(next);
-                      const parsed = parseMoney(next);
-                      if (parsed != null) saveUsdRubRate(parsed);
-                    }}
-                    placeholder="0"
-                    className="h-8 w-24 rounded-lg border border-line bg-veil px-2.5 text-right text-sm font-semibold text-mist outline-none transition-colors focus:border-peach"
-                  />
-                  <span className="text-sm font-semibold text-shade">₽</span>
-                </span>
-                {usdRate <= 0 && <span className="text-xs font-medium text-rose">{t('depositStats.rateMissing')}</span>}
-              </div>
-            )}
-
-            {/* Кнопка скрыть/показать суммы (Режим стримера) */}
-            <button
-              type="button"
-              onClick={toggleHiddenAmounts}
-              className={`flex h-11 items-center gap-2 rounded-xl border px-3.5 text-xs sm:text-sm font-semibold transition-all active:scale-95 ${
-                hiddenAmounts
-                  ? 'border-peach/60 bg-peach/15 text-peach shadow-md shadow-peach/10'
-                  : 'border-line/80 bg-plum text-haze hover:border-line hover:text-mist'
-              }`}
-              title={hiddenAmounts ? 'Суммы скрыты на стриме (нажмите, чтобы показать)' : 'Скрыть суммы на стриме'}
-            >
-              {hiddenAmounts ? (
-                <>
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                  </svg>
-                  <span>Суммы скрыты</span>
-                </>
-              ) : (
-                <>
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                  <span>Скрыть суммы</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setWizard({ nick: '', winnerId: null })}
-              className={`${btnLaunch} !h-11 !w-auto px-6 !text-sm font-semibold`}
-            >
-              {t('depositStats.add')}
-            </button>
-          </div>
-        </div>
-
-        {/* 5 крупных стат-карточек (с поддержкой скрытия и сворачивания) */}
-        {!collapsedStats ? (
-          <div className="group relative">
-            <div className={`${glassPanel} grid grid-cols-2 gap-px overflow-hidden bg-line/60 sm:grid-cols-3 xl:grid-cols-5`}>
-              <Stat label={t('depositStats.deposited')} value={formatMoney(totals.deposit, 'RUB')} hidden={hiddenAmounts} />
-              <Stat label={t('depositStats.topups')} value={formatMoney(totals.topups, 'RUB')} hidden={hiddenAmounts} />
-              <Stat label={t('depositStats.putIn')} value={formatMoney(totals.put, 'RUB')} hidden={hiddenAmounts} />
-              <Stat label={t('depositStats.takenOut')} value={formatMoney(totals.out, 'RUB')} hidden={hiddenAmounts} />
-              <Stat
-                label={t('depositStats.plus')}
-                value={formatMoney(totals.plus, 'RUB')}
-                tone={totals.plus > 0 ? 'mint' : totals.plus < 0 ? 'rose' : 'mist'}
-                hidden={hiddenAmounts}
-              />
-            </div>
-            {/* Кнопка быстрого сворачивания плашки */}
-            <button
-              type="button"
-              onClick={toggleCollapsedStats}
-              className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-lg border border-line-soft bg-plum/90 text-shade opacity-0 transition-opacity hover:border-line hover:text-mist group-hover:opacity-100"
-              title="Свернуть блок статистики"
-            >
-              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
-              </svg>
-            </button>
-          </div>
-        ) : (
-          <div className={`${glassPanel} flex items-center justify-between px-6 py-4`}>
-            <div className="flex items-center gap-3">
-              <span className="h-2 w-2 rounded-full bg-peach" />
-              <span className="font-ui text-sm font-semibold text-haze">
-                Сводная статистика свернута
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={toggleCollapsedStats}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-veil px-3 py-1.5 font-ui text-xs font-semibold text-mist hover:border-peach hover:text-peach transition-colors"
-            >
-              <span>Развернуть</span>
-              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-          </div>
-        )}
-
-        {/* Единая удобная и крупная панель фильтров и периодов */}
-        <div className={`${glassPanel} flex flex-col gap-3.5 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between`}>
+        {/* Панель: фильтр, период, действия */}
+        <div className="hud-panel flex flex-wrap items-center gap-2.5 p-3">
           {/* Фильтры: Все, В плюсе, В минусе */}
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line/70 bg-dusk/50 p-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[var(--hud-field)] p-1">
             {(
               [
                 ['all', 'depositStats.filterAll'],
@@ -333,10 +257,8 @@ export default function DepositStatsPage() {
                 key={id}
                 type="button"
                 onClick={() => setFilter(id)}
-                className={`h-9 rounded-lg px-4 text-sm font-semibold transition-colors ${
-                  filter === id
-                    ? 'bg-peach text-dusk shadow-sm'
-                    : 'text-haze hover:bg-veil/60 hover:text-mist'
+                className={`h-9 rounded-[9px] px-3.5 text-[13px] font-semibold transition-colors ${
+                  filter === id ? 'bg-[var(--hud-bg-3)] text-mist' : 'text-haze hover:text-mist'
                 }`}
               >
                 {t(key)}
@@ -346,7 +268,7 @@ export default function DepositStatsPage() {
 
           {/* Периоды и диапазон дат */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line/70 bg-dusk/50 p-1">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[var(--hud-field)] p-1">
               {(
                 [
                   ['all', 'depositStats.periodAll', '', ''],
@@ -364,10 +286,8 @@ export default function DepositStatsPage() {
                       setFrom(start);
                       setTo(end);
                     }}
-                    className={`h-9 rounded-lg px-3.5 font-num text-sm font-semibold transition-colors ${
-                      active
-                        ? 'bg-peach text-dusk shadow-sm'
-                        : 'text-shade hover:bg-veil/60 hover:text-mist'
+                    className={`h-9 rounded-[9px] px-3.5 text-[13px] font-semibold transition-colors ${
+                      active ? 'bg-[var(--hud-bg-3)] text-mist' : 'text-haze hover:text-mist'
                     }`}
                   >
                     {t(key)}
@@ -376,7 +296,7 @@ export default function DepositStatsPage() {
               })}
             </div>
 
-            <div className="flex h-11 items-center gap-2 rounded-xl border border-line/70 bg-veil/60 px-4 font-num text-sm text-haze">
+            <div className="flex h-11 items-center gap-2 rounded-xl bg-[var(--hud-field)] px-3.5 font-num text-sm text-haze">
               <input
                 type="date"
                 value={from}
@@ -394,160 +314,333 @@ export default function DepositStatsPage() {
               />
             </div>
           </div>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {/* Курс доллара к рублю — аккуратным крупным блоком в шапке рядом с действием */}
+            {hasUsd && (
+              <div className="flex h-11 items-center gap-2.5 rounded-xl bg-[var(--hud-field)] pl-3.5 pr-1.5 text-sm text-haze">
+                <span className="hud-label">
+                  {t('depositStats.rate')}
+                </span>
+                <span className="flex items-center gap-1.5 font-num">
+                  <input
+                    inputMode="decimal"
+                    value={rateText}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setRateText(next);
+                      const parsed = parseMoney(next);
+                      if (parsed != null) saveUsdRubRate(parsed);
+                    }}
+                    placeholder="0"
+                    className="h-8 w-20 rounded-lg border border-transparent bg-[var(--hud-bg-3)] px-2.5 text-right text-sm font-semibold text-mist outline-none transition-colors focus:border-kick"
+                  />
+                  <span className="text-sm font-semibold text-shade">₽</span>
+                </span>
+                {usdRate <= 0 && <span className="text-xs font-medium text-rose">{t('depositStats.rateMissing')}</span>}
+              </div>
+            )}
+
+            {/* Кнопка скрыть/показать суммы (Режим стримера) */}
+            <button
+              type="button"
+              onClick={toggleHiddenAmounts}
+              className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors active:scale-95 ${
+                hiddenAmounts ? 'bg-peach/15 text-peach' : 'bg-[var(--hud-bg-3)] text-haze hover:bg-white/[0.12] hover:text-mist'
+              }`}
+              title={hiddenAmounts ? 'Показать суммы' : 'Скрыть суммы'}
+              aria-label={hiddenAmounts ? 'Показать суммы' : 'Скрыть суммы'}
+              aria-pressed={hiddenAmounts}
+            >
+              {hiddenAmounts ? (
+                <>
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                  </svg>
+                </>
+              ) : (
+                <>
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={openSitesManager}
+              className="hud-btn hud-btn-ghost !h-11 px-4 text-[13px]"
+            >
+              {t('sites.title')}
+              <span className="font-num text-xs text-shade">{mySites.length}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setWizard({ nick: '', winnerId: null })}
+              className="hud-btn !h-11 !w-auto px-5 text-[13px]"
+            >
+              {t('depositStats.add')}
+            </button>
+          </div>
         </div>
 
-        {/* ПО САЙТАМ (сверху записей) */}
-        {bySite.length > 0 && (
-          <section className={`${glassPanel} p-6`}>
-            <h2 className="mb-4 text-base font-semibold text-haze">{t('depositStats.bySite')}</h2>
-            <div className="flex flex-col gap-4">
-              {bySite.map(([site, row]) => (
-                <div key={site}>
-                  <div className="mb-2 flex items-baseline justify-between gap-3 text-base">
-                    <span className="truncate font-semibold text-mist">{site}</span>
-                    <span className="shrink-0 font-num text-base tabular-nums text-haze">
-                      <span className={`font-semibold ${row.out > row.put ? 'text-mint' : 'text-mist'}`}>
-                        {hiddenAmounts ? '••••••' : formatMoney(row.out, 'RUB')}
-                      </span>
-                      <span className="mx-1.5 text-shade">/</span>
-                      <span>{hiddenAmounts ? '••••••' : formatMoney(row.put, 'RUB')}</span>
-                    </span>
-                  </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-veil">
-                    <div
-                      className="h-full rounded-full bg-peach"
-                      style={{ width: `${maxSite > 0 ? Math.max(6, (row.put / maxSite) * 100) : 0}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+        {/* 5 отдельных стат-карточек (с поддержкой скрытия и сворачивания) */}
+        {!collapsedStats ? (
+          <div className="group relative">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
+              <div className="overflow-hidden rounded-2xl bg-[var(--hud-bg-solid)]">
+                <Stat label={t('depositStats.deposited')} value={formatMoney(totals.deposit, 'RUB')} share={totals.deposit / maxStat} hidden={hiddenAmounts} />
+              </div>
+              <div className="overflow-hidden rounded-2xl bg-[var(--hud-bg-solid)]">
+                <Stat label={t('depositStats.topups')} value={formatMoney(totals.topups, 'RUB')} share={totals.topups / maxStat} hidden={hiddenAmounts} />
+              </div>
+              <div className="overflow-hidden rounded-2xl bg-[var(--hud-bg-solid)]">
+                <Stat label={t('depositStats.putIn')} value={formatMoney(totals.put, 'RUB')} share={totals.put / maxStat} hidden={hiddenAmounts} />
+              </div>
+              <div className="overflow-hidden rounded-2xl bg-[var(--hud-bg-solid)]">
+                <Stat label={t('depositStats.takenOut')} value={formatMoney(totals.out, 'RUB')} share={totals.out / maxStat} tone="mint" hidden={hiddenAmounts} />
+              </div>
+              <div className="col-span-2 overflow-hidden rounded-2xl bg-[var(--hud-bg-solid)] sm:col-span-1">
+                <Stat
+                  label={t('depositStats.plus')}
+                  value={formatMoney(totals.plus, 'RUB')}
+                  share={Math.abs(totals.plus) / maxStat}
+                  tone={totals.plus > 0 ? 'mint' : totals.plus < 0 ? 'rose' : 'mist'}
+                  hidden={hiddenAmounts}
+                />
+              </div>
             </div>
-          </section>
+            {/* Кнопка быстрого сворачивания плашки */}
+            <button
+              type="button"
+              onClick={toggleCollapsedStats}
+              className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--hud-bg-3)] text-shade opacity-0 transition-opacity hover:text-mist group-hover:opacity-100"
+              title="Свернуть блок статистики"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between rounded-2xl bg-[var(--hud-bg-solid)] px-5 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className="h-2 w-2 rounded-full bg-peach" />
+              <span className="text-sm font-semibold text-haze">
+                Сводная статистика свернута
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={toggleCollapsedStats}
+              className="flex items-center gap-1.5 rounded-xl bg-[var(--hud-bg-3)] px-3 py-1.5 text-xs font-semibold text-mist transition-opacity hover:opacity-85"
+            >
+              <span>Развернуть</span>
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
         )}
 
-        {/* ЗАПИСИ (крупные карточки) */}
-        <section className="flex flex-col gap-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-haze">{t('depositStats.records')}</h2>
-            <span className="rounded-full border border-line px-3 py-1 font-num text-xs font-semibold tabular-nums text-shade">
-              {visible.length}
-            </span>
-          </div>
+        {/* Основная Bento-сетка: слева Записи (главная рабочая зона), справа Аналитика (По дням + По сайтам) */}
+        <div
+          className={`grid grid-cols-1 items-start gap-4 ${
+            flow.length > 0 || bySite.length > 0
+              ? 'xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.85fr)]'
+              : ''
+          }`}
+        >
+          {/* ЛЕВАЯ КОЛОНКА — ЗАПИСИ */}
+          <section className="overflow-hidden rounded-2xl bg-[var(--hud-bg-solid)]">
+            <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-base font-bold tracking-tight text-mist">{t('depositStats.records')}</h2>
+                <span className="rounded-lg bg-[var(--hud-bg-3)] px-2 py-0.5 font-num text-xs font-semibold text-haze">
+                  {visible.length}
+                </span>
+              </div>
+              <div className="relative w-full max-w-[280px]">
+                <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-shade" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
+                  <circle cx="11" cy="11" r="7" />
+                  <path strokeLinecap="round" d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Ник, сайт или заметка"
+                  aria-label="Поиск по записям"
+                  className="hud-input h-9 w-full pl-9 text-[13px] normal-case tracking-normal"
+                />
+              </div>
+            </div>
 
-          {visible.length === 0 ? (
-            <p className={`${glassNested} px-6 py-12 text-center text-base text-shade`}>
-              {cases.length > 0 ? t('depositStats.emptyPeriod') : t('depositStats.empty')}
-            </p>
-          ) : (
-            visible.map((item) => {
-              const put = rangedIn(item, span.from, span.to);
-              const out = rangedOut(item, true, span.from, span.to);
-              const when = format(new Date(item.createdAt), 'd MMM yyyy', { locale: dfLocale });
-              const hasTopups = item.topups && item.topups.length > 0;
+            {visible.length === 0 ? (
+              <p className="px-6 py-12 text-center text-sm text-shade">
+                {query.trim() ? `По запросу «${query.trim()}» ничего не нашли` : cases.length > 0 ? t('depositStats.emptyPeriod') : t('depositStats.empty')}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2 px-3 pb-3 sm:px-4 sm:pb-4">
+                {visible.map((item) => {
+                  const put = rangedIn(item, span.from, span.to);
+                  const out = rangedOut(item, true, span.from, span.to);
+                  const net = out - put;
+                  const when = format(new Date(item.createdAt), 'd MMM yyyy', { locale: dfLocale });
+                  const topups = item.topups.length;
+                  const money = (v: number) => (hiddenAmounts ? '••••' : formatMoney(v, item.currency));
+                  const netText = hiddenAmounts
+                    ? '••••'
+                    : `${net > 0 ? '+' : net < 0 ? '−' : ''}${formatMoney(Math.abs(net), item.currency)}`;
 
-              return (
-                <article
-                  key={item.id}
-                  className={`${glassNested} relative group flex flex-col gap-4 px-5 py-4 hover:border-line hover:z-30 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5`}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="truncate text-lg font-semibold text-mist">{item.nick || '—'}</span>
-                      <span className="rounded-md border border-line-soft bg-veil/80 px-2.5 py-0.5 font-num text-xs font-medium text-haze">
-                        {item.site || t('depositStats.noSite')}
-                      </span>
-                    </div>
-                    <p className="mt-1 truncate text-sm text-shade">
-                      {when}
-                    </p>
-                    {item.note && <p className="mt-1.5 text-sm text-haze">{item.note}</p>}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-5 sm:justify-end">
-                    {/* Суммы и hover-окно деталей додепов */}
-                    <div className="relative group/dep font-num tabular-nums sm:text-right">
-                      <div className="flex items-center gap-2 cursor-pointer sm:justify-end">
-                        <span className="text-sm text-shade hover:text-mist transition-colors">
-                          {formatMoney(put, item.currency)}
-                        </span>
-                        {hasTopups && (
-                          <span className="inline-flex items-center rounded-md bg-kick/15 px-2 py-0.5 font-num text-xs font-semibold text-lilac hover:bg-kick/25 transition-colors">
-                            +{item.topups.length} {item.topups.length === 1 ? 'додеп' : 'додепа'}
-                          </span>
-                        )}
-                      </div>
-                      <div className={`mt-0.5 text-base font-bold ${out > put ? 'text-mint' : out < put ? 'text-rose' : 'text-mist'}`}>
-                        {formatMoney(out, item.currency)}
-                      </div>
-
-                      {/* Всплывающее Hover-окно детализации депов */}
-                      <div className="pointer-events-none invisible group-hover/dep:visible group-hover/dep:pointer-events-auto absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-line bg-plum p-4 shadow-[0_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-md opacity-0 group-hover/dep:opacity-100 transition-all duration-150">
-                        <div className="flex items-center justify-between border-b border-line/60 pb-2">
-                          <span className="font-ui text-xs font-semibold text-mist">Детализация депа</span>
-                          <span className="font-num text-[11px] text-shade">{item.currency}</span>
-                        </div>
-                        <div className="mt-2.5 flex flex-col gap-1.5 font-num text-xs">
-                          <div className="flex items-center justify-between text-haze">
-                            <span>Первый деп:</span>
-                            <span className="font-semibold text-mist">{formatMoney(item.deposit, item.currency)}</span>
-                          </div>
-                          {item.topups.map((t, idx) => (
-                            <div key={t.id || idx} className="flex items-center justify-between text-lilac">
-                              <span>Додеп #{idx + 1}:</span>
-                              <span className="font-semibold">+{formatMoney(t.amount, item.currency)}</span>
-                            </div>
-                          ))}
-                          <div className="mt-1 flex items-center justify-between border-t border-line/50 pt-1.5 text-mist">
-                            <span className="font-semibold">Всего зашло:</span>
-                            <span className="font-bold text-mist">{formatMoney(put, item.currency)}</span>
-                          </div>
-                          {item.withdrawals.length > 0 && (
-                            <div className="flex items-center justify-between text-mint">
-                              <span>Выведено:</span>
-                              <span className="font-bold">+{formatMoney(out, item.currency)}</span>
-                            </div>
-                          )}
-                          <div className="flex items-center justify-between border-t border-line/50 pt-1.5 text-xs font-bold">
-                            <span>Итог:</span>
-                            <span className={out > put ? 'text-mint' : out < put ? 'text-rose' : 'text-mist'}>
-                              {out >= put
-                                ? `+${formatMoney(out - put, item.currency)}`
-                                : `-${formatMoney(put - out, item.currency)}`}
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex flex-col gap-3 rounded-xl bg-[var(--hud-bg-3)] p-3.5 sm:p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        {/* Ник, сайт, дата */}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="truncate text-[15px] font-bold text-mist">{item.nick || '—'}</span>
+                            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--hud-bg-solid)] py-0.5 pl-1 pr-2 text-xs font-medium text-haze">
+                              {item.site && <SiteLogo site={findSiteByName(mySites, item.site)} name={item.site} size={15} />}
+                              {item.site || t('depositStats.noSite')}
                             </span>
                           </div>
+                          <div className="mt-0.5 flex min-w-0 items-center gap-2 font-num text-[11px] text-shade">
+                            <span className="shrink-0">{when}</span>
+                            {item.note && <span className="truncate text-haze">· {item.note}</span>}
+                          </div>
+                        </div>
+
+                        {/* Действия */}
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            className="h-8 rounded-lg bg-[var(--hud-bg-solid)] px-3 text-xs font-semibold text-mist transition-opacity hover:opacity-85"
+                            onClick={() => setFollow({ caseId: item.id, kind: 'topup', currency: item.currency })}
+                          >
+                            + {t('depositStats.addTopup')}
+                          </button>
+                          <button
+                            type="button"
+                            className="h-8 rounded-lg bg-kick px-3 text-xs font-semibold text-[var(--stv-on-accent)] transition-opacity hover:opacity-90"
+                            onClick={() => setFollow({ caseId: item.id, kind: 'withdraw', currency: item.currency })}
+                          >
+                            + {t('depositStats.addWithdraw')}
+                          </button>
+                          <button
+                            type="button"
+                            className="grid h-8 w-8 place-items-center rounded-lg bg-danger-soft text-rose transition-opacity hover:opacity-85"
+                            onClick={() => setDeleteId(item.id)}
+                            title={t('depositStats.delete')}
+                            aria-label={t('depositStats.delete')}
+                          >
+                            <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 7h14M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* 3 компактных показателя записи */}
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="rounded-lg bg-[var(--hud-bg-solid)] px-3 py-2">
+                          <div className="text-[11px] text-shade">{t('hud.dep')}</div>
+                          <div className="font-num mt-0.5 text-sm font-bold text-mist">{money(put)}</div>
+                          {topups > 0 && (
+                            <div className="font-num text-[10px] text-lilac">
+                              +{topups} {t('hud.topupsShort')}
+                            </div>
+                          )}
+                        </div>
+                        <div className="rounded-lg bg-[var(--hud-bg-solid)] px-3 py-2">
+                          <div className="text-[11px] text-shade">{t('hud.out')}</div>
+                          <div className="font-num mt-0.5 text-sm font-bold text-mist">{money(out)}</div>
+                        </div>
+                        <div className="rounded-lg bg-[var(--hud-bg-solid)] px-3 py-2">
+                          <div className="text-[11px] text-shade">{t('hud.net')}</div>
+                          <div
+                            className={`font-num mt-0.5 text-sm font-bold ${
+                              hiddenAmounts
+                                ? 'text-shade'
+                                : net > 0
+                                  ? 'text-[var(--hud-win)]'
+                                  : net < 0
+                                    ? 'text-rose'
+                                    : 'text-shade'
+                            }`}
+                          >
+                            {netText}
+                          </div>
                         </div>
                       </div>
                     </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        className={`${btnQuiet} h-10 px-4 text-sm font-medium`}
-                        onClick={() => setFollow({ caseId: item.id, kind: 'topup', currency: item.currency })}
-                      >
-                        {t('depositStats.addTopup')}
-                      </button>
-                      <button
-                        type="button"
-                        className={`${btnQuiet} h-10 px-4 text-sm font-medium`}
-                        onClick={() => setFollow({ caseId: item.id, kind: 'withdraw', currency: item.currency })}
-                      >
-                        {t('depositStats.addWithdraw')}
-                      </button>
-                      <button
-                        type="button"
-                        className={`${btnQuiet} h-10 px-4 text-sm font-medium !text-rose hover:!border-rose/55 hover:!bg-rose/15 hover:!text-rose hover:!shadow-[0_4px_16px_rgba(255,92,119,0.2)]`}
-                        onClick={() => setDeleteId(item.id)}
-                      >
-                        {t('depositStats.delete')}
-                      </button>
+          {/* ПРАВАЯ КОЛОНКА — АНАЛИТИКА (ПО ДНЯМ + ПО САЙТАМ) */}
+          {(flow.length > 0 || bySite.length > 0) && (
+            <div className="flex flex-col gap-4">
+              {flow.length > 0 && (
+                <section className="rounded-2xl bg-[var(--hud-bg-solid)] p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-base font-bold tracking-tight text-mist">{t('depositStats.flow')}</h2>
+                    <div className="flex items-center gap-3 text-xs font-medium">
+                      <span className="flex items-center gap-1.5 text-peach">
+                        <span className="h-2 w-2 rounded-full bg-peach" aria-hidden />
+                        {t('depositStats.putIn')}
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[var(--hud-win)]">
+                        <span className="h-2 w-2 rounded-full bg-[var(--hud-win)]" aria-hidden />
+                        {t('depositStats.takenOut')}
+                      </span>
                     </div>
                   </div>
-                </article>
-              );
-            })
+                  <HudFlowChart points={flow} hidden={hiddenAmounts} />
+                </section>
+              )}
+
+              {bySite.length > 0 && (
+                <section className="rounded-2xl bg-[var(--hud-bg-solid)] p-5">
+                  <h2 className="mb-4 text-base font-bold tracking-tight text-mist">{t('depositStats.bySite')}</h2>
+                  <div className="flex flex-col gap-3.5">
+                    {bySite.map(([site, row]) => (
+                      <div key={site} className="rounded-xl bg-[var(--hud-bg-3)] p-3">
+                        <div className="mb-2 flex items-baseline justify-between gap-2 text-sm">
+                          <span className="truncate font-semibold text-mist">{site}</span>
+                          <span className="shrink-0 font-num text-xs tabular-nums text-haze">
+                            <span className={`font-bold ${row.out > row.put ? 'text-mint' : 'text-mist'}`}>
+                              {hiddenAmounts ? '••••••' : formatMoney(row.out, 'RUB')}
+                            </span>
+                            <span className="mx-1 text-shade">/</span>
+                            <span>{hiddenAmounts ? '••••••' : formatMoney(row.put, 'RUB')}</span>
+                          </span>
+                        </div>
+                        <div className="relative h-2 overflow-hidden rounded-full bg-[var(--hud-bg-solid)]">
+                          <div
+                            className="absolute inset-y-0 left-0 rounded-full bg-peach"
+                            style={{ width: `${maxSite > 0 ? (row.put / maxSite) * 100 : 0}%` }}
+                          />
+                          <div
+                            className="absolute inset-y-0 left-0 rounded-full bg-[var(--hud-win)]"
+                            style={{ width: `${maxSite > 0 ? (row.out / maxSite) * 100 : 0}%`, opacity: 0.85 }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
           )}
-        </section>
+        </div>
       </div>
 
       {wizard && (
@@ -605,25 +698,31 @@ function ymd(offsetDays: number): string {
 function Stat({
   label,
   value,
+  share = 0,
   tone = 'mist',
   hidden = false,
 }: {
   label: string;
   value: string;
+  share?: number;
   tone?: 'mist' | 'mint' | 'rose';
   hidden?: boolean;
 }) {
-  const color = tone === 'mint' ? 'text-emerald-400' : tone === 'rose' ? 'text-rose' : 'text-mist';
+  const color = tone === 'mint' ? 'text-[var(--hud-win)]' : tone === 'rose' ? 'text-rose' : 'text-mist';
+  const bar = tone === 'mint' ? 'bg-[var(--hud-win)]' : tone === 'rose' ? 'bg-rose' : 'bg-peach';
   return (
-    <div className="flex flex-col gap-2 bg-plum px-5 py-5 sm:px-6 sm:py-6">
-      <span className="truncate font-num text-xs font-semibold uppercase tracking-[0.14em] text-shade">{label}</span>
-      <span className={`whitespace-nowrap font-num text-2xl font-bold tabular-nums sm:text-[1.65rem] ${color}`}>
+    <div className="flex flex-col gap-2.5 bg-[var(--hud-bg-solid)] px-5 py-5">
+      <span className="hud-label truncate">{label}</span>
+      <span className={`hud-num whitespace-nowrap text-[30px] ${color}`}>
         {hidden ? (
           <span className="tracking-widest text-shade select-none font-mono">••••••</span>
         ) : (
           value
         )}
       </span>
+      <div className="h-1.5 bg-[var(--hud-bg-3)] rounded-full">
+        <div className={`h-full rounded-full ${bar}`} style={{ width: `${Math.max(0, Math.min(100, share * 100))}%` }} />
+      </div>
     </div>
   );
 }
@@ -636,7 +735,7 @@ export function DepositWizard({
   onSave,
 }: {
   sites: string[];
-  seed?: { nick: string; winnerId: string | null } | null;
+  seed?: { nick: string; winnerId: string | null; site?: string; deposit?: number; currency?: DepositCurrency } | null;
   /** Только сайт, валюта и первый деп. Додепы и выводы стример ещё не знает. */
   initialOnly?: boolean;
   onClose: () => void;
@@ -648,8 +747,18 @@ export function DepositWizard({
     ...emptyDraft(),
     nick: seed?.nick ?? '',
     winnerId: seed?.winnerId ?? null,
+    site: seed?.site ?? '',
+    currency: seed?.currency ?? emptyDraft().currency,
   });
-  const [depositText, setDepositText] = useState('');
+  const mySites = useSitesStore((s) => s.sites);
+  const loadSites = useSitesStore((s) => s.load);
+  const openSitesManager = useSitesStore((s) => s.openManager);
+  useEffect(() => {
+    void loadSites();
+  }, [loadSites]);
+  const mySiteNames = new Set(mySites.map((s) => s.name.toLowerCase()));
+  const otherSites = sites.filter((name) => !mySiteNames.has(name.toLowerCase()));
+  const [depositText, setDepositText] = useState(seed?.deposit ? String(seed.deposit) : '');
   const [topupText, setTopupText] = useState('');
   const [withdrawText, setWithdrawText] = useState('');
   const depositAmount = parseMoney(depositText);
@@ -668,16 +777,16 @@ export function DepositWizard({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
+    <div className="hud-backdrop z-[130]" onClick={onClose}>
       <div
-        className={`${glassPanel} max-h-[90vh] w-full max-w-2xl overflow-y-auto p-8`}
+        className="hud-panel hud-modal vl-scroll max-h-[90vh] w-full max-w-2xl overflow-y-auto p-7"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="vl-display text-3xl font-semibold text-mist">{t('depositStats.add')}</p>
+        <p className="text-[22px] font-extrabold text-mist">{t('depositStats.add')}</p>
         {initialOnly && <p className="mt-2 text-sm text-haze">{t('depositStats.laterHint')}</p>}
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-sm text-haze">
+          <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-shade">
             {t('depositStats.nickQ')}
             <input
               autoFocus={!lockedNick}
@@ -685,32 +794,45 @@ export function DepositWizard({
               readOnly={lockedNick}
               onChange={(e) => setDraft({ ...draft, nick: e.target.value })}
               placeholder={t('depositStats.nickPh')}
-              className={inputDashboard}
+              className="hud-input font-ui normal-case tracking-normal"
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-sm text-haze">
+          <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-shade">
             {t('depositStats.siteQ')}
             <input
               autoFocus={lockedNick}
               value={draft.site}
               onChange={(e) => setDraft({ ...draft, site: e.target.value })}
               placeholder={t('depositStats.sitePh')}
-              className={inputDashboard}
+              className="hud-input font-ui normal-case tracking-normal"
             />
           </label>
         </div>
-        {sites.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {sites.map((site) => (
-              <button key={site} type="button" className={`${btnQuiet} px-3 py-1.5`} onClick={() => setDraft({ ...draft, site })}>
-                {site}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {mySites.map((site) => (
+            <button
+              key={site.id}
+              type="button"
+              className="hud-chip h-9 pl-1.5"
+              data-on={draft.site.trim().toLowerCase() === site.name.toLowerCase()}
+              onClick={() => setDraft({ ...draft, site: site.name })}
+            >
+              <SiteLogo site={site} size={22} />
+              {site.name}
+            </button>
+          ))}
+          {otherSites.map((site) => (
+            <button key={site} type="button" className="hud-chip h-9" data-on={draft.site === site} onClick={() => setDraft({ ...draft, site })}>
+              {site}
+            </button>
+          ))}
+          <button type="button" onClick={openSitesManager} className="hud-chip h-9 border-dashed">
+            {mySites.length === 0 ? `+ ${t('sites.addShort')}` : t('sites.manage')}
+          </button>
+        </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5 text-sm text-haze">
+          <div className="flex flex-col gap-1.5 text-[12px] font-semibold text-shade">
             {t('depositStats.currencyQ')}
             <div className="grid grid-cols-2 gap-2">
               {(['RUB', 'USD'] as const).map((code) => (
@@ -718,23 +840,22 @@ export function DepositWizard({
                   key={code}
                   type="button"
                   onClick={() => setDraft({ ...draft, currency: code })}
-                  className={`rounded-lg border px-3 py-2.5 text-sm font-medium ${
-                    draft.currency === code ? 'border-kick bg-kick-soft text-mist' : 'border-line text-haze'
-                  }`}
+                  data-on={draft.currency === code}
+                  className="hud-chip h-10 justify-center font-ui normal-case tracking-normal"
                 >
                   {code === 'RUB' ? t('depositStats.rub') : t('depositStats.usd')}
                 </button>
               ))}
             </div>
           </div>
-          <label className="flex flex-col gap-1.5 text-sm text-haze">
+          <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-shade">
             {t('depositStats.depositQ')}
             <input
               inputMode="decimal"
               value={depositText}
               onChange={(e) => setDepositText(e.target.value)}
               placeholder={t('depositStats.amountPh')}
-              className={`${inputDashboard} font-num`}
+              className="hud-input font-num normal-case tracking-normal"
             />
           </label>
         </div>
@@ -742,7 +863,7 @@ export function DepositWizard({
         {!initialOnly && (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
-              <p className="text-sm text-haze">{t('depositStats.topupQ')}</p>
+              <p className="hud-label">{t('depositStats.topupQ')}</p>
               {draft.topups.map((amount, index) => (
                 <div key={`top-${index}`} className="flex items-center justify-between gap-2 text-sm text-mist">
                   <span className="font-num">{formatMoney(amount, draft.currency)}</span>
@@ -761,15 +882,15 @@ export function DepositWizard({
                   value={topupText}
                   onChange={(e) => setTopupText(e.target.value)}
                   placeholder={t('depositStats.amountPh')}
-                  className={inputDashboard}
+                  className="hud-input font-ui normal-case tracking-normal"
                 />
-                <button type="button" className={`${btnQuiet} shrink-0 px-3`} disabled={topupAmount == null} onClick={addTopup}>
+                <button type="button" className="hud-btn hud-btn-ghost h-10 shrink-0 px-4 text-[13px]" disabled={topupAmount == null} onClick={addTopup}>
                   {t('depositStats.addTopup')}
                 </button>
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              <p className="text-sm text-haze">{t('depositStats.withdrawQ')}</p>
+              <p className="hud-label">{t('depositStats.withdrawQ')}</p>
               {draft.withdrawals.map((row, index) => (
                 <div key={`out-${index}`} className="flex items-center justify-between gap-2 text-sm text-mist">
                   <span className="font-num">
@@ -790,32 +911,32 @@ export function DepositWizard({
                   value={withdrawText}
                   onChange={(e) => setWithdrawText(e.target.value)}
                   placeholder={t('depositStats.amountPh')}
-                  className={inputDashboard}
+                  className="hud-input font-ui normal-case tracking-normal"
                 />
-                <button type="button" className={`${btnQuiet} shrink-0 px-3`} disabled={withdrawAmount == null} onClick={addWithdraw}>
+                <button type="button" className="hud-btn hud-btn-ghost h-10 shrink-0 px-4 text-[13px]" disabled={withdrawAmount == null} onClick={addWithdraw}>
                   {t('depositStats.addWithdraw')}
                 </button>
               </div>
             </div>
-            <label className="flex flex-col gap-1.5 text-sm text-haze sm:col-span-2">
+            <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-shade sm:col-span-2">
               {t('depositStats.notePh')}
               <input
                 value={draft.note}
                 onChange={(e) => setDraft({ ...draft, note: e.target.value })}
                 placeholder={t('depositStats.notePh')}
-                className={inputDashboard}
+                className="hud-input font-ui normal-case tracking-normal"
               />
             </label>
           </div>
         )}
 
-        <div className="mt-6 flex justify-end gap-3">
-          <button type="button" className={`${btnCancel} px-5 py-2.5`} onClick={onClose}>
+        <div className="mt-7 flex justify-end gap-2 border-t border-[var(--hud-line)] pt-5">
+          <button type="button" className="hud-btn hud-btn-ghost h-11 px-5 text-[15px]" onClick={onClose}>
             {t('common.cancel')}
           </button>
           <button
             type="button"
-            className={`${btnLaunch} !w-auto px-6`}
+            className="hud-btn h-11 px-7 text-[15px]"
             disabled={!draft.nick.trim() || depositAmount == null}
             onClick={() =>
               onSave({
@@ -881,15 +1002,15 @@ export function FollowUp({
   }, [rawAmount, inputCurrency, currency, rate]);
 
   return createPortal(
-    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs" onClick={onClose}>
-      <div className={`${glassPanel} w-full max-w-md p-6 sm:p-8 shadow-2xl`} onClick={(e) => e.stopPropagation()}>
+    <div className="hud-backdrop z-[130]" onClick={onClose}>
+      <div className="hud-panel hud-modal w-full max-w-md p-6 sm:p-7" onClick={(e) => e.stopPropagation()}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="vl-display text-2xl font-bold text-mist">
+          <p className="text-[20px] font-extrabold text-mist">
             {kind === 'topup' ? t('depositStats.topupAmountQ') : t('depositStats.withdrawAmountQ')}
           </p>
 
           {/* Переключатель валюты ввода: RUB (₽) / USD ($) */}
-          <div className="inline-flex items-center gap-1 rounded-xl border border-line bg-dusk/70 p-1">
+          <div className="hud-seg">
             {(['RUB', 'USD'] as const).map((code) => {
               const active = inputCurrency === code;
               return (
@@ -897,11 +1018,9 @@ export function FollowUp({
                   key={code}
                   type="button"
                   onClick={() => setInputCurrency(code)}
-                  className={`rounded-lg px-3 py-1.5 font-num text-xs font-bold transition-colors ${
-                    active
-                      ? 'bg-peach text-dusk shadow-sm'
-                      : 'text-haze hover:bg-veil hover:text-mist'
-                  }`}
+                  role="radio"
+                  aria-checked={active}
+                  className="!h-9 px-3 !text-[13px]"
                 >
                   {code === 'RUB' ? '₽ RUB' : '$ USD'}
                 </button>
@@ -917,9 +1036,9 @@ export function FollowUp({
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={inputCurrency === 'RUB' ? '1 000' : '100'}
-            className={`${inputDashboard} h-14 pr-12 font-num text-2xl font-bold`}
+            className="hud-input hud-num !h-16 pr-12 !text-[34px]"
           />
-          <span className="pointer-events-none absolute right-4 font-num text-xl font-bold text-peach">
+          <span className="hud-num pointer-events-none absolute right-4 text-[26px] text-peach">
             {symbol}
           </span>
         </div>
@@ -933,13 +1052,13 @@ export function FollowUp({
         )}
 
         <div className="mt-6 flex items-center gap-3">
-          <button type="button" className={`${btnCancel} h-12 px-5`} onClick={onClose}>
+          <button type="button" className="hud-btn hud-btn-ghost h-12 px-5 text-[15px]" onClick={onClose}>
             {t('common.cancel')}
           </button>
           <button
             type="button"
             disabled={convertedAmount == null}
-            className={`${btnLaunch} !h-12 flex-1 px-6`}
+            className="hud-btn h-12 flex-1 px-6 text-[17px]"
             onClick={() => convertedAmount != null && onAmount(convertedAmount)}
           >
             {t('depositStats.save')}

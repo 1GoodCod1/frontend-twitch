@@ -4,8 +4,8 @@ import toast from 'react-hot-toast';
 import { depositsApi } from '../../api/deposits.api';
 import { DepositWizard, FollowUp, type Draft } from '../../pages/DepositStatsPage';
 import { getErrorMessage } from '../../utils/errors';
-import { formatMoney, type DepositCase, type WithdrawWho } from '../../utils/depositLedger';
-import { btnQuiet } from './dashboardUi';
+import { depositForGiveaway, siteForGiveaway } from '../../store/sitesStore';
+import { formatMoney, notifyDepositsChanged, type DepositCase, type WithdrawWho } from '../../utils/depositLedger';
 
 export interface StatsWinner {
   id: string;
@@ -15,9 +15,12 @@ export interface StatsWinner {
 export function WinnerStatsPrompt({
   winners,
   hiddenWinnerId,
+  giveawayId,
 }: {
   winners: StatsWinner[];
   hiddenWinnerId: string | null;
+  /** Чтобы мастер депа сразу подставил сайт розыгрыша */
+  giveawayId?: string;
 }) {
   const { t } = useTranslation();
   const [cases, setCases] = useState<DepositCase[] | null>(null);
@@ -55,8 +58,9 @@ export function WinnerStatsPrompt({
         topups: [],
         withdrawals: [],
       });
-      setCases((prev) => [created, ...(prev ?? []).filter((item) => item.winnerId !== created.winnerId)]);
+      setCases((prev) => [created, ...(prev ?? [])]);
       setEditing(null);
+      notifyDepositsChanged();
     } catch (error) {
       toast.error(getErrorMessage(error, t('depositStats.saveError')));
     }
@@ -72,20 +76,20 @@ export function WinnerStatsPrompt({
               key={winner.id}
               type="button"
               onClick={() => setEditing(winner)}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-peach/40 bg-peach/10 px-4 py-3 text-left transition-colors hover:bg-peach/15"
+              className="hud-tile w-full items-center justify-between gap-3 border-[rgba(var(--stv-accent-rgb),0.45)] bg-[rgba(var(--stv-accent-rgb),0.08)] px-4 py-2.5"
             >
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold text-mist">{winner.nick}</span>
                 <span className="mt-0.5 block text-xs text-haze">{t('depositStats.laterHint')}</span>
               </span>
-              <span className="shrink-0 rounded-full bg-peach px-3.5 py-1.5 text-sm font-semibold text-dusk">
+              <span className="hud-btn h-9 shrink-0 px-4 text-[13px]">
                 {t('depositStats.enterStats')}
               </span>
             </button>
           );
         }
         return (
-          <div key={winner.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-mist/10 px-4 py-2.5">
+          <div key={winner.id} className="hud-cell flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-mist">{winner.nick}</p>
               <p className="truncate text-xs text-haze">
@@ -97,12 +101,12 @@ export function WinnerStatsPrompt({
               </p>
             </div>
             <div className="flex gap-2">
-              <button type="button" className={`${btnQuiet} px-3 py-1.5`} onClick={() => setFollow({ caseId: item.id, kind: 'topup' })}>
+              <button type="button" className="hud-btn hud-btn-ghost h-8 px-3 text-[12px]" onClick={() => setFollow({ caseId: item.id, kind: 'topup' })}>
                 {t('depositStats.addTopup')}
               </button>
               <button
                 type="button"
-                className={`${btnQuiet} px-3 py-1.5`}
+                className="hud-btn hud-btn-ghost h-8 px-3 text-[12px]"
                 onClick={() => setFollow({ caseId: item.id, kind: 'withdraw', who: null })}
               >
                 {t('depositStats.addWithdraw')}
@@ -115,7 +119,13 @@ export function WinnerStatsPrompt({
       {editing && (
         <DepositWizard
           sites={sites}
-          seed={{ nick: editing.nick, winnerId: editing.id }}
+          seed={{
+            nick: editing.nick,
+            winnerId: editing.id,
+            site: siteForGiveaway(giveawayId),
+            deposit: depositForGiveaway(giveawayId)?.amount,
+            currency: depositForGiveaway(giveawayId)?.currency,
+          }}
           initialOnly
           onClose={() => setEditing(null)}
           onSave={save}
@@ -134,7 +144,10 @@ export function WinnerStatsPrompt({
                 : { addWithdrawal: { amount, who: 'winner' as const } };
             void depositsApi
               .patch(follow.caseId, body)
-              .then((saved) => setCases((prev) => (prev ?? []).map((item) => (item.id === saved.id ? saved : item))))
+              .then((saved) => {
+                setCases((prev) => (prev ?? []).map((item) => (item.id === saved.id ? saved : item)));
+                notifyDepositsChanged();
+              })
               .catch((error) => toast.error(getErrorMessage(error, t('depositStats.saveError'))))
               .finally(() => setFollow(null));
           }}
